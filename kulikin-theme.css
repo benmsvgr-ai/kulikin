@@ -1,0 +1,137 @@
+/* KULIKIN v1.5 · charcoal music studio. Original palette and styling, inspired by the
+   restrained high-contrast music workspace of Chordwatch; not a copy of its layout. */
+:root{color-scheme:dark;--bg:#131416;--panel:#202124;--panel2:#252729;--panel3:#1b1d1f;
+--border:rgba(255,255,255,.065);--border-hi:rgba(47,224,209,.32);--text:#f3f5f4;
+--muted:#a1abaa;--teal:#3bdccf;--blue:#56c8ec;--violet:#db9ce9;--orange:#ffbe83;
+--shadow:0 8px 25px #090a0c14;--radius:12px}
+html{scroll-behavior:smooth}body{background:#141516;color:#eef2f2;font-size:13px}
+.backdrop{background:#141516}.ambient{display:none}.noise{display:none}
+.sidebar{background:#191b1d;border-right:1px solid #313438;backdrop-filter:none}
+.topbar{background:#181a1c;border-bottom:1px solid #2d3032}
+.content{padding-top:16px}
+.panel{background:#202326;border:1px solid #31363a;border-radius:12px;box-shadow:none}
+#page-transcribe .panel{box-shadow:none}
+.brand-title{font-size:18px;letter-spacing:.35px;color:#f7faf9}
+.brand-sub{color:#9da5a7;font-size:9px;letter-spacing:.6px;font-weight:600}
+.sidebar-label{color:#929c9e;letter-spacing:1.2px}
+.nav{gap:4px}.nav-link{border-radius:9px;color:#b9c1c3;font-weight:590;padding:10px}
+.nav-link:hover{color:#fff;background:#2a3032}
+.nav-link.active{background:#293a3a;border-color:#3c6263;box-shadow:inset 3px 0 #4cdbcf;color:#f3f8f7}
+.nav-ico{background:#282c30;border-radius:7px;font-size:17px}
+.quick-card{border:1px solid #333c3e;background:#21272a;border-radius:9px}
+.quick-card p,.muted,.lead,.sublead{color:#aebabc}
+.online-indicator{color:#9da8a9}.online-indicator span,.pulse-dot{box-shadow:none}
+.eyebrow,.eyebrow.tiny{color:#60e0d5;letter-spacing:1.1px}
+h2{font-weight:720;letter-spacing:-.45px}h1{letter-spacing:-1.5px}
+.section-heading{margin-bottom:16px}
+.control select,.stepper,select,input:not([type="range"]):not([type="checkbox"]),textarea{
+ background-color:#292d30;color:#eef1f1;border-color:#42474a;border-radius:8px}
+button{transition:background-color .16s,border-color .16s,color .16s,transform .16s}
+.outline-btn,.icon-btn{border:1px solid #41494d;color:#e0e9e8;background:#2b3033;border-radius:8px;box-shadow:none}
+.outline-btn:hover,.icon-btn:hover{background:#3a4245;border-color:#6faead;color:#fff;transform:none}
+.primary-btn,.sound-btn{border:1px solid #30cfc1;background:#37d5c6;color:#102424;font-weight:700;border-radius:8px;box-shadow:none}
+.primary-btn:hover,.sound-btn:hover{background:#60e0d2;border-color:#60e0d2}
+.audio-pill,.small-chip,.instrument-status-pill,.ai-tag{border-radius:7px;background:#263b3c;color:#8fe9e1;border-color:#426667;box-shadow:none}
+.keyboard-panel,.toolbar{background:#202326}
+.piano-keyboard,.fall-stage,.fall-scroller{border-color:#393f43;background:#171b20;box-shadow:none}
+#page-transcribe .transcribe-workflow{background:#202326;border:0;border-bottom:1px solid #383d40;padding:5px 0 9px;border-radius:0;gap:5px}
+#page-transcribe .workflow-tab{background:transparent;border-color:transparent;color:#abb5b5;border-radius:7px}
+#page-transcribe .workflow-tab span{background:#32383b;color:#bcc5c5}
+#page-transcribe .workflow-tab.active,#page-transcribe .workflow-tab[aria-selected="true"]{background:#284744;border-color:#3a716d;color:#ebfffb}
+#page-transcribe .workflow-tab.active span{background:#5bdece;color:#15332e}
+#page-transcribe .page-caption{margin-bottom:14px}
+#page-transcribe .transcribe-input,.atlas-stems-panel,.ai-piano-panel{padding:20px}
+.tab-capture,.instrument-focus-panel,.ai-studio-block,.split-source-field,.roll-clarity-row,.roll-transpose-strip,.mp4-export-row{
+ background:#25292c;border:1px solid #343c40;border-radius:10px;box-shadow:none}
+.upload-button{background:#252b2d;border:1px dashed #4b6464;border-radius:9px;color:#eef5f4}
+.upload-button:hover{background:#2f3c3e;border-color:#54d6c9}
+.roll-panel{background:#202326}
+.roll-clarity-copy strong,.roll-transpose-copy strong{color:#eff8f7}
+.roll-clarity-copy span,.roll-transpose-copy span{color:#a4b6b9}
+.roll-transpose-actions output,#roll-shift-label{background:#27403f;border-color:#456a69;color:#91ebdc}
+#roll-info,#fall-current-time{color:#9ddcd6}
+.piano-range-label{color:#a6b6bb}
+.fall-scroller{overflow-x:hidden}
+.fall-stage{min-width:0!important;box-shadow:none}
+.fall-keys{border-top:3px solid #55d8cc;background:#151718}
+.fall-counter{background:#282f31dd;border:1px solid #4b6d6c;color:#a8f1e7;box-shadow:none}
+.fall-white-key{background:linear-gradient(90deg,#e0e2e0,#fff 22%,#f3f3f1 83%,#c1c6c4);border-color:#adb2b2}
+.fall-black-key{background:linear-gradient(90deg,#080a0b,#343739 46%,#111414);border-color:#0a1010}
+.fall-white-key.is-active.hand-left{background:linear-gradient(#a9f6ff,#52c8ec)!important;box-shadow:inset 0 0 12px #28bde9}
+.fall-white-key.is-active.hand-right{background:linear-gradient(#ffedd5,#ffb77b)!important;box-shadow:inset 0 0 12px #f3b56a}
+.fall-black-key.is-active.hand-left{background:linear-gradient(#77e9f4,#1788b1)!important;box-shadow:0 0 8px #42b8dc70}
+.fall-black-key.is-active.hand-right{background:linear-gradient(#ffd6a5,#d9824c)!important;box-shadow:0 0 8px #f4b57970}
+.fall-white-key.is-active.hand-both,.fall-black-key.is-active.hand-both{background:#c6a2e5!important}
+/* Interactive player: playback always next to the piano roll */
+.roll-live-bar{position:relative;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+ gap:9px;padding:9px 11px;background:#1a2022;border:1px solid #3a4c4c;border-bottom:0;
+ border-radius:10px 10px 0 0}
+.roll-live-left{display:flex;align-items:center;gap:10px}
+.roll-live-left strong{font-size:11px;letter-spacing:.85px;color:#e9f7f5}
+.roll-live-hint{font-size:11px;color:#99a9aa}
+.roll-live-actions{display:flex;gap:7px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}
+.roll-live-actions #roll-play{background:#38d7c7;border-color:#38d7c7;color:#13282a;font-weight:760;min-width:86px}
+.roll-live-actions #roll-stop{background:#33383b}
+.roll-live-actions #roll-toggle-fullscreen{border-color:#5c696b}
+#fall-scroller{border-top-left-radius:0;border-top-right-radius:0}
+.roll-source-strip{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 13px;margin:0 0 12px;
+ background:#222829;border:1px solid #394a4b;border-radius:9px}
+.roll-source-meta{display:flex;align-items:center;gap:10px;min-width:0}
+.roll-source-meta>div{min-width:0}.roll-source-meta small{display:block;font-size:9px;letter-spacing:1px;color:#98b5b3;font-weight:720}
+.roll-source-meta strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:#ecf6f5;max-width:min(65vw,600px)}
+.source-state-led{width:8px;height:8px;display:inline-block;flex:0 0 8px;border-radius:50%;background:#8c9796}
+.active-source-banner{display:flex;align-items:center;gap:12px;margin:9px 0 13px;padding:12px 14px;
+ background:#252c2f;border:1px solid #384849;border-radius:9px;min-height:48px}
+.source-state-kicker{font-size:10px;font-weight:750;letter-spacing:1px;color:#a8b8b7;white-space:nowrap}
+.active-source-banner strong{color:#f6faf8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.active-source-banner #active-source-kind{margin-left:auto;color:#a3b4b5;white-space:nowrap;font-size:11px}
+.active-source-banner.has-source .source-state-led{background:#47dbbd}
+#page-transcribe .roll-panel .roll-toolbar button{min-height:32px}
+.kulikin-dialog{background:#272b2e;border:1px solid #606d6e;box-shadow:0 22px 55px #0507077d}
+.kulikin-dialog input{background:#1d2224;border-color:#586365}
+/* Full-viewport focus mode uses the same piano roll and buttons. No duplicate player state. */
+body.roll-fullscreen{overflow:hidden!important}
+body.roll-fullscreen .roll-panel{position:fixed!important;inset:0!important;width:100vw!important;
+ height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;margin:0!important;
+ padding:12px clamp(9px,1.5vw,24px)!important;z-index:9999!important;border:0;border-radius:0!important;
+ background:#191c1e;display:flex!important;flex-direction:column!important}
+body.roll-fullscreen .roll-panel .section-heading{margin:0 0 6px}
+body.roll-fullscreen .roll-panel .mp4-export-row,body.roll-fullscreen .roll-panel .mp4-progress-wrap,
+body.roll-fullscreen .roll-panel .roll-clarity-row,body.roll-fullscreen .roll-panel .roll-controls,
+body.roll-fullscreen .roll-panel .roll-transpose-strip,body.roll-fullscreen .roll-panel .roll-source-strip,
+body.roll-fullscreen .roll-panel .roll-range-row,body.roll-fullscreen .roll-panel .roll-tip,
+body.roll-fullscreen .roll-panel .roll-legend,body.roll-fullscreen .roll-panel .roll-editor-wrap,
+body.roll-fullscreen .roll-panel .fall-tip{display:none!important}
+body.roll-fullscreen .roll-panel .fall-controls{margin:0;padding:3px 2px 6px;min-height:38px}
+body.roll-fullscreen .roll-panel .fall-progress-row{padding-bottom:5px}
+body.roll-fullscreen .roll-panel .roll-live-bar{flex-shrink:0;padding:6px 9px}
+body.roll-fullscreen .roll-panel .fall-scroller{flex:1;min-height:0;overflow:hidden}
+body.roll-fullscreen .roll-panel .fall-stage{height:auto;min-height:0}
+body.roll-fullscreen .roll-panel .fall-keys{height:99px}
+body.roll-fullscreen .roll-panel .section-heading h2{font-size:18px}
+body.roll-fullscreen .roll-panel .fall-counter{font-size:10px}
+@media(max-width:780px){
+ .roll-live-hint{display:none}.roll-live-bar{gap:7px}
+ .roll-live-actions .outline-btn{font-size:10px;padding:6px 8px}
+ .roll-source-strip{flex-wrap:wrap}.roll-source-meta strong{max-width:65vw}
+ .active-source-banner{flex-wrap:wrap}.active-source-banner #active-source-kind{margin-left:20px}
+ .roll-live-actions #roll-play{min-width:60px}
+ body.roll-fullscreen .roll-panel .roll-toolbar{display:none}
+}
+
+/* Small expressive accents without neon-heavy panels */
+.chord-feature{background:radial-gradient(circle at 100% 0,rgba(47,224,209,.06),transparent 43%),#202326}
+.circle-panel,.path-network{background:#212426}
+.key-big,.big-chord{color:#f5f7f6}
+.purple-chip{background:#3b3040;border-color:#644866;color:#efb8ee}
+.scale-notes,.cheat-key{color:#b4e8e1}
+#page-transcribe .roll-panel .roll-toolbar{gap:5px}
+.roll-live-bar .outline-btn:focus-visible,.roll-source-strip button:focus-visible{outline-color:#75eee4}
+/* Override workflow selector specificity for the fullscreen focus mode. */
+body.roll-fullscreen #page-transcribe [data-workflow-pane].roll-panel.is-workflow-active{display:flex!important;flex-direction:column!important}
+@media(max-width:670px){
+ .fall-stage{min-width:0!important}
+ body.roll-fullscreen #page-transcribe .roll-panel{padding:8px!important}
+ .roll-live-actions{width:100%;justify-content:flex-start}
+ body.roll-fullscreen .roll-live-actions{width:auto}
+}

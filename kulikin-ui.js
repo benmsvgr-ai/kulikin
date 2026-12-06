@@ -1,0 +1,46 @@
+/* KULIKIN v1.5 – usability enhancements. Does not modify transcription/AI. */
+(function(){
+ 'use strict';
+ const $=s=>document.querySelector(s);
+ let lastFile={name:'',kind:''},oldScrollY=0;
+ function source(name,kind){
+   const clean=String(name||'').trim().slice(0,160);
+   if(!clean)return;
+   lastFile={name:clean,kind:String(kind||'SUMBER')};
+   const label=$('#active-source-name'),kindLabel=$('#active-source-kind'),roll=$('#roll-active-source');
+   if(label)label.textContent=clean;
+   if(kindLabel)kindLabel.textContent=lastFile.kind+' · berhasil dipilih';
+   if(roll)roll.textContent=clean;
+   $('#active-source-banner')?.classList.add('has-source');
+   $('.roll-source-strip')?.classList.add('has-source');
+ }
+ window.KulikinUI={source};
+ function refreshSize(){if(typeof resizeFallCanvas==='function')requestAnimationFrame(()=>requestAnimationFrame(resizeFallCanvas));}
+ function toggleFullscreen(force){
+   const panel=$('.roll-panel'),btn=$('#roll-toggle-fullscreen');if(!panel||!btn)return;
+   const active=document.body.classList.contains('roll-fullscreen');const next=typeof force==='boolean'?force:!active;
+   if(next===active)return;
+   if(next){oldScrollY=window.scrollY;document.body.classList.add('roll-fullscreen');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');}
+   else {document.body.classList.remove('roll-fullscreen');panel.removeAttribute('role');panel.removeAttribute('aria-modal');requestAnimationFrame(()=>window.scrollTo({top:oldScrollY,behavior:'instant'}));}
+   btn.textContent=next?'✕ Tutup layar penuh':'⛶ Layar penuh';btn.setAttribute('aria-pressed',String(next));
+   refreshSize();
+ }
+ function init(){
+   const actions=$('#roll-live-actions');if(!actions)return;
+   for(const id of ['roll-stop','roll-play']){const btn=$('#'+id);if(btn)actions.insertBefore(btn,actions.firstElementChild);}
+   // The original play/stop handlers remain attached because the same DOM nodes are moved.
+   const back=$('#roll-back-source');if(back)back.addEventListener('click',()=>{if(document.body.classList.contains('roll-fullscreen'))toggleFullscreen(false);if(typeof openTranscribeTab==='function')openTranscribeTab('source',true);});
+   const full=$('#roll-toggle-fullscreen');if(full)full.addEventListener('click',()=>toggleFullscreen());
+   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('roll-fullscreen')){e.preventDefault();toggleFullscreen(false);}});
+   window.addEventListener('resize',()=>{if(document.body.classList.contains('roll-fullscreen'))refreshSize()},{passive:true});
+   // For same-tab and local audio where metadata arrived before initialization.
+   const audio=$('#source-audio'),midi=$('#source-midi');
+   for(const [el,kind] of [[audio,'AUDIO'],[midi,'MIDI']])if(el)el.addEventListener('change',()=>{if(el.files?.[0])source(el.files[0].name,kind);});
+   const status=$('#instrument-hint');if(status&&$('#instrument-focus')?.value==='all'){
+     status.textContent='Semua instrumen: tampilkan seluruh jalur MIDI. Untuk audio campuran, hasil analisis tetap perlu diperiksa.';
+   }
+   // If the user loads a prior file in the same session, never show a misleading success state until selected.
+   refreshSize();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();

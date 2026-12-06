@@ -264,7 +264,7 @@ function updateRollTransposeUI(){
 let rollPracticeMode=true, rollPreparedNotes=[];
 const rollState={notes:[],seconds:16,playing:false,timers:[],raf:0,playStarted:0,playBase:0,playhead:-2.8,rate:1,objectURL:null,sourceBuffer:null,filename:'',worker:null,sourcePCM:null,sourceRate:11025};
 const ROLL_H=20,ROLL_LOW=21,ROLL_HIGH=108;
-let FALL_W=26,FALL_B=17,FALL_WIDTH=1352;const FALL_H=460,FALL_LOW=21,FALL_HIGH=108,FALL_LOOKAHEAD=3.15;
+let FALL_W=26,FALL_B=17,FALL_WIDTH=1352,FALL_H=460,FALL_LOW=21,FALL_HIGH=108,FALL_LOOKAHEAD=3.15;
 const fallWhites=Array.from({length:FALL_HIGH-FALL_LOW+1},(_,i)=>FALL_LOW+i).filter(n=>![1,3,6,8,10].includes(n%12));
 const fallAll=Array.from({length:FALL_HIGH-FALL_LOW+1},(_,i)=>FALL_LOW+i);
 
@@ -285,12 +285,13 @@ function setupFallingKeyboard(){
  for(const midi of fallAll.filter(m=>[1,3,6,8,10].includes(m%12))){const position=fallPosition(midi),b=document.createElement('button');
   b.className='fall-black-key';b.type='button';b.dataset.fallMidi=midi;
   b.style.left=position.x+'px';b.style.width=position.w+'px';b.title=shortName(midi);keys.appendChild(b);}
- keys.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-fall-midi]');if(!b)return;e.preventDefault();const midi=Number(b.dataset.fallMidi);tone(midi,null,.7,.30);flashKey(midi);b.classList.add('is-active');setTimeout(()=>{if(!rollState.playing)b.classList.remove('is-active')},300);});
+ keys.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-fall-midi]');if(!b)return;e.preventDefault();const midi=Number(b.dataset.fallMidi);tone(midi,null,.7,.30);flashKey(midi);b.classList.add('is-active',midi<60?'hand-left':'hand-right');setTimeout(()=>{if(!rollState.playing){b.classList.remove('is-active','hand-left','hand-right')}},300);});
  fallCanvasReady=true;requestAnimationFrame(resizeFallCanvas);
 }
 function resizeFallCanvas(){
  const panel=$('#fall-scroller'),canvas=$('#fall-canvas'),stage=$('#fall-stage'),keys=$('#fall-keys');
  if(!panel||!canvas||!stage||!keys||!fallCanvasReady)return;
+ FALL_H=document.body.classList.contains('roll-fullscreen')?Math.max(230,window.innerHeight-315):460;
  FALL_WIDTH=Math.max(300,Math.floor(panel.clientWidth-2));FALL_W=FALL_WIDTH/fallWhites.length;FALL_B=FALL_W*.64;
  canvas.width=FALL_WIDTH;canvas.height=FALL_H;canvas.style.width='100%';canvas.style.height=FALL_H+'px';
  stage.style.width='100%';stage.style.minWidth='0';keys.style.width='100%';
@@ -316,11 +317,11 @@ function drawFallingRoll(){
  const ctx=canvas.getContext('2d');if(!ctx)return;
  const w=FALL_WIDTH,h=FALL_H,now=rollState.playhead,pps=h/FALL_LOOKAHEAD;
  ctx.clearRect(0,0,w,h);
- const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#0c142b');bg.addColorStop(1,'#0c2132');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
- for(let i=0;i<fallWhites.length;i++){if(i%2===0){ctx.fillStyle='#18273d55';ctx.fillRect(i*FALL_W,0,FALL_W,h)}ctx.strokeStyle='#2c46635e';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(i*FALL_W+.5,0);ctx.lineTo(i*FALL_W+.5,h);ctx.stroke();}
- for(const n of fallAll.filter(x=>[1,3,6,8,10].includes(x%12))){const {x,w:width}=fallPosition(n);ctx.fillStyle='#050a1b66';ctx.fillRect(x,0,width,h);}
+ const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#17191b');bg.addColorStop(1,'#20262a');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+ for(let i=0;i<fallWhites.length;i++){if(i%2===0){ctx.fillStyle='#24383b38';ctx.fillRect(i*FALL_W,0,FALL_W,h)}ctx.strokeStyle='#3554573a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(i*FALL_W+.5,0);ctx.lineTo(i*FALL_W+.5,h);ctx.stroke();}
+ for(const n of fallAll.filter(x=>[1,3,6,8,10].includes(x%12))){const {x,w:width}=fallPosition(n);ctx.fillStyle='#080d0e44';ctx.fillRect(x,0,width,h);}
  const first=Math.max(-4,Math.ceil(now));for(let sec=first;sec<=now+FALL_LOOKAHEAD;sec++){
-  const y=h-(sec-now)*pps;if(y<0||y>h)continue;ctx.strokeStyle=sec%4===0?'#7a92be55':'#67819d22';ctx.lineWidth=sec%4===0?1.4:1;
+  const y=h-(sec-now)*pps;if(y<0||y>h)continue;ctx.strokeStyle=sec%4===0?'#659e9e46':'#7596971c';ctx.lineWidth=sec%4===0?1.4:1;
   ctx.beginPath();ctx.moveTo(0,y+.5);ctx.lineTo(w,y+.5);ctx.stroke();
   if(sec>=0&&sec%4===0){ctx.fillStyle='#8baacc';ctx.font='11px system-ui';ctx.fillText(fallTime(sec),8,Math.max(13,y-5));}}
  for(const n of preparedNotes()){const displayMidi=rollPitch(n);if(displayMidi<FALL_LOW||displayMidi>FALL_HIGH)continue;
@@ -329,9 +330,9 @@ function drawFallingRoll(){
   const pos=fallPosition(displayMidi),x=pos.x+2,width=pos.w-4,top=Math.max(-2,yTop),bottom=Math.min(h+2,yBottom),height=Math.max(0,bottom-top);
   if(height<1)continue;
   const active=n.start<=now&&now<n.start+n.duration,low=n.hand==='left';
-  let topColor=low?'#86d9f2':'#ffc383',baseColor=low?'#2878b6':'#db874a';
+  let topColor=low?'#9deaff':'#ffdab0',baseColor=low?'#2a98c6':'#e99558';
   const grad=ctx.createLinearGradient(x,top,x+width,top);grad.addColorStop(0,baseColor);grad.addColorStop(.55,topColor);grad.addColorStop(1,baseColor);
-  ctx.fillStyle=grad;ctx.shadowBlur=active?18:6;ctx.shadowColor=low?'#57adfa99':'#ffbd7999';
+  ctx.fillStyle=grad;ctx.shadowBlur=active?18:6;ctx.shadowColor=low?'#57adfa99':'#f8b36c99';
   ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,top,width,height,Math.min(5,height/2));else ctx.rect(x,top,width,height);ctx.fill();ctx.shadowBlur=0;
   ctx.fillStyle='#ffffff7a';ctx.fillRect(x+2,top+2,Math.max(1,width-4),Math.min(2,height-2));
   if(height>30&&width>24){ctx.fillStyle='#101526';ctx.font='bold 10px system-ui';ctx.fillText(noteName(displayMidi),x+4,Math.min(bottom-5,top+17));}
@@ -342,9 +343,10 @@ function drawFallingRoll(){
   ctx.textAlign='left';
  }
  ctx.shadowColor='#58ebdc';ctx.shadowBlur=14;ctx.fillStyle='#65ffdf';ctx.fillRect(0,h-3,w,3);ctx.shadowBlur=0;
- const activeNotes=rollState.playing?preparedNotes().filter(n=>n.start<=now&&now<n.start+n.duration).map(n=>rollPitch(n)):[];
- const activeSet=new Set(activeNotes),signature=[...activeSet].sort((a,b)=>a-b).join(',');
- if(signature!==fallLastActive){$$('#fall-keys [data-fall-midi]').forEach(b=>b.classList.toggle('is-active',activeSet.has(Number(b.dataset.fallMidi))));fallLastActive=signature;}
+ const activeNotes=rollState.playing?preparedNotes().filter(n=>n.start<=now&&now<n.start+n.duration):[];
+ const activeHands=new Map();for(const note of activeNotes){const m=rollPitch(note),hand=note.hand==='left'?'hand-left':'hand-right';if(!activeHands.has(m))activeHands.set(m,hand);else if(activeHands.get(m)!==hand)activeHands.set(m,'hand-both');}
+ const signature=[...activeHands].sort((a,b)=>a[0]-b[0]).map(([m,h])=>m+':'+h).join(',');
+ if(signature!==fallLastActive){$$('#fall-keys [data-fall-midi]').forEach(b=>{const hand=activeHands.get(Number(b.dataset.fallMidi));b.classList.toggle('is-active',!!hand);b.classList.toggle('hand-left',hand==='hand-left');b.classList.toggle('hand-right',hand==='hand-right');b.classList.toggle('hand-both',hand==='hand-both');});fallLastActive=signature;}
  const end=fallDuration();$('#fall-current-time').textContent=fallTime(now)+' / '+fallTime(end);
  const seek=$('#fall-seek');seek.max=String(end);if(!seek.matches(':active'))seek.value=String(Math.max(0,Math.min(now,end)));
  $('#fall-counter').textContent=now<0?String(Math.ceil(-now))+' · mulai':rollState.playing?'● BERJALAN':'● SIAP';
@@ -556,7 +558,7 @@ async function startTabCapture(){
    if(blob.size<1500){captureMessage('Rekaman kosong. Pastikan tab video sedang diputar dan “Bagikan audio tab” aktif.');return;}
    try{
     if(rollState.objectURL)URL.revokeObjectURL(rollState.objectURL);
-    rollState.objectURL=URL.createObjectURL(blob);rollState.sourceBuffer=await blob.arrayBuffer();rollState.sourcePCM=null;rollState.filename='rekaman-tab.webm';rollState.midiAll=null;$('#midi-track-info').hidden=true;
+    rollState.objectURL=URL.createObjectURL(blob);rollState.sourceBuffer=await blob.arrayBuffer();rollState.sourcePCM=null;rollState.filename='rekaman-tab.webm';window.KulikinUI?.source('rekaman-tab.webm','REKAMAN TAB');rollState.midiAll=null;$('#midi-track-info').hidden=true;
     $('#audio-reference').src=rollState.objectURL;$('#analyze-audio').disabled=false;
     captureMessage('Rekaman berhasil ('+Math.round(blob.size/1024)+' KB). Pilih metode analisis di bawah lalu klik Analisis Audio → MIDI. Rekaman tidak diputar ulang, jadi tidak menggema.');
     $('#analysis-message').textContent='Rekaman diterima. Pilih AI Piano Solo untuk rekaman piano, atau mode cepat untuk melodi tunggal.';
@@ -677,7 +679,7 @@ const INSTRUMENTS={
  drums:{label:'DRUMS',lo:35,hi:81,method:'none',mode:'none',desc:'Drum bukan nada piano. Saat ini hanya bisa dipilih dari jalur drum di MIDI (channel 10). Audio drum → MIDI membutuhkan model khusus.'},
  all:{label:'SEMUA',lo:28,hi:108,method:'poly',mode:'poly',desc:'Semua instrumen. MIDI menampilkan semua jalur. Deteksi audio FFT untuk band penuh sangat eksperimental dan mudah salah.'}
 };
-function selectedInstrument(){return $('#instrument-focus')?.value||'piano'}
+function selectedInstrument(){return $('#instrument-focus')?.value||'all'}
 function applyImportedMidiFocus({scroll=false}={}){
  if(!rollState.midiAll)return;
  const focus=selectedInstrument();let notes=focus==='all'?rollState.midiAll:rollState.midiAll.filter(n=>n.instrument===focus);
@@ -803,9 +805,9 @@ function initTranscription(){
  renderRoll();updateInstrumentFocus({autoMode:true});$('#instrument-focus').addEventListener('change',()=>updateInstrumentFocus({autoMode:true}));$('#analysis-mode').addEventListener('change',updateAnalysisModeHelp);$('#open-source').addEventListener('click',openReference);$('#capture-start').addEventListener('click',startTabCapture);$('#capture-stop').addEventListener('click',finishTabCapture);
  $('#source-speed').addEventListener('change',e=>$('#audio-reference').playbackRate=Number(e.target.value));
  $('#audio-reference').addEventListener('loadedmetadata',()=>{const duration=$('#audio-reference').duration;const box=$('#source-duration');if(box)box.textContent=Number.isFinite(duration)?('Durasi sumber: '+fallTime(duration)+(duration>CAPTURE_LIMIT_SEC?' · melebihi batas 30 menit per proses':'')):'Durasi sumber tidak terbaca';});
- $('#source-audio').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;if(rollState.objectURL)URL.revokeObjectURL(rollState.objectURL);rollState.objectURL=URL.createObjectURL(file);rollState.sourceBuffer=await file.arrayBuffer();rollState.sourcePCM=null;rollState.midiAll=null;$('#midi-track-info').hidden=true;rollState.filename=file.name;
+ $('#source-audio').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;if(rollState.objectURL)URL.revokeObjectURL(rollState.objectURL);rollState.objectURL=URL.createObjectURL(file);rollState.sourceBuffer=await file.arrayBuffer();rollState.sourcePCM=null;rollState.midiAll=null;$('#midi-track-info').hidden=true;rollState.filename=file.name;window.KulikinUI?.source(file.name,'AUDIO');
   $('#audio-reference').src=rollState.objectURL;$('#analyze-audio').disabled=false;$('#analysis-message').textContent=file.name+' · siap dianalisis';$('#analysis-progress').value=0;});
- $('#source-midi').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const notes=readMidiNotes(await file.arrayBuffer());rollState.midiAll=notes;rollState.sourceBuffer=null;rollState.sourcePCM=null;applyImportedMidiFocus({scroll:true});toast('MIDI dibaca. Pilih instrumen untuk menyaring jalurnya.');}catch(err){toast('File MIDI gagal dibaca: '+err.message)}});
+ $('#source-midi').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const notes=readMidiNotes(await file.arrayBuffer());rollState.filename=file.name;window.KulikinUI?.source(file.name,'MIDI');rollState.midiAll=notes;rollState.sourceBuffer=null;rollState.sourcePCM=null;applyImportedMidiFocus({scroll:true});toast('MIDI dibaca. Pilih instrumen untuk menyaring jalurnya.');}catch(err){toast('File MIDI gagal dibaca: '+err.message)}});
  $('#analyze-audio').addEventListener('click',analyzeUploadedAudio);
  $('#roll-shift-down').addEventListener('click',()=>changeRollTranspose(rollTranspose-1));
  $('#roll-shift-up').addEventListener('click',()=>changeRollTranspose(rollTranspose+1));

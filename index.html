@@ -4,14 +4,16 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
-<meta content="#111823" name="theme-color"/>
+<meta content="#161719" name="theme-color"/>
 <meta content="KULIKIN: studio musik interaktif untuk belajar chord, memainkan piano 88 tuts, memisahkan instrumen, dan berlatih lewat piano roll." name="description"/>
 <title>KULIKIN — Studio Musik Interaktif</title>
 <link href="favicon.svg" rel="icon" type="image/svg+xml"/>
-<link href="styles.css?v=14.0.0" rel="stylesheet"/>
+<link href="styles.css?v=15.0.0" rel="stylesheet"/>
 <script defer="" src="audio-bank.js?v=7.0.0"></script>
-<script defer="" src="roll-clarity.js?v=14.0.0"></script>
-<script defer="" src="app.js?v=14.0.0"></script>
+<script defer="" src="roll-clarity.js?v=15.0.0"></script>
+<script defer="" src="app.js?v=15.0.0"></script>
+<link href="kulikin-theme.css?v=15.0.0" rel="stylesheet"/>
+<script defer="" src="kulikin-ui.js?v=15.0.0"></script>
 </head>
 <body>
 <div aria-hidden="true" class="backdrop"><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="noise"></div></div>
@@ -27,7 +29,7 @@
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Suara piano offline • Tanpa API</div><div class="version">KULIKIN <span>v1.4</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Suara piano offline • Tanpa API</div><div class="version">KULIKIN <span>v1.5</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -71,20 +73,21 @@
   <div class="capture-meter" aria-hidden="true"><span id="capture-meter-fill"></span></div>
   <p class="capture-status" id="capture-status" role="status">Untuk YouTube cukup satu tab. Chrome akan minta izin: pilih Tab ini (This Tab) + Bagikan audio tab. Hanya audionya yang dianalisis; aplikasi tidak memutar ulang suara agar tidak menggema.</p>
 </div>
+<div class="active-source-banner" id="active-source-banner" role="status" aria-live="polite"><span class="source-state-led"></span><span class="source-state-kicker">SUMBER AKTIF</span><strong id="active-source-name">Belum ada audio atau MIDI</strong><span id="active-source-kind">Pilih file untuk mulai</span></div>
 <div class="upload-area"><label class="upload-button" for="source-audio"><span class="upload-symbol">♫</span><strong>Pilih file audio / stem</strong><small>WAV, MP3, M4A · bisa stem instrumen terpisah</small></label><input accept="audio/*,.wav,.mp3,.m4a" hidden="" id="source-audio" type="file"/>
 <label class="upload-button" for="source-midi"><span class="upload-symbol">▦</span><strong>Impor MIDI</strong><small>Pilih jalur piano / synth / bass / gitar dari MIDI</small></label><input accept=".mid,.midi,audio/midi" hidden="" id="source-midi" type="file"/></div>
 <div class="source-player"><audio controls="" id="audio-reference" preload="metadata"></audio><span id="source-duration" style="font-size:12px;color:#8fb1bf;align-self:center">Durasi sumber: belum dipilih</span><div class="player-speed"><label for="source-speed">Kecepatan audio</label><select id="source-speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option selected="" value="1">1×</option><option value="1.25">1.25×</option></select></div></div>
 <div class="instrument-focus-panel" id="instrument-panel">
-  <div class="instrument-focus-head"><div><span class="focus-kicker">PILIH YANG MAU DIKULIK</span><h3>Ambil instrumen</h3></div><span class="instrument-status-pill" id="instrument-mode-badge">PIANO</span></div>
+  <div class="instrument-focus-head"><div><span class="focus-kicker">PILIH YANG MAU DIKULIK</span><h3>Ambil instrumen</h3></div><span class="instrument-status-pill" id="instrument-mode-badge">SEMUA</span></div>
   <div class="instrument-focus-row"><label for="instrument-focus">INSTRUMEN TARGET</label><select id="instrument-focus" aria-label="Pilih instrumen untuk ditampilkan di piano roll">
-    <option value="piano" selected>Piano akustik</option>
+    <option value="piano">Piano akustik</option>
     <option value="keyboard">Keyboard / Synth / Organ</option>
     <option value="bass">Bass</option>
     <option value="guitar">Gitar</option>
     <option value="lead">Sax / Melodi utama</option>
     <option value="strings">Strings / Brass</option>
     <option value="drums">Drum / Perkusi (dari MIDI)</option>
-    <option value="all">Semua instrumen</option>
+    <option value="all" selected>Semua instrumen</option>
   </select></div>
   <p class="instrument-hint" id="instrument-hint" aria-live="polite">Piano akustik: gunakan AI Piano jika rekamannya bersih. Untuk MIDI, nada piano bisa dipilih berdasarkan jalur instrumen.</p>
   <div class="instrument-source" id="midi-track-info" hidden></div>
@@ -168,6 +171,7 @@
   <label class="roll-check"><input type="checkbox" id="roll-practice-mode" checked/> Mode latihan rapi</label>
   <label class="roll-check"><input type="checkbox" id="roll-snap-grid"/> Snap saat edit</label>
 </div>
+<div class="roll-source-strip"><div class="roll-source-meta"><span class="source-state-led"></span><div><small>SUMBER PIANO ROLL</small><strong id="roll-active-source">Belum ada file · buka Sumber & Analisis</strong></div></div><button type="button" class="outline-btn small" id="roll-back-source">← Ganti sumber</button></div>
 <div class="roll-controls"><label>BPM (garis bantu) <input id="roll-bpm" max="240" min="40" type="number" value="110"/></label><label>Zoom <input id="roll-zoom" max="150" min="45" type="range" value="75"/></label><label class="midi-volume-control" for="roll-volume"><span>♫ Volume MIDI</span><input id="roll-volume" type="range" min="50" max="250" step="10" value="200" aria-label="Volume MIDI piano roll"/><strong id="roll-volume-value" aria-live="polite">200%</strong></label><span id="roll-info">0 nada · klik grid untuk mulai</span></div>
 <div class="roll-transpose-strip" aria-label="Transpose piano roll">
 <div class="roll-transpose-copy"><strong>Transpose piano roll</strong><span id="roll-shift-status" aria-live="polite">Nada asli · audio dan MIDI mengikuti perubahan</span></div>
@@ -175,7 +179,8 @@
 </div>
 <div class="fall-controls"><label class="fall-speed-label" for="fall-speed">Kecepatan <select id="fall-speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></label><span id="fall-current-time">00:00 / 00:16</span><button id="roll-edit-toggle" class="outline-btn small" type="button" aria-expanded="false">✎ Editor nada</button></div>
 <div class="fall-progress-row"><input id="fall-seek" type="range" min="0" max="16" step="0.05" value="0" aria-label="Geser posisi lagu"/></div>
-<div class="piano-range-row roll-range-row"><span class="piano-range-label">88 TUTS · A0–C8 · SEJAJAR DENGAN BALOK NADA</span></div><div class="fall-scroller" id="fall-scroller"><div class="fall-stage" id="fall-stage"><canvas id="fall-canvas" height="380" width="1352" aria-label="Piano roll: balok nada turun menuju tuts mengikuti waktu"></canvas><div class="fall-keys" id="fall-keys" role="group" aria-label="Keyboard piano roll"></div><div class="fall-counter" id="fall-counter" aria-live="off">Siap dimainkan</div></div></div>
+<div class="piano-range-row roll-range-row"><span class="piano-range-label">88 TUTS · A0–C8 · SEJAJAR DENGAN BALOK NADA</span></div><div class="roll-live-bar" id="roll-live-bar"><div class="roll-live-left"><strong>PIANO ROLL</strong><span class="roll-live-hint">Mainkan not yang jatuh ke tuts</span></div><div class="roll-live-actions" id="roll-live-actions"><button class="outline-btn small" id="roll-toggle-fullscreen" type="button" aria-pressed="false">⛶ Layar penuh</button></div></div>
+<div class="fall-scroller" id="fall-scroller"><div class="fall-stage" id="fall-stage"><canvas id="fall-canvas" height="380" width="1352" aria-label="Piano roll: balok nada turun menuju tuts mengikuti waktu"></canvas><div class="fall-keys" id="fall-keys" role="group" aria-label="Keyboard piano roll"></div><div class="fall-counter" id="fall-counter" aria-live="off">Siap dimainkan</div></div></div>
 <p class="fall-tip">Tekan <b>Contoh</b> untuk mencoba. Balok nada turun dan tuts menyala tepat saat bunyinya masuk. Impor MIDI untuk melihat lagu sendiri.</p>
 <div class="roll-editor-wrap" id="roll-editor-wrap" hidden><div class="editor-header">EDITOR MANUAL <span>Klik grid untuk menambah nada, klik balok untuk menghapus</span></div><div class="roll-scroll" id="roll-scroll"><div aria-label="Editor piano roll interaktif" class="roll-track" id="roll-track"></div></div></div>
 <div class="roll-legend"><span class="legend-left">● Tangan kiri (LH)</span><span class="legend-right">● Tangan kanan (RH)</span><span>Timing sesuai rekaman, bukan grid BPM</span><span>Mode rapi hanya menyesuaikan sustain latihan</span></div></article>
