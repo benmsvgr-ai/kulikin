@@ -135,3 +135,14 @@ body.roll-fullscreen #page-transcribe [data-workflow-pane].roll-panel.is-workflo
  .roll-live-actions{width:100%;justify-content:flex-start}
  body.roll-fullscreen .roll-live-actions{width:auto}
 }
+
+/* KULIKIN v1.6 — official user-provided gold K piano logo. Music controls remain unchanged. */
+.brand{gap:9px;padding-left:1px;padding-right:1px}
+.brand-symbol{width:75px!important;height:59px!important;flex:0 0 75px!important;display:flex;align-items:center;justify-content:center;overflow:visible}
+.brand-symbol img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.18))}
+.brand-title{color:#fff7eb!important;font-size:18px!important;font-weight:810;letter-spacing:.6px}
+.brand-sub{color:#d1ba97!important;font-size:9px!important;letter-spacing:.05px}
+.topbar-logo-mobile{display:none;width:35px;height:29px;object-fit:contain;flex:none}
+body.sidebar-collapsed .sidebar .brand-symbol{width:49px!important;height:42px!important;flex-basis:49px!important;margin-left:0}
+@media (max-width:1050px) and (min-width:671px){body:not(.sidebar-collapsed) .brand-symbol{width:65px!important;flex-basis:65px!important;height:54px!important}}
+@media(max-width:670px){.topbar-logo-mobile{display:block}.sidebar .brand-symbol{width:70px!important;height:54px!important;flex:0 0 70px!important}.brand-title{font-size:18px!important}.brand{gap:8px}}
