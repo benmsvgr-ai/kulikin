@@ -261,6 +261,7 @@ function updateRollTransposeUI(){
  const explanation=shift===0?'Nada asli':(shift>0?`Naik ${shift} semitone`:`Turun ${Math.abs(shift)} semitone`);
  $('#roll-shift-status').textContent=explanation+' · suara, tampilan, dan MIDI ekspor ikut berubah'+(hidden?` · ${hidden} not di luar 88 tuts`:'');
 }
+let rollPracticeMode=true, rollPreparedNotes=[];
 const rollState={notes:[],seconds:16,playing:false,timers:[],raf:0,playStarted:0,playBase:0,playhead:-2.8,rate:1,objectURL:null,sourceBuffer:null,filename:'',worker:null,sourcePCM:null,sourceRate:11025};
 const ROLL_H=20,ROLL_LOW=21,ROLL_HIGH=108;
 let FALL_W=26,FALL_B=17,FALL_WIDTH=1352;const FALL_H=460,FALL_LOW=21,FALL_HIGH=108,FALL_LOOKAHEAD=3.15;
@@ -297,6 +298,18 @@ function resizeFallCanvas(){
  drawFallingRoll();
 }
 function fallTime(sec){const x=Math.max(0,sec);return String(Math.floor(x/60)).padStart(2,'0')+':'+String(Math.floor(x%60)).padStart(2,'0')}
+function preparedNotes(){return rollPreparedNotes.length?rollPreparedNotes:rollState.notes;}
+function refreshPreparedNotes(){
+ rollPreparedNotes=window.KulikinRollTools?.prepareNotes(rollState.notes,{practice:rollPracticeMode})||rollState.notes.map(n=>({...n,hand:n.midi<60?'left':'right'}));
+}
+function openTranscribeTab(tab,scroll=false){
+ const page=$('#page-transcribe');if(!page)return;
+ const pane=page.querySelector(`[data-workflow-pane="${tab}"]`);if(!pane)return;
+ page.querySelectorAll('[data-workflow-pane]').forEach(p=>p.classList.toggle('is-workflow-active',p===pane));
+ page.querySelectorAll('[data-workflow]').forEach(b=>{const active=b.dataset.workflow===tab;b.classList.toggle('active',active);b.setAttribute('aria-selected',active?'true':'false');});
+ if(scroll){requestAnimationFrame(()=>{const nav=$('#transcribe-workflow');(nav||pane).scrollIntoView({behavior:'smooth',block:'start'});if(tab==='roll')setTimeout(resizeFallCanvas,100);});}
+ else if(tab==='roll')requestAnimationFrame(resizeFallCanvas);
+}
 function fallDuration(){return Math.max(1,rollState.seconds,rollState.notes.reduce((max,n)=>Math.max(max,n.start+n.duration),0));}
 function drawFallingRoll(){
  const canvas=$('#fall-canvas');if(!canvas||!fallCanvasReady)return;
@@ -310,15 +323,15 @@ function drawFallingRoll(){
   const y=h-(sec-now)*pps;if(y<0||y>h)continue;ctx.strokeStyle=sec%4===0?'#7a92be55':'#67819d22';ctx.lineWidth=sec%4===0?1.4:1;
   ctx.beginPath();ctx.moveTo(0,y+.5);ctx.lineTo(w,y+.5);ctx.stroke();
   if(sec>=0&&sec%4===0){ctx.fillStyle='#8baacc';ctx.font='11px system-ui';ctx.fillText(fallTime(sec),8,Math.max(13,y-5));}}
- for(const n of rollState.notes){const displayMidi=rollPitch(n);if(displayMidi<FALL_LOW||displayMidi>FALL_HIGH)continue;
+ for(const n of preparedNotes()){const displayMidi=rollPitch(n);if(displayMidi<FALL_LOW||displayMidi>FALL_HIGH)continue;
   const yBottom=h-(n.start-now)*pps, yTop=h-(n.start+n.duration-now)*pps;
   if(yBottom<0||yTop>h)continue;
   const pos=fallPosition(displayMidi),x=pos.x+2,width=pos.w-4,top=Math.max(-2,yTop),bottom=Math.min(h+2,yBottom),height=Math.max(0,bottom-top);
   if(height<1)continue;
-  const active=n.start<=now&&now<n.start+n.duration,low=displayMidi<60,manual=n.source==='manual',generated=['ai-generated','arranged'].includes(n.source);
-  let topColor=generated?'#9cf7d1':manual?'#ffcc85':low?'#9ad2ff':'#c9a6ff',baseColor=generated?'#18a981':manual?'#e98a43':low?'#338cd3':'#8a58d9';
+  const active=n.start<=now&&now<n.start+n.duration,low=n.hand==='left';
+  let topColor=low?'#86d9f2':'#ffc383',baseColor=low?'#2878b6':'#db874a';
   const grad=ctx.createLinearGradient(x,top,x+width,top);grad.addColorStop(0,baseColor);grad.addColorStop(.55,topColor);grad.addColorStop(1,baseColor);
-  ctx.fillStyle=grad;ctx.shadowBlur=active?18:6;ctx.shadowColor=generated?'#63ffc8bb':manual?'#ffbd75bb':low?'#5daafc88':'#c493ff88';
+  ctx.fillStyle=grad;ctx.shadowBlur=active?18:6;ctx.shadowColor=low?'#57adfa99':'#ffbd7999';
   ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,top,width,height,Math.min(5,height/2));else ctx.rect(x,top,width,height);ctx.fill();ctx.shadowBlur=0;
   ctx.fillStyle='#ffffff7a';ctx.fillRect(x+2,top+2,Math.max(1,width-4),Math.min(2,height-2));
   if(height>30&&width>24){ctx.fillStyle='#101526';ctx.font='bold 10px system-ui';ctx.fillText(noteName(displayMidi),x+4,Math.min(bottom-5,top+17));}
@@ -329,7 +342,7 @@ function drawFallingRoll(){
   ctx.textAlign='left';
  }
  ctx.shadowColor='#58ebdc';ctx.shadowBlur=14;ctx.fillStyle='#65ffdf';ctx.fillRect(0,h-3,w,3);ctx.shadowBlur=0;
- const activeNotes=rollState.playing?rollState.notes.filter(n=>n.start<=now&&now<n.start+n.duration).map(n=>rollPitch(n)):[];
+ const activeNotes=rollState.playing?preparedNotes().filter(n=>n.start<=now&&now<n.start+n.duration).map(n=>rollPitch(n)):[];
  const activeSet=new Set(activeNotes),signature=[...activeSet].sort((a,b)=>a-b).join(',');
  if(signature!==fallLastActive){$$('#fall-keys [data-fall-midi]').forEach(b=>b.classList.toggle('is-active',activeSet.has(Number(b.dataset.fallMidi))));fallLastActive=signature;}
  const end=fallDuration();$('#fall-current-time').textContent=fallTime(now)+' / '+fallTime(end);
@@ -337,12 +350,13 @@ function drawFallingRoll(){
  $('#fall-counter').textContent=now<0?String(Math.ceil(-now))+' · mulai':rollState.playing?'● BERJALAN':'● SIAP';
 }
 function renderRoll(){
+ refreshPreparedNotes();
  const zoom=Number($('#roll-zoom').value),bpm=Math.max(40,Math.min(240,Number($('#roll-bpm').value)||110)),length=Math.max(16,rollState.seconds+2),width=Math.ceil(length*zoom),height=(ROLL_HIGH-ROLL_LOW+1)*ROLL_H;
  const beat=60/bpm,beats=Math.ceil(length/beat);
  let grid=`<div class="roll-background" style="width:${width}px;height:${height}px"></div>`;
  for(let note=ROLL_HIGH;note>=ROLL_LOW;note--){const y=(ROLL_HIGH-note)*ROLL_H;grid+=`<div class="roll-row ${[1,3,6,8,10].includes(note%12)?'sharprow':''}" style="top:${y}px;width:${width}px"><span class="roll-note-label">${shortName(note)}</span></div>`}
  for(let i=0;i<=beats;i++){const x=i*beat*zoom;grid+=`<div class="roll-beat ${i%4===0?'is-bar':''}" style="left:${x}px;height:${height}px">${i%4===0?'<span class="roll-bar-number">'+(Math.floor(i/4)+1)+'</span>':''}</div>`}
- rollState.notes.forEach((n,i)=>{const displayMidi=rollPitch(n),x=Math.max(0,n.start*zoom),w=Math.max(9,n.duration*zoom-2),y=(ROLL_HIGH-displayMidi)*ROLL_H+2;if(displayMidi<ROLL_LOW||displayMidi>ROLL_HIGH)return;grid+=`<button class="roll-note ${n.source==='manual'?'manual':(['ai-generated','arranged'].includes(n.source)?'generated':'')}" data-roll-note="${i}" style="left:${x}px;top:${y}px;width:${w}px;height:${ROLL_H-3}px" title="${shortName(displayMidi)} · ${n.start.toFixed(2)}s (klik hapus)">${shortName(displayMidi)}</button>`});
+ preparedNotes().forEach((n,i)=>{const displayMidi=rollPitch(n),x=Math.max(0,n.start*zoom),w=Math.max(9,n.duration*zoom-2),y=(ROLL_HIGH-displayMidi)*ROLL_H+2;if(displayMidi<ROLL_LOW||displayMidi>ROLL_HIGH)return;grid+=`<button class="roll-note ${n.hand==='left'?'hand-left':'hand-right'}" data-roll-note="${n.sourceIndex??i}" style="left:${x}px;top:${y}px;width:${w}px;height:${ROLL_H-3}px" title="${shortName(displayMidi)} · ${n.start.toFixed(2)}s (klik hapus)">${shortName(displayMidi)}</button>`});
  grid+=`<div id="roll-playhead" class="roll-playhead" style="left:${rollState.playhead*zoom}px;height:${height}px"></div>`;
  const el=$('#roll-track');el.style.width=width+'px';el.style.height=height+'px';el.innerHTML=grid;
  $('#roll-info').textContent=`${rollState.notes.length} nada · ${Math.round(length)} detik · editor tersedia`;
@@ -352,7 +366,7 @@ function renderRoll(){
 function addRollNote(midi,start,duration=null,source='manual'){
  if(!Number.isFinite(midi)||!Number.isFinite(start)||midi<ROLL_LOW||midi>ROLL_HIGH)return;
  const bpm=Math.max(40,Math.min(240,Number($('#roll-bpm').value)||110)),beat=60/bpm;
- rollState.notes.push({midi:Math.round(midi),start:Math.round(Math.max(0,start)/beat*4)/4*beat,duration:duration||beat,source});
+ const rawStart=Math.max(0,start),snap=$('#roll-snap-grid')?.checked;rollState.notes.push({midi:Math.round(midi),start:snap?Math.round(rawStart/beat*4)/4*beat:rawStart,duration:duration||beat,source});
  rollState.notes.sort((a,b)=>a.start-b.start||a.midi-b.midi);
  rollState.seconds=Math.max(rollState.seconds,start+(duration||beat)+1);renderRoll();
 }
@@ -370,7 +384,7 @@ function playRoll(){
  if(rollState.playhead===0)rollState.playhead=-2.8;
  const begin=rollState.playhead,rate=rollState.rate;
  rollState.playing=true;$('#roll-play').textContent='❚❚ Jeda';rollState.playBase=begin;rollState.playStarted=performance.now();
- for(const n of rollState.notes){
+ for(const n of preparedNotes()){
   const noteEnd=n.start+n.duration;
   if(noteEnd<=begin || n.start>end)continue;
   const startDelay=Math.max(0,(n.start-begin)/rate)*1000;
@@ -399,7 +413,7 @@ function demoRoll(){
   b.chord.forEach(m=>add(m,t,beat*1.6));b.melody.forEach((m,k)=>add(m,t+k*beat,beat*.85));});
  rollState.notes.sort((a,b)=>a.start-b.start||a.midi-b.midi);
  rollState.seconds=16;rollState.playhead=-2.8;renderRoll();
- document.querySelector('.roll-panel')?.scrollIntoView({behavior:'smooth',block:'start'});
+ openTranscribeTab('roll',true);
  toast('Contoh lagu dua tangan siap. Klik Putar untuk melihat nada turun.');
 }
 function exportRollMidi(){
@@ -409,7 +423,7 @@ function exportRollMidi(){
  events.sort((a,b)=>a.t-b.t||a.priority-b.priority);let tr=[],t=0;
  for(const e of events){tr.push(...midiVar(e.t-t),...e.bytes);t=e.t}tr.push(0,0xff,0x2f,0);
  const d=x=>[(x>>>24)&255,(x>>>16)&255,(x>>>8)&255,x&255];
- downloadFile('KULIKIN_Piano_Roll'+(rollTranspose?('_Transpose_'+(rollTranspose>0?'+':'')+rollTranspose):'')+'.mid',new Uint8Array([...Array.from('MThd').map(c=>c.charCodeAt(0)),...d(6),0,0,0,1,(ppq>>8)&255,ppq&255,...Array.from('MTrk').map(c=>c.charCodeAt(0)),...d(tr.length),...tr]),'audio/midi');toast('Piano roll tersimpan sebagai MIDI.');
+ downloadFile('KULIKIN_Piano_Roll'+(rollTranspose?('_Transpose_'+(rollTranspose>0?'+':'')+rollTranspose):'')+'.mid',new Uint8Array([...Array.from('MThd').map(c=>c.charCodeAt(0)),...d(6),0,0,0,1,(ppq>>8)&255,ppq&255,...Array.from('MTrk').map(c=>c.charCodeAt(0)),...d(tr.length),...tr]),'audio/midi');toast('MIDI asli (dengan timing rekaman) tersimpan. Mode latihan hanya untuk tampilan, playback, dan video.');
 }
 // Impor MIDI mempertahankan identitas instrumen per track/channel.
 function readMidiNotes(arraybuffer){
@@ -650,7 +664,7 @@ async function runAiPianoAnalysis(msg,prog){
  renderRoll();prog.value=100;
  if(unique.length===0)status('Durasi '+fallTime(duration)+' telah diperiksa, tetapi model tidak menemukan nada piano yang jelas. Coba stem piano terpisah.');
  else status('AI Piano: '+rollState.notes.length+' nada perkiraan dari '+fallTime(duration)+' audio. Semua bagian dianalisis, tetapi not belum tentu akurat. Periksa sebelum ekspor MIDI.');
- document.querySelector('.roll-panel')?.scrollIntoView({behavior:'smooth',block:'start'});
+ openTranscribeTab('roll',true);
 }
 
 const INSTRUMENTS={
@@ -673,7 +687,7 @@ function applyImportedMidiFocus({scroll=false}={}){
  const box=$('#midi-track-info');
  if(box){box.hidden=false;const groups={};for(const n of rollState.midiAll)groups[n.instrument]=(groups[n.instrument]||0)+1;
   box.textContent='Jalur MIDI terdeteksi: '+Object.entries(groups).map(([k,v])=>`${INSTRUMENTS[k]?.label||k} ${v}`).join(' · ');}
- if(scroll)document.querySelector('.roll-panel')?.scrollIntoView({behavior:'smooth',block:'start'});
+ if(scroll)openTranscribeTab('roll',true);
 }
 function updateInstrumentFocus({autoMode=false}={}){
  const focus=selectedInstrument(),cfg=INSTRUMENTS[focus]||INSTRUMENTS.piano;
@@ -731,28 +745,35 @@ async function analyzeUploadedAudio(){
   const notes=await new Promise((resolve,reject)=>{worker.onmessage=e=>{if(e.data.error)reject(new Error(e.data.error));if(e.data.progress!==undefined){prog.value=e.data.progress;msg.textContent='Membaca nada... '+e.data.progress+'%'}if(e.data.done)resolve(e.data.notes)};worker.onerror=reject;worker.postMessage({buffer:raw.buffer,mode:$('#analysis-mode').value,lowMidi:(INSTRUMENTS[selectedInstrument()]||INSTRUMENTS.piano).lo,highMidi:(INSTRUMENTS[selectedInstrument()]||INSTRUMENTS.piano).hi},[raw.buffer])});
   worker.terminate();rollState.worker=null;URL.revokeObjectURL(objectURL);
   stopRoll();rollState.midiAll=null;$('#midi-track-info').hidden=true;rollState.notes=notes;rollState.seconds=Math.max(16,max);rollState.playhead=-2.8;renderRoll();prog.value=100;
-  msg.textContent=`${INSTRUMENTS[selectedInstrument()]?.label}: ${notes.length} nada perkiraan terdeteksi (bukan isolasi instrumen). Periksa hasil sebelum ekspor MIDI.`;document.querySelector('.roll-panel')?.scrollIntoView({behavior:'smooth',block:'start'});
+  msg.textContent=`${INSTRUMENTS[selectedInstrument()]?.label}: ${notes.length} nada perkiraan terdeteksi (bukan isolasi instrumen). Periksa hasil sebelum ekspor MIDI.`;openTranscribeTab('roll',true);
   if(!notes.length)toast('Tidak terdeteksi nada. Periksa rekamannya di pemutar audio, lalu pilih mode Melodi utama.');
  }catch(err){if(rollState.worker){rollState.worker.terminate();rollState.worker=null;}msg.textContent='Analisis gagal: '+(err.message||err);toast('Deteksi audio gagal. Coba file WAV/MP3 atau pilih mode Melodi utama.');}
  finally{btn.disabled=false;btn.textContent='♫ Analisis Audio → MIDI';}
 }
 // Offline MP4 export in Windows engine; uses the piano roll's current notes and transpose.
 let videoExportInProgress=false;
+let videoSelectedName='KULIKIN_Piano_Roll';
+function safeVideoFilename(text){return String(text||'').replace(/[<>:"/\\|?*\x00-\x1F]/g,'').replace(/[. ]+$/g,'').trim().slice(0,90)||'KULIKIN_Piano_Roll';}
+function askVideoFilename(){
+ if(!rollState.notes.length){toast('Isi piano roll dulu, baru ekspor video.');return;}
+ const dialog=$('#video-name-dialog');$('#video-filename').value=rollState.filename?.replace(/\.[^.]+$/,'')||'KULIKIN_Piano_Roll';
+ if(typeof dialog.showModal==='function'){dialog.showModal();$('#video-filename').focus();$('#video-filename').select();}else{videoSelectedName=safeVideoFilename($('#video-filename').value);exportRollVideo();}
+}
 async function exportRollVideo(){
  if(videoExportInProgress)return;
  if(!rollState.notes.length){toast('Belum ada nada. Impor MIDI, analisis audio, atau klik Contoh dulu.');return;}
  const msg=$('#roll-video-message'),link=$('#roll-video-download'),button=$('#roll-video-export');
  const wrap=$('#mp4-progress-wrap'),bar=$('#roll-video-progress'),pct=$('#roll-video-progress-text');
- const usable=rollState.notes.map(n=>({...n,midi:rollPitch(n)})).filter(n=>n.midi>=21&&n.midi<=108&&n.start>=0&&n.duration>0);
+ const usable=preparedNotes().map(n=>({...n,midi:rollPitch(n)})).filter(n=>n.midi>=21&&n.midi<=108&&n.start>=0&&n.duration>0);
  if(!usable.length){toast('Nada setelah transpose berada di luar jangkauan 88 tuts.');return;}
  videoExportInProgress=true;button.disabled=true;link.hidden=true;wrap.hidden=false;bar.value=0;pct.textContent='0%';
  msg.textContent='Menghubungi mesin lokal...';
  const url='http://127.0.0.1:8765';
  try{
   const length=fallDuration();if(length>1800)throw Error('Ekspor dibatasi 30 menit per video.');
-  const payload={notes:usable.map(n=>({midi:n.midi,start:n.start,duration:n.duration,velocity:n.velocity||85,source:n.source||'analyzed'})),duration:length,speed:rollState.rate,volume:midiVolumePercent,resolution:$('#roll-video-resolution').value,title:'KULIKIN · Piano Roll'};
-  let response;try{response=await fetch(url+'/api/video/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});}catch(_){throw Error('Mesin lokal tidak tersambung. Jalankan START_WINDOWS.bat dari engine KULIKIN v1.3.');}
-  if(!response.ok){const err=await response.json().catch(()=>({}));throw Error(err.detail||'Mesin lokal menolak permintaan MP4. Update engine ke v1.3.');}
+  const payload={notes:usable.map(n=>({midi:n.midi,start:n.start,duration:n.duration,velocity:n.velocity||85,source:n.source||'analyzed',hand:n.hand||''})),duration:length,speed:rollState.rate,volume:midiVolumePercent,resolution:$('#roll-video-resolution').value,title:videoSelectedName.replace(/_/g,' ').slice(0,90)};
+  let response;try{response=await fetch(url+'/api/video/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});}catch(_){throw Error('Mesin lokal tidak tersambung. Jalankan START_WINDOWS.bat dari engine KULIKIN v1.4.');}
+  if(!response.ok){const err=await response.json().catch(()=>({}));throw Error(err.detail||'Mesin lokal menolak permintaan MP4. Update engine ke v1.4.');}
   const {job_id}=await response.json();
   for(;;){
    await new Promise(resolve=>setTimeout(resolve,1300));
@@ -760,7 +781,11 @@ async function exportRollVideo(){
    if(!statusResponse.ok)throw Error('Tidak bisa memantau ekspor MP4.');
    const job=await statusResponse.json();bar.value=Math.max(0,Math.min(100,job.progress||0));pct.textContent=String(Math.round(bar.value))+'%';msg.textContent=job.stage||'Membuat MP4...';
    if(job.status==='failed')throw Error(job.error||'Gagal membuat MP4.');
-   if(job.status==='done'){link.href=url+job.download;link.hidden=false;msg.textContent='Video siap diunduh · suara piano dan transpose sudah termasuk.';toast('MP4 selesai. Klik Unduh MP4.');break;}
+   if(job.status==='done'){
+     link.href=url+job.download+'?filename='+encodeURIComponent(videoSelectedName+'.mp4');
+     link.download=videoSelectedName+'.mp4';link.hidden=false;
+     msg.textContent='Video siap: '+videoSelectedName+'.mp4';toast('MP4 siap. Klik Unduh MP4.');break;
+    }
   }
  }catch(err){msg.textContent='Ekspor gagal: '+(err.message||err);toast('MP4 gagal. Periksa mesin lokal dan FFmpeg.');}
  finally{videoExportInProgress=false;button.disabled=false;}
@@ -768,6 +793,9 @@ async function exportRollVideo(){
 
 function initTranscription(){
  loadRollTranspose();
+ $('#transcribe-workflow').addEventListener('click',e=>{const b=e.target.closest('[data-workflow]');if(b)openTranscribeTab(b.dataset.workflow)});
+ $('#roll-practice-mode').addEventListener('change',e=>{const running=rollState.playing;if(running)stopRoll();rollPracticeMode=e.target.checked;renderRoll();if(running)playRoll();});
+ $('#roll-snap-grid').addEventListener('change',e=>{toast(e.target.checked?'Editor: snap aktif (1/4 ketuk).':'Editor: timing bebas mengikuti rekaman.');});
  try{const v=Number(localStorage.getItem('chord-atlas-midi-volume'));if(v>=50&&v<=250)midiVolumePercent=v;}catch(_){/* local storage may be disabled */}
  const volumeInput=$('#roll-volume'),volumeLabel=$('#roll-volume-value');
  volumeInput.value=String(midiVolumePercent);volumeLabel.textContent=midiVolumePercent+'%';
@@ -783,7 +811,10 @@ function initTranscription(){
  $('#roll-shift-up').addEventListener('click',()=>changeRollTranspose(rollTranspose+1));
  $('#roll-shift-reset').addEventListener('click',()=>changeRollTranspose(0));
  $('#roll-play').addEventListener('click',playRoll);$('#roll-stop').addEventListener('click',()=>{stopRoll();rollState.playhead=-2.8;renderRoll()});
- $('#roll-demo').addEventListener('click',demoRoll);$('#roll-export').addEventListener('click',exportRollMidi);$('#roll-video-export').addEventListener('click',exportRollVideo);
+ $('#roll-demo').addEventListener('click',demoRoll);$('#roll-export').addEventListener('click',exportRollMidi);$('#roll-video-export').addEventListener('click',askVideoFilename);
+ $('#video-name-close').addEventListener('click',()=>$('#video-name-dialog').close());
+ $('#video-name-cancel').addEventListener('click',()=>$('#video-name-dialog').close());
+ $('#video-name-form').addEventListener('submit',e=>{e.preventDefault();videoSelectedName=safeVideoFilename($('#video-filename').value);$('#video-name-dialog').close();exportRollVideo();});
  $('#roll-clear').addEventListener('click',()=>{stopRoll();rollState.notes=[];rollState.seconds=16;rollState.playhead=-2.8;renderRoll()});
  $('#roll-edit-toggle').addEventListener('click',()=>{const wrap=$('#roll-editor-wrap'),expanded=wrap.hidden;wrap.hidden=!expanded;$('#roll-edit-toggle').setAttribute('aria-expanded',String(expanded));$('#roll-edit-toggle').textContent=expanded?'✕ Tutup editor':'✎ Editor nada';});
  $('#fall-speed').addEventListener('change',e=>{const next=Number(e.target.value);if(!Number.isFinite(next)||next<=0)return;const wasPlaying=rollState.playing;if(wasPlaying)stopRoll();rollState.rate=next;if(wasPlaying)playRoll();});
@@ -894,7 +925,7 @@ async function aiSeparateAndTranscribe(){
  $('#ai-stem-result').hidden=true;
  aiReport('Mengirim rekaman ke mesin lokal...');
  try{
-  const form=new FormData();form.append('audio',source);form.append('mode',$('#ai-stem-mode').value);
+  const form=new FormData();form.append('audio',source);form.append('mode',$('#ai-stem-mode').value);form.append('profile',$('#transcription-precision').value);
   const accepted=await aiEngineJSON('/api/process',{method:'POST',body:form});aiStudio.jobId=accepted.job_id;
   // Polling reflects real processing state; never claims the result is complete ahead of the model.
   for(let i=0;i<1800;i++){
@@ -941,7 +972,7 @@ async function aiDevelopPiano(){
   rollState.seconds=Math.max(16,rollState.notes.reduce((m,n)=>Math.max(m,n.start+n.duration),0)+2);
   rollState.playhead=-2.8;renderRoll();
   msg.textContent=(opts.method==='ollama'?'AI Ollama':'Variasi otomatis')+': '+result.notes.length+' not baru. '+(result.warning||'Periksa hasilnya.')+' Klik Putar di Piano Roll.';
-  document.querySelector('.roll-panel')?.scrollIntoView({behavior:'smooth',block:'start'});
+  openTranscribeTab('roll',true);
  }catch(err){msg.textContent='Gagal: '+err.message;}
  finally{btn.disabled=false;}
 }
@@ -1080,7 +1111,7 @@ async function stemToMidi(name,button){
  if(!stemView.job)return;
  button.disabled=true;stemMsg('Menyiapkan konversi '+name+' ke MIDI (model Basic Pitch)...');
  try{
-  const accept=await stemJSON('/api/stems/jobs/'+stemView.job+'/midi/'+name,{method:'POST'});
+  const accept=await stemJSON('/api/stems/jobs/'+stemView.job+'/midi/'+name+'?profile='+encodeURIComponent($('#transcription-precision').value),{method:'POST'});
   const data=await stemPoll(accept.job_id,job=>stemMsg((job.stage||'Membaca nada')+' · '+name));
   const notes=(data.notes||[]).filter(n=>Number.isFinite(n.midi)&&Number.isFinite(n.start)&&Number.isFinite(n.duration));
   if(notes.length){
@@ -1120,7 +1151,7 @@ function initStemSplitter(){
  $('#split-stem-grid').addEventListener('click',e=>{const btn=e.target.closest('[data-stem-midi]');if(btn)stemToMidi(btn.dataset.stemMidi,btn)});
  $('#split-extra-synth').addEventListener('click',()=>stemSpecialist('synth',$('#split-extra-synth')));
  $('#split-extra-strings').addEventListener('click',()=>stemSpecialist('strings',$('#split-extra-strings')));
- $('#jump-ai-studio').addEventListener('click',()=>$('#atlas-stem-splitter').scrollIntoView({behavior:'smooth',block:'start'}));
+ $('#jump-ai-studio').addEventListener('click',()=>openTranscribeTab('split',true));
 }
 initStemSplitter();
 })();

@@ -417,3 +417,63 @@ h3{letter-spacing:-.15px}
 .mp4-progress-wrap span{white-space:nowrap;font-size:11px;color:#aadcd5}
 @media(max-width:650px){.mp4-export-row{gap:8px}.mp4-export-row #roll-video-message{min-width:100%;order:3}}
 .mp4-export-row a[hidden],.mp4-progress-wrap[hidden]{display:none!important}
+
+/* KULIKIN v1.4 — compact working area, one step visible at a time */
+#page-transcribe .transcribe-workflow{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;
+ padding:6px;margin:5px 0 14px;border:1px solid #3b4f5d;
+ border-radius:12px;background:#111c29;
+}
+#page-transcribe .workflow-tab{
+ min-width:0;min-height:46px;padding:10px 8px;border:1px solid transparent;
+ border-radius:9px;color:#a6b9c6;background:transparent;text-align:center;
+ font-size:12px;font-weight:640;white-space:normal;
+}
+#page-transcribe .workflow-tab span{
+ display:inline-flex;align-items:center;justify-content:center;min-width:23px;
+ padding:3px 5px;margin-right:7px;border-radius:5px;background:#263544;
+ color:#9eb3c2;font-size:10px;font-variant-numeric:tabular-nums;
+}
+#page-transcribe .workflow-tab:hover{background:#223445;color:#f2faf9}
+#page-transcribe .workflow-tab.active,#page-transcribe .workflow-tab[aria-selected="true"]{
+ background:#25453f;border-color:#508878;color:#dcf8ee;
+}
+#page-transcribe .workflow-tab.active span{background:#6ac5ae;color:#15342e}
+#page-transcribe [data-workflow-pane]{display:none!important}
+#page-transcribe [data-workflow-pane].is-workflow-active{display:block!important;min-width:0}
+#page-transcribe .transcribe-grid.is-workflow-active{display:grid!important;grid-template-columns:minmax(0,1fr);gap:0}
+#page-transcribe .transcribe-grid .transcribe-input{width:100%;min-width:0}
+#page-transcribe .transcribe-grid .transcribe-info{display:none!important}
+#page-transcribe .roll-panel,#page-transcribe .atlas-stems-panel,#page-transcribe .ai-piano-panel{margin-bottom:0}
+#page-transcribe .panel{box-shadow:none}
+#page-transcribe .roll-panel .roll-toolbar{align-items:center;justify-content:flex-end}
+#page-transcribe .roll-panel .roll-toolbar button{min-height:34px}
+.roll-clarity-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+ margin:0 0 13px;padding:10px 13px;background:#132533;border:1px solid #345263;border-radius:10px}
+.roll-clarity-copy{min-width:180px;flex:1;display:flex;flex-direction:column;gap:3px}
+.roll-clarity-copy strong{font-size:12px;color:#ebf7f6}
+.roll-clarity-copy span{color:#a7bbcb;font-size:11px;line-height:1.45}
+.roll-check{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;color:#d2e8e8;font-size:11px;cursor:pointer}
+.roll-check input{width:15px;height:15px;accent-color:#7ad3bc}
+.roll-legend .legend-left{color:#69c3f4;font-weight:650}
+.roll-legend .legend-right{color:#ffc18a;font-weight:650}
+.roll-note.hand-left{background:linear-gradient(90deg,#2585c0,#69c7f2)!important;border-color:#4eafd7!important;color:#ecf9ff}
+.roll-note.hand-right{background:linear-gradient(90deg,#d47d42,#ffc084)!important;border-color:#e8a16d!important;color:#292020}
+/* Download dialog: ask the filename before MP4 is rendered */
+.kulikin-dialog{width:min(475px,calc(100vw - 28px));max-height:90vh;overflow:auto;
+ background:#192737;border:1px solid #527281;border-radius:14px;color:#f0f6f6;
+ padding:21px;box-shadow:0 25px 85px #000b}
+.kulikin-dialog::backdrop{background:rgba(2,9,18,.78);backdrop-filter:blur(3px)}
+.kulikin-dialog .dialog-top{margin-bottom:16px}
+.kulikin-dialog label{display:block;font-size:12px;font-weight:650;color:#c4d7df;margin-bottom:6px}
+.kulikin-dialog input{display:block;width:100%;padding:12px;border-radius:8px;border:1px solid #537387;background:#102030;color:white;font-size:14px}
+.kulikin-dialog p{margin:11px 0;color:#acbbc9;line-height:1.5}
+.kulikin-dialog .dialog-actions{display:flex;justify-content:flex-end;align-items:center;gap:9px;margin-top:18px}
+.kulikin-dialog .dialog-actions button{min-height:39px;padding:9px 15px}
+@media(max-width:800px){
+ #page-transcribe .transcribe-workflow{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #page-transcribe .workflow-tab{text-align:left;font-size:11px;min-height:40px}
+ .roll-clarity-row{padding:10px}
+ .roll-clarity-copy{flex-basis:100%}
+}
+@media(max-width:460px){#page-transcribe .workflow-tab span{margin-right:4px}}

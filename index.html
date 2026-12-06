@@ -8,9 +8,10 @@
 <meta content="KULIKIN: studio musik interaktif untuk belajar chord, memainkan piano 88 tuts, memisahkan instrumen, dan berlatih lewat piano roll." name="description"/>
 <title>KULIKIN — Studio Musik Interaktif</title>
 <link href="favicon.svg" rel="icon" type="image/svg+xml"/>
-<link href="styles.css?v=13.2.0" rel="stylesheet"/>
+<link href="styles.css?v=14.0.0" rel="stylesheet"/>
 <script defer="" src="audio-bank.js?v=7.0.0"></script>
-<script defer="" src="app.js?v=13.2.0"></script>
+<script defer="" src="roll-clarity.js?v=14.0.0"></script>
+<script defer="" src="app.js?v=14.0.0"></script>
 </head>
 <body>
 <div aria-hidden="true" class="backdrop"><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="noise"></div></div>
@@ -26,7 +27,7 @@
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Suara piano offline • Tanpa API</div><div class="version">KULIKIN <span>v1.3</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Suara piano offline • Tanpa API</div><div class="version">KULIKIN <span>v1.4</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -53,7 +54,13 @@
 </div>
 </section><section aria-label="Transkripsi Lagu dan Piano Roll" class="page" id="page-transcribe">
 <div class="page-caption"><div><div class="eyebrow tiny">DENGAR · PISAH · LATIH</div><h2>Transkripsi Lagu</h2><p>Ambil audio dari YouTube atau unggah lagu, pisahkan tiap instrumen, unduh stem, lalu mainkan hasil MIDI di piano roll.</p></div><button type="button" class="outline-btn small" id="jump-ai-studio">♫ Ke Pemisah Instrumen ↓</button></div>
-<div class="transcribe-grid">
+<nav class="transcribe-workflow" aria-label="Tahapan transkripsi" id="transcribe-workflow">
+ <button class="workflow-tab active" data-workflow="source" aria-selected="true" type="button"><span>01</span> Sumber & analisis</button>
+ <button class="workflow-tab" data-workflow="split" aria-selected="false" type="button"><span>02</span> Pisahkan instrumen</button>
+ <button class="workflow-tab" data-workflow="roll" aria-selected="false" type="button"><span>03</span> Piano roll</button>
+ <button class="workflow-tab" data-workflow="create" aria-selected="false" type="button"><span>04</span> Kembangkan musik</button>
+</nav>
+<div class="transcribe-grid is-workflow-active" data-workflow-pane="source">
 <article class="panel transcribe-input"><div class="section-heading"><div><div class="eyebrow tiny">01 / SUMBER LAGU</div><h2>Ambil referensi</h2></div></div>
 <label for="source-link">TAUTAN YOUTUBE / INSTAGRAM</label><div class="link-input-row"><input autocomplete="off" id="source-link" placeholder="https://www.youtube.com/watch?v=..." type="url"/><button class="outline-btn" id="open-source" type="button">Buka</button></div>
 <div class="video-container" hidden="" id="video-container"></div><p class="micro-note" id="source-feedback">Untuk YouTube: tempel tautan, klik Buka, lalu putar video di panel ini. Rekam dengan izin Chrome lewat tombol di bawah.</p>
@@ -83,11 +90,17 @@
   <div class="instrument-source" id="midi-track-info" hidden></div>
   <p class="instrument-truth">Dari <b>MIDI multi-track</b>, instrumen bisa dipilih berdasarkan jalurnya. Dari <b>audio YouTube/full band</b>, pilihan ini hanya memfokuskan perkiraan nada—belum memisahkan suara asli. Untuk hasil lebih rapi, gunakan rekaman instrumen yang sudah dipisah (stem).</p>
 </div>
-<div class="analysis-choice"><label for="analysis-mode">JENIS ANALISIS</label><select id="analysis-mode"><option value="piano_ai" selected>AI Piano Solo (Magenta · lebih teliti)</option><option value="melody">Cepat: melodi sederhana (FFT)</option><option value="poly">Eksperimen: chord perkiraan (FFT)</option></select></div><div class="ai-mode-notice" id="ai-mode-notice"><strong>AI Piano Solo</strong> — model gratis, dijalankan di browser. Model ±30 MB diunduh saat dipakai pertama kali. Paling cocok untuk piano yang terdengar jelas, bukan lagu band lengkap.</div><div class="ai-range"><label for="ai-limit">PANJANG AUDIO YANG DIANALISIS</label><select id="ai-limit"><option value="0" selected>Seluruh audio (maksimal 30 menit)</option><option value="30">30 detik pertama (uji cepat)</option><option value="60">60 detik pertama</option><option value="600">10 menit pertama</option><option value="1200">20 menit pertama</option></select></div><button class="primary-btn fill" disabled="" id="analyze-audio">♫ Analisis Audio → MIDI</button><div class="analysis-status"><progress id="analysis-progress" max="100" value="0"></progress><span id="analysis-message">Unggah audio atau rekam suara tab YouTube untuk mulai.</span></div>
+<div class="analysis-choice"><label for="analysis-mode">JENIS ANALISIS</label><select id="analysis-mode"><option value="piano_ai" selected>AI Piano Solo (Magenta · lebih teliti)</option><option value="melody">Cepat: melodi sederhana (FFT)</option><option value="poly">Eksperimen: chord perkiraan (FFT)</option></select></div><div class="ai-mode-notice" id="ai-mode-notice"><strong>AI Piano Solo</strong> — model gratis, dijalankan di browser. Model ±30 MB diunduh saat dipakai pertama kali. Paling cocok untuk piano yang terdengar jelas, bukan lagu band lengkap.</div><div class="analysis-choice" id="precision-choice"><label for="transcription-precision">KETELITIAN MODEL LOKAL</label>
+<select id="transcription-precision" aria-label="Tingkat ketelitian transkripsi">
+<option value="expressive">Ekspresif · tangkap not pendek</option>
+<option value="balanced" selected>Seimbang · timing tetap asli</option>
+<option value="strict">Ketat · kurangi nada palsu</option>
+</select><p class="mini muted">Untuk mesin Windows (Basic Pitch). Tidak mengunci not ke BPM; pilih Ketat bila terlalu banyak not palsu, Ekspresif bila banyak not pendek hilang.</p></div>
+<div class="ai-range"><label for="ai-limit">PANJANG AUDIO YANG DIANALISIS</label><select id="ai-limit"><option value="0" selected>Seluruh audio (maksimal 30 menit)</option><option value="30">30 detik pertama (uji cepat)</option><option value="60">60 detik pertama</option><option value="600">10 menit pertama</option><option value="1200">20 menit pertama</option></select></div><button class="primary-btn fill" disabled="" id="analyze-audio">♫ Analisis Audio → MIDI</button><div class="analysis-status"><progress id="analysis-progress" max="100" value="0"></progress><span id="analysis-message">Unggah audio atau rekam suara tab YouTube untuk mulai.</span></div>
 </article>
 <article class="panel transcribe-info"><div class="eyebrow tiny">02 / APA YANG BISA DIKULIK?</div><h2>Latihan pakai piano roll</h2><div class="transcribe-facts"><div><b>Deteksi nada</b><span>Pilih fokus instrumen. MIDI multi-track dapat disaring per instrumen; audio campuran tetap perkiraan.</span></div><div><b>Edit manual</b><span>Klik grid untuk tambah nada; klik balok nada untuk hapus</span></div><div><b>Putar &amp; ekspor</b><span>Preview bunyi piano, atur tempo dan unduh hasil sebagai MIDI</span></div></div><p class="truth-note">Pilihan instrumen dari audio campuran bukan isolasi suara. Mode AI Piano memuat model sekitar 30 MB saat pertama dipakai, memerlukan internet, dan dapat menggunakan memori serta waktu proses yang lebih besar. Gunakan rekaman piano yang jelas untuk hasil terbaik. Fitur Tangkap Audio Tab memerlukan izin Chrome. Memasukkan link saja belum otomatis menyalin suara video. Analisis lokal paling cocok untuk melodi atau piano yang jelas; lagu campuran belum otomatis menghasilkan semua chord secara akurat. Untuk hasil tepat, gunakan MIDI.</p></article>
 </div>
-<article class="panel atlas-stems-panel" id="atlas-stem-splitter" aria-label="Pemisah Instrumen">
+<article class="panel atlas-stems-panel" data-workflow-pane="split" id="atlas-stem-splitter" aria-label="Pemisah Instrumen">
  <div class="section-heading"><div><div class="eyebrow tiny">STEM SPLITTER / SOURCE → STEMS → MIDI</div><h2>Pisahkan lagu per instrumen</h2><p>Ambil suara dari video YouTube atau file audio. Dengarkan setiap instrumen, simpan satu-satu atau semuanya, lalu ubah stem bernada menjadi MIDI.</p></div><span class="small-chip">LOCAL + OPSIONAL MVSep</span></div>
  <div class="split-stepbar"><span>01 &nbsp; Lagu</span><b>›</b><span>02 &nbsp; Pisah instrumen</span><b>›</b><span>03 &nbsp; Dengarkan / Unduh</span><b>›</b><span>04 &nbsp; Piano Roll</span></div>
  <div class="split-sources">
@@ -105,7 +118,7 @@
   <p class="split-truth">Stem bisa masih bocor dari instrumen lain. Unduhan MIDI dari Basic Pitch adalah estimasi not, bukan MIDI asli lagu. Vokal dan drum memerlukan model transkripsi khusus sehingga tidak disediakan sebagai MIDI bernada pada mode ini. Gunakan musik yang boleh lu proses.</p>
  </div>
 </article>
-<article class="panel ai-piano-panel" id="ai-piano-studio" aria-label="Studio Piano AI lokal">
+<article class="panel ai-piano-panel" data-workflow-pane="create" id="ai-piano-studio" aria-label="Studio Piano AI lokal">
  <div class="section-heading ai-studio-head">
   <div><div class="eyebrow tiny">PIANO AI STUDIO / MESIN LOKAL</div><h2>Pisahkan piano. Mainkan. Kembangkan.</h2><p>Ambil audio dari video yang direkam di atas atau unggah lagu. Dengarkan stem piano, lihat notnya, lalu buat versi baru.</p></div>
   <span class="ai-server-pill" id="ai-server-status" aria-live="polite">Mesin belum dicek</span>
@@ -149,8 +162,13 @@
  </div>
  <p class="ai-studio-truth"><b>Batasan:</b> Demucs dapat meninggalkan suara instrumen lain di stem piano, terutama lagu band fusion. Basic Pitch memberi not perkiraan. Ollama membuat ide permainan baru, bukan menyalin piano asli secara pasti. Model diunduh saat pertama dipakai dan pemrosesan dikerjakan di komputer lu, bukan di GitHub Pages.</p>
 </article>
-<article class="panel roll-panel"><div class="section-heading"><div><div class="eyebrow tiny">03 / PIANO ROLL BERJALAN</div><h2>Piano Roll Jatuh</h2></div><div class="roll-toolbar"><button class="outline-btn small" id="roll-play">▶ Putar</button><button class="outline-btn small" id="roll-stop">■ Stop</button><button class="outline-btn small" id="roll-demo">Contoh</button><button class="outline-btn small" id="roll-export">↓ MIDI</button><button class="outline-btn small" id="roll-video-export" type="button">↓ Video MP4</button><button class="outline-btn small" id="roll-clear">Hapus</button></div></div>
-<div class="mp4-export-row" id="mp4-export-row"><label for="roll-video-resolution">Kualitas video</label><select id="roll-video-resolution" aria-label="Resolusi MP4"><option value="720p" selected>HD 720p</option><option value="1080p">Full HD 1080p</option></select><span id="roll-video-message" role="status" aria-live="polite">Video dengan animasi, suara piano, dan transpose.</span><a id="roll-video-download" hidden download="KULIKIN_Piano_Roll.mp4">Unduh MP4</a></div><div class="mp4-progress-wrap" id="mp4-progress-wrap" hidden><progress id="roll-video-progress" max="100" value="0"></progress><span id="roll-video-progress-text">0%</span></div><div class="roll-controls"><label>BPM <input id="roll-bpm" max="240" min="40" type="number" value="110"/></label><label>Zoom <input id="roll-zoom" max="150" min="45" type="range" value="75"/></label><label class="midi-volume-control" for="roll-volume"><span>♫ Volume MIDI</span><input id="roll-volume" type="range" min="50" max="250" step="10" value="200" aria-label="Volume MIDI piano roll"/><strong id="roll-volume-value" aria-live="polite">200%</strong></label><span id="roll-info">0 nada · klik grid untuk mulai</span></div>
+<article class="panel roll-panel" data-workflow-pane="roll"><div class="section-heading"><div><div class="eyebrow tiny">03 / PIANO ROLL BERJALAN</div><h2>Piano Roll Jatuh</h2></div><div class="roll-toolbar"><button class="outline-btn small" id="roll-play">▶ Putar</button><button class="outline-btn small" id="roll-stop">■ Stop</button><button class="outline-btn small" id="roll-demo">Contoh</button><button class="outline-btn small" id="roll-export">↓ MIDI</button><button class="outline-btn small" id="roll-video-export" type="button">↓ Video MP4</button><button class="outline-btn small" id="roll-clear">Hapus</button></div></div>
+<div class="mp4-export-row" id="mp4-export-row"><label for="roll-video-resolution">Kualitas video</label><select id="roll-video-resolution" aria-label="Resolusi MP4"><option value="720p" selected>HD 720p</option><option value="1080p">Full HD 1080p</option></select><span id="roll-video-message" role="status" aria-live="polite">Video dengan animasi, suara piano, dan transpose.</span><a id="roll-video-download" hidden download="KULIKIN_Piano_Roll.mp4">Unduh MP4</a></div><div class="mp4-progress-wrap" id="mp4-progress-wrap" hidden><progress id="roll-video-progress" max="100" value="0"></progress><span id="roll-video-progress-text">0%</span></div><div class="roll-clarity-row" aria-label="Pengaturan tampilan piano roll">
+  <div class="roll-clarity-copy"><strong>Warna tangan & perpindahan chord</strong><span>LH biru · RH jingga. Mode latihan merapikan sustain saat berganti not/chord, termasuk suara latihan dan video. MIDI asli tetap disimpan.</span></div>
+  <label class="roll-check"><input type="checkbox" id="roll-practice-mode" checked/> Mode latihan rapi</label>
+  <label class="roll-check"><input type="checkbox" id="roll-snap-grid"/> Snap saat edit</label>
+</div>
+<div class="roll-controls"><label>BPM (garis bantu) <input id="roll-bpm" max="240" min="40" type="number" value="110"/></label><label>Zoom <input id="roll-zoom" max="150" min="45" type="range" value="75"/></label><label class="midi-volume-control" for="roll-volume"><span>♫ Volume MIDI</span><input id="roll-volume" type="range" min="50" max="250" step="10" value="200" aria-label="Volume MIDI piano roll"/><strong id="roll-volume-value" aria-live="polite">200%</strong></label><span id="roll-info">0 nada · klik grid untuk mulai</span></div>
 <div class="roll-transpose-strip" aria-label="Transpose piano roll">
 <div class="roll-transpose-copy"><strong>Transpose piano roll</strong><span id="roll-shift-status" aria-live="polite">Nada asli · audio dan MIDI mengikuti perubahan</span></div>
 <div class="roll-transpose-actions"><button type="button" class="outline-btn small" id="roll-shift-down" aria-label="Turunkan piano roll satu semitone">−</button><output id="roll-shift-label" aria-live="polite" aria-label="Transpose piano roll saat ini">0</output><button type="button" class="outline-btn small" id="roll-shift-up" aria-label="Naikkan piano roll satu semitone">+</button><button type="button" class="outline-btn small reset" id="roll-shift-reset">Nada asli</button></div>
@@ -160,13 +178,22 @@
 <div class="piano-range-row roll-range-row"><span class="piano-range-label">88 TUTS · A0–C8 · SEJAJAR DENGAN BALOK NADA</span></div><div class="fall-scroller" id="fall-scroller"><div class="fall-stage" id="fall-stage"><canvas id="fall-canvas" height="380" width="1352" aria-label="Piano roll: balok nada turun menuju tuts mengikuti waktu"></canvas><div class="fall-keys" id="fall-keys" role="group" aria-label="Keyboard piano roll"></div><div class="fall-counter" id="fall-counter" aria-live="off">Siap dimainkan</div></div></div>
 <p class="fall-tip">Tekan <b>Contoh</b> untuk mencoba. Balok nada turun dan tuts menyala tepat saat bunyinya masuk. Impor MIDI untuk melihat lagu sendiri.</p>
 <div class="roll-editor-wrap" id="roll-editor-wrap" hidden><div class="editor-header">EDITOR MANUAL <span>Klik grid untuk menambah nada, klik balok untuk menghapus</span></div><div class="roll-scroll" id="roll-scroll"><div aria-label="Editor piano roll interaktif" class="roll-track" id="roll-track"></div></div></div>
-<div class="roll-legend"><span>● Ungu/biru: hasil transkripsi atau MIDI</span><span>● Oranye: tambahan manual</span><span>● Hijau: hasil pengembangan</span><span>Nada bergerak vertikal • tuts aktif saat dimainkan</span></div></article>
+<div class="roll-legend"><span class="legend-left">● Tangan kiri (LH)</span><span class="legend-right">● Tangan kanan (RH)</span><span>Timing sesuai rekaman, bukan grid BPM</span><span>Mode rapi hanya menyesuaikan sustain latihan</span></div></article>
 </section><section aria-label="Belajar not balok" class="page" id="page-learn"><div class="learn-grid"><article class="panel learn-panel"><div class="section-heading"><div><div class="eyebrow tiny">READ THE MUSIC</div><h2>Kenalan dengan not balok</h2></div><span class="small-chip">BEGINNER FRIENDLY</span></div><div class="lesson-tabs"><button class="lesson-tab active" data-lesson="notes">Mengenal nada</button><button class="lesson-tab" data-lesson="chords">Membaca chord</button><button class="lesson-tab" data-lesson="rhythm">Nilai ketukan</button></div><p class="sublead" id="lesson-intro">Klik sebuah nada. Perhatikan letaknya di garis paranada dan tuts piano.</p><div class="staff-viewport"><svg aria-label="Not balok interaktif" id="staff-svg" role="img" viewbox="0 0 750 315"></svg></div><div class="note-picker" id="note-picker"></div><div class="lesson-explain" id="lesson-explain"></div></article><article class="panel quiz-panel"><div class="eyebrow tiny">QUICK PRACTICE</div><h2>Tebak nadanya</h2><div class="quiz-intro">Latihan singkat untuk membiasakan membaca not.</div><div class="quiz-progress"><span id="quiz-streak">0 benar berturut-turut</span><span id="quiz-score">0 / 0</span></div><div class="quiz-note" id="quiz-note">♪</div><div class="mini muted center">NOT DI ATAS ADALAH...</div><div class="quiz-options" id="quiz-options"></div><div aria-live="polite" class="quiz-feedback" id="quiz-feedback">Pilih jawaban untuk mulai.</div><button class="outline-btn fill" id="next-question">Soal berikutnya →</button></article></div></section>
 </main>
 <footer class="footer"><span>© <span id="year"></span> KULIKIN · Studio Musik Interaktif</span><span>Dengar · Pelajari · Mainkan</span></footer>
 </div>
 </div>
 <div aria-live="polite" class="toast" id="toast" role="status"></div>
+<dialog id="video-name-dialog" class="kulikin-dialog" aria-labelledby="video-name-heading">
+  <form method="dialog" id="video-name-form">
+    <div class="dialog-top"><h2 id="video-name-heading">Simpan video piano roll</h2><button type="button" class="icon-btn" id="video-name-close" aria-label="Tutup">✕</button></div>
+    <label for="video-filename">Nama file MP4</label>
+    <input id="video-filename" type="text" maxlength="90" required placeholder="Contoh: Nab That Chap - Piano" autocomplete="off"/>
+    <p class="mini muted">Nama file bisa diubah. Ekspor mengikuti transpose, posisi tangan, dan tampilan piano roll saat ini.</p>
+    <div class="dialog-actions"><button type="button" class="outline-btn" id="video-name-cancel">Batal</button><button type="submit" class="primary-btn">Mulai ekspor MP4</button></div>
+  </form>
+</dialog>
 <dialog class="help-dialog" id="help-dialog"><div class="dialog-top"><h2>Mulai di KULIKIN</h2><button aria-label="Tutup" class="icon-btn" id="close-help">✕</button></div><p><b>Panduan Musik</b> — pilih key dan lihat scale, interval, mode serta chord mayor/minor.</p><p><b>Piano Studio</b> — pilih chord, tekan ▶, dan lihat tuts kiri/kanan yang menyala.</p><p><b>Circle of Fifths</b> — klik lingkaran untuk mengganti nada dasar dan melihat keluarga chord.</p><p><b>Jalur Chord</b> — mulai dari I–IV–V–ii atau jalur lain; klik cabang rekomendasi untuk meneruskan progresi. Tombol MIDI mengunduh hasil untuk DAW.</p><p><b>Belajar Notasi</b> — kenali letak nada, chord, ritme, lalu coba kuis singkat.</p><p>Piano memakai sampel akustik yang sudah tersedia di paket, tanpa unduhan atau API. Klik tuts atau Tes suara untuk mulai. Fitur Studio Piano AI membutuhkan mesin pemrosesan lokal di Windows; transkripsi biasa dan piano tetap berjalan di browser.</p><button class="primary-btn" id="help-done">Oke, mulai main</button></dialog>
 </body>
 </html>
