@@ -108,6 +108,43 @@ function tone(midi,when=null,duration=.8,volume=.30){
 
 function playNote(midi){tone(midi+state.transpose,null,.7,.30);flashKey(midi)}
 window.KULIKIN_SCORE_TONE = (midi, duration=.7) => tone(midi+state.transpose,null,duration,.24);
+// Bank Lick uses the same decoded grand-piano samples as Piano Studio.
+// The only way to start its audio is a user gesture (Dengar Lick).
+const bankLickSources=new Set();
+window.KULIKIN_LICK_AUDIO={
+ async prepare(){
+   const ctx=audioContext();
+   if(!ctx)throw Error('Aktifkan Suara di bagian Output Audio.');
+   if(ctx.state==='suspended')await ctx.resume();
+   await loadPianoBank();
+   if(!pianoBankReady||!pianoSamples.size)throw Error('Sampel grand piano belum dapat dimuat.');
+   return ctx.currentTime;
+ },
+ now(){return audioContext()?.currentTime??0;},
+ play(midi,when,duration=.65,velocity=.25){
+   const ctx=audioContext();if(!ctx||!pianoBankReady)return false;
+   const keys=[...pianoSamples.keys()];
+   const base=keys.reduce((best,x)=>Math.abs(x-midi)<Math.abs(best-midi)?x:best,keys[0]);
+   const buffer=pianoSamples.get(base);if(!buffer)return false;
+   const src=ctx.createBufferSource();src.buffer=buffer;
+   src.playbackRate.value=Math.pow(2,(midi-base)/12);
+   const gain=ctx.createGain(),at=Math.max(ctx.currentTime+.004,when);
+   const vol=Math.max(.015,Math.min(.5,velocity));
+   const end=at+Math.max(.12,duration);
+   gain.gain.setValueAtTime(.0001,at);
+   gain.gain.linearRampToValueAtTime(vol,at+.012);
+   gain.gain.setValueAtTime(vol,Math.max(at+.013,end-.12));
+   gain.gain.exponentialRampToValueAtTime(.0001,end+.15);
+   src.connect(gain);gain.connect(master);
+   src.onended=()=>bankLickSources.delete(src);
+   bankLickSources.add(src);src.start(at);
+   const sampleEnd=at+buffer.duration/src.playbackRate.value;
+   src.stop(Math.min(end+.17,sampleEnd));
+   return true;
+ },
+ stop(){for(const src of bankLickSources){try{src.stop(0)}catch(_){}}bankLickSources.clear()},
+ flash(midi){flashKey(midi)}
+};
 function playChord(c=currentChord(),delaySec=0,duration=1.15){if(!state.sound){toast('Aktifkan suara di bagian OUTPUT AUDIO.');return}const ctx=audioContext();if(!ctx)return;const m=midiNotes(c),time=ctx.currentTime+delaySec+.025;
  m.left.forEach((n,i)=>tone(n+state.transpose,time+i*.022,duration,.19));m.right.forEach((n,i)=>tone(n+state.transpose,time+i*.012,duration,.16));
  if(delaySec===0){setTimeout(()=>flashChord(c),30)} }
