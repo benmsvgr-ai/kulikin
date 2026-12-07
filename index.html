@@ -5,27 +5,29 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
 <meta content="#161719" name="theme-color"/>
-<meta content="KULIKIN: studio musik interaktif untuk belajar chord, memainkan piano 88 tuts, memisahkan instrumen, dan berlatih lewat piano roll." name="description"/>
-<title>KULIKIN — Studio Musik Interaktif</title>
-<link rel="icon" type="image/png" sizes="48x48" href="favicon.png?v=16"/>
-<link rel="shortcut icon" href="favicon.ico?v=16"/>
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=16"/>
-<meta property="og:title" content="KULIKIN — Studio Musik Interaktif"/>
-<meta property="og:description" content="Belajar chord, eksplorasi piano, pisahkan instrumen, dan latihan dengan piano roll."/>
-<meta property="og:image" content="https://benmsvgr-ai.github.io/kulikin/assets/kulikin-share.jpg"/>
+<meta content="KULIKIN — piano, chord, partitur, dan transkripsi musik." name="description"/>
+<title>KULIKIN | Tools Ben Maspanger</title>
+<link rel="icon" type="image/png" sizes="48x48" href="favicon.png?v=172"/>
+<link rel="shortcut icon" href="favicon.ico?v=172"/>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=172"/>
+<meta property="og:title" content="KULIKIN | Tools Ben Maspanger"/>
+<meta property="og:description" content="Piano, partitur, chord, dan transkripsi musik."/>
+<meta property="og:image" content="https://benmsvgr-ai.github.io/kulikin/assets/kulikin-share.jpg?v=172"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <link href="styles.css?v=15.0.0" rel="stylesheet"/>
 <script defer="" src="audio-bank.js?v=7.0.0"></script>
 <script defer="" src="roll-clarity.js?v=15.0.0"></script>
-<script defer="" src="app.js?v=15.0.0"></script>
-<link href="kulikin-theme.css?v=16.0.0" rel="stylesheet"/>
+<script defer="" src="app.js?v=16.1.0"></script>
+<link href="kulikin-theme.css?v=17.2.0" rel="stylesheet"/>
 <script defer="" src="kulikin-ui.js?v=15.0.0"></script>
+<link href="score-book.css?v=1.7.0" rel="stylesheet"/>
+<script defer src="score-book.js?v=1.7.0"></script>
 </head>
 <body>
 <div aria-hidden="true" class="backdrop"><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="noise"></div></div>
 <div class="app-shell">
 <aside class="sidebar" id="sidebar">
-<div class="brand"><div aria-hidden="true" class="brand-symbol"><img src="assets/kulikin-logo.webp" alt="" width="86" height="66" decoding="async" fetchpriority="high"/></div><div><div class="brand-title">KULIKIN</div><div class="brand-sub">Studio Musik Interaktif</div></div></div>
+<div class="brand"><div aria-hidden="true" class="brand-symbol"><img src="assets/kulikin-logo.webp?v=172" alt="" width="86" height="66" decoding="async" fetchpriority="high"/></div><div><div class="brand-title">KULIKIN</div><div class="brand-sub">Tools Ben Maspanger</div></div></div>
 <div class="sidebar-label">MENU UTAMA</div>
 <nav aria-label="Menu utama" class="nav">
 <button class="nav-link active" data-page="studio"><span class="nav-ico">▥</span><span>Piano Studio</span><span class="nav-arrow">↗</span></button>
@@ -35,13 +37,13 @@
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Suara piano offline • Tanpa API</div><div class="version">KULIKIN <span>v1.5</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v1.7</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
 
 <button aria-label="Buka menu" class="mobile-menu icon-btn" id="mobile-menu">☰</button>
-<div class="breadcrumb"><img class="topbar-logo-mobile" src="assets/kulikin-logo.webp" width="35" height="29" alt=""/><span class="muted">MENU UTAMA</span><span class="slash">/</span><span id="breadcrumb-name">PIANO STUDIO</span></div>
+<div class="breadcrumb"><img class="topbar-logo-mobile" src="assets/kulikin-logo.webp?v=172" width="35" height="29" alt=""/><span class="muted">MENU UTAMA</span><span class="slash">/</span><span id="breadcrumb-name">PIANO STUDIO</span></div>
 <div class="top-actions"><div class="head-tag"><i></i> Piano siap</div><button aria-label="Bantuan" class="icon-btn help-btn" id="help-button" title="Bantuan">?</button></div>
 </header>
 <main class="content"><article class="panel keyboard-panel piano-dock"><div class="section-heading"><div><div class="eyebrow tiny">PIANO 88 TUTS</div><h2>Piano Studio</h2></div><button type="button" aria-label="Lipat atau buka sidebar" aria-expanded="true" class="icon-btn sidebar-toggle" id="sidebar-toggle" title="Lipat sidebar">☰</button><div class="keyboard-tools"><button aria-pressed="false" class="outline-btn small" id="keys-label-toggle" type="button">Tampilkan semua nada</button><button aria-pressed="false" class="outline-btn small" id="chord-guide-toggle" type="button">Lihat posisi chord</button><span class="audio-pill"><span class="audio-led"></span><span id="sample-status">Piano akustik · siap dimuat</span></span><span class="mini muted" id="keyboard-caption">Klik tuts untuk bunyi</span><button class="outline-btn small" id="audio-test" title="Tes bunyi Do tengah">▶ Tes suara</button><button class="outline-btn small" id="play-scale">▶ Mainkan scale</button></div></div><div class="piano-range-row"><span class="piano-range-label">88 TUTS · A0–C8 · SEMUA TAMPIL TANPA GESER</span></div><div aria-label="Keyboard piano, klik untuk membunyikan nada" class="piano-keyboard" id="piano" role="group"></div><div class="piano-legend"><span><i class="legend-dot blue"></i> Kiri · saat panduan aktif</span><span><i class="legend-dot orange"></i> Kanan · saat panduan aktif</span><span><i class="legend-dot violet"></i> Nada scale</span><span class="legend-hint">Tuts bisa dimainkan pakai mouse/touch</span></div></article>
@@ -95,16 +97,16 @@
     <option value="drums">Drum / Perkusi (dari MIDI)</option>
     <option value="all" selected>Semua instrumen</option>
   </select></div>
-  <p class="instrument-hint" id="instrument-hint" aria-live="polite">Piano akustik: gunakan AI Piano jika rekamannya bersih. Untuk MIDI, nada piano bisa dipilih berdasarkan jalur instrumen.</p>
+  <p class="instrument-hint" id="instrument-hint" aria-live="polite">Semua instrumen: seluruh jalur MIDI ditampilkan. Untuk audio, mode AI Piano tetap berfokus pada nada piano dari stem yang bersih.</p>
   <div class="instrument-source" id="midi-track-info" hidden></div>
   <p class="instrument-truth">Dari <b>MIDI multi-track</b>, instrumen bisa dipilih berdasarkan jalurnya. Dari <b>audio YouTube/full band</b>, pilihan ini hanya memfokuskan perkiraan nada—belum memisahkan suara asli. Untuk hasil lebih rapi, gunakan rekaman instrumen yang sudah dipisah (stem).</p>
 </div>
 <div class="analysis-choice"><label for="analysis-mode">JENIS ANALISIS</label><select id="analysis-mode"><option value="piano_ai" selected>AI Piano Solo (Magenta · lebih teliti)</option><option value="melody">Cepat: melodi sederhana (FFT)</option><option value="poly">Eksperimen: chord perkiraan (FFT)</option></select></div><div class="ai-mode-notice" id="ai-mode-notice"><strong>AI Piano Solo</strong> — model gratis, dijalankan di browser. Model ±30 MB diunduh saat dipakai pertama kali. Paling cocok untuk piano yang terdengar jelas, bukan lagu band lengkap.</div><div class="analysis-choice" id="precision-choice"><label for="transcription-precision">KETELITIAN MODEL LOKAL</label>
 <select id="transcription-precision" aria-label="Tingkat ketelitian transkripsi">
 <option value="expressive">Ekspresif · tangkap not pendek</option>
-<option value="balanced" selected>Seimbang · timing tetap asli</option>
-<option value="strict">Ketat · kurangi nada palsu</option>
-</select><p class="mini muted">Untuk mesin Windows (Basic Pitch). Tidak mengunci not ke BPM; pilih Ketat bila terlalu banyak not palsu, Ekspresif bila banyak not pendek hilang.</p></div>
+<option value="balanced">Seimbang · timing tetap asli</option>
+<option value="strict" selected>Ketat · kurangi nada palsu</option>
+</select><p class="mini muted">Mode Ketat berlaku untuk mesin lokal Basic Pitch, <b>bukan</b> AI Piano Solo Magenta di browser. Bisa membuang not pelan/pendek; pilih Seimbang atau Ekspresif jika ada not yang hilang. Timing asli tetap dipertahankan.</p></div>
 <div class="ai-range"><label for="ai-limit">PANJANG AUDIO YANG DIANALISIS</label><select id="ai-limit"><option value="0" selected>Seluruh audio (maksimal 30 menit)</option><option value="30">30 detik pertama (uji cepat)</option><option value="60">60 detik pertama</option><option value="600">10 menit pertama</option><option value="1200">20 menit pertama</option></select></div><button class="primary-btn fill" disabled="" id="analyze-audio">♫ Analisis Audio → MIDI</button><div class="analysis-status"><progress id="analysis-progress" max="100" value="0"></progress><span id="analysis-message">Unggah audio atau rekam suara tab YouTube untuk mulai.</span></div>
 </article>
 <article class="panel transcribe-info"><div class="eyebrow tiny">02 / APA YANG BISA DIKULIK?</div><h2>Latihan pakai piano roll</h2><div class="transcribe-facts"><div><b>Deteksi nada</b><span>Pilih fokus instrumen. MIDI multi-track dapat disaring per instrumen; audio campuran tetap perkiraan.</span></div><div><b>Edit manual</b><span>Klik grid untuk tambah nada; klik balok nada untuk hapus</span></div><div><b>Putar &amp; ekspor</b><span>Preview bunyi piano, atur tempo dan unduh hasil sebagai MIDI</span></div></div><p class="truth-note">Pilihan instrumen dari audio campuran bukan isolasi suara. Mode AI Piano memuat model sekitar 30 MB saat pertama dipakai, memerlukan internet, dan dapat menggunakan memori serta waktu proses yang lebih besar. Gunakan rekaman piano yang jelas untuk hasil terbaik. Fitur Tangkap Audio Tab memerlukan izin Chrome. Memasukkan link saja belum otomatis menyalin suara video. Analisis lokal paling cocok untuk melodi atau piano yang jelas; lagu campuran belum otomatis menghasilkan semua chord secara akurat. Untuk hasil tepat, gunakan MIDI.</p></article>
@@ -190,12 +192,61 @@
 <p class="fall-tip">Tekan <b>Contoh</b> untuk mencoba. Balok nada turun dan tuts menyala tepat saat bunyinya masuk. Impor MIDI untuk melihat lagu sendiri.</p>
 <div class="roll-editor-wrap" id="roll-editor-wrap" hidden><div class="editor-header">EDITOR MANUAL <span>Klik grid untuk menambah nada, klik balok untuk menghapus</span></div><div class="roll-scroll" id="roll-scroll"><div aria-label="Editor piano roll interaktif" class="roll-track" id="roll-track"></div></div></div>
 <div class="roll-legend"><span class="legend-left">● Tangan kiri (LH)</span><span class="legend-right">● Tangan kanan (RH)</span><span>Timing sesuai rekaman, bukan grid BPM</span><span>Mode rapi hanya menyesuaikan sustain latihan</span></div></article>
-</section><section aria-label="Belajar not balok" class="page" id="page-learn"><div class="learn-grid"><article class="panel learn-panel"><div class="section-heading"><div><div class="eyebrow tiny">READ THE MUSIC</div><h2>Kenalan dengan not balok</h2></div><span class="small-chip">BEGINNER FRIENDLY</span></div><div class="lesson-tabs"><button class="lesson-tab active" data-lesson="notes">Mengenal nada</button><button class="lesson-tab" data-lesson="chords">Membaca chord</button><button class="lesson-tab" data-lesson="rhythm">Nilai ketukan</button></div><p class="sublead" id="lesson-intro">Klik sebuah nada. Perhatikan letaknya di garis paranada dan tuts piano.</p><div class="staff-viewport"><svg aria-label="Not balok interaktif" id="staff-svg" role="img" viewbox="0 0 750 315"></svg></div><div class="note-picker" id="note-picker"></div><div class="lesson-explain" id="lesson-explain"></div></article><article class="panel quiz-panel"><div class="eyebrow tiny">QUICK PRACTICE</div><h2>Tebak nadanya</h2><div class="quiz-intro">Latihan singkat untuk membiasakan membaca not.</div><div class="quiz-progress"><span id="quiz-streak">0 benar berturut-turut</span><span id="quiz-score">0 / 0</span></div><div class="quiz-note" id="quiz-note">♪</div><div class="mini muted center">NOT DI ATAS ADALAH...</div><div class="quiz-options" id="quiz-options"></div><div aria-live="polite" class="quiz-feedback" id="quiz-feedback">Pilih jawaban untuk mulai.</div><button class="outline-btn fill" id="next-question">Soal berikutnya →</button></article></div></section>
+</section><section aria-label="Belajar not balok" class="page" id="page-learn"><div class="learn-grid"><article class="panel learn-panel"><div class="section-heading"><div><div class="eyebrow tiny">BELAJAR NOTASI</div><h2>Mengenal not balok</h2></div></div><div class="lesson-tabs"><button class="lesson-tab active" data-lesson="notes">Mengenal nada</button><button class="lesson-tab" data-lesson="chords">Membaca chord</button><button class="lesson-tab" data-lesson="rhythm">Nilai ketukan</button><button type="button" class="lesson-tab" id="score-jump-to-book">Buku Partitur ↓</button></div><p class="sublead" id="lesson-intro">Klik sebuah nada. Perhatikan letaknya di garis paranada dan tuts piano.</p><div class="staff-viewport"><svg aria-label="Not balok interaktif" id="staff-svg" role="img" viewbox="0 0 750 315"></svg></div><div class="note-picker" id="note-picker"></div><div class="lesson-explain" id="lesson-explain"></div></article><article class="panel quiz-panel"><div class="eyebrow tiny">LATIHAN</div><h2>Tebak nadanya</h2><div class="quiz-intro">Latihan singkat untuk membiasakan membaca not.</div><div class="quiz-progress"><span id="quiz-streak">0 benar berturut-turut</span><span id="quiz-score">0 / 0</span></div><div class="quiz-note" id="quiz-note">♪</div><div class="mini muted center">NOT DI ATAS ADALAH...</div><div class="quiz-options" id="quiz-options"></div><div aria-live="polite" class="quiz-feedback" id="quiz-feedback">Pilih jawaban untuk mulai.</div><button class="outline-btn fill" id="next-question">Soal berikutnya →</button></article></div>
+<section class="score-library panel" id="score-library" aria-label="Buku Partitur">
+  <div class="score-heading">
+    <div><span class="score-eyebrow">BUKU PARTITUR</span><h2>Buat Partitur</h2><p>Tulis not, lihat chord, dan kumpulkan halaman dalam satu buku.</p></div>
+    <div class="score-heading-actions">
+      <button class="score-btn score-primary" type="button" id="score-create">+ Buku baru</button>
+      <label class="score-btn score-secondary score-import" for="score-import-file">Buka buku <input id="score-import-file" accept=".json,application/json" type="file" hidden/></label>
+    </div>
+  </div>
+  <div class="score-book-list" id="score-book-list"></div>
+  <div class="score-workspace" id="score-workspace" hidden>
+    <div class="score-document-bar">
+      <div><span class="score-eyebrow">BUKU DIBUKA</span><h3 id="score-current-title">—</h3><p id="score-save-state">Tersimpan di perangkat ini</p></div>
+      <div class="score-document-actions"><button class="score-btn score-secondary" id="score-rename" type="button">Ubah judul</button><button class="score-btn score-secondary" id="score-export" type="button">Simpan berkas</button><button class="score-btn score-secondary" id="score-print" type="button">Cetak / PDF</button><button class="score-btn score-secondary" id="score-close" type="button">Tutup buku</button></div>
+    </div>
+    <div class="score-pages-header">
+      <div class="score-pages" id="score-pages"></div>
+      <div class="score-heading-actions"><button class="score-btn score-secondary" type="button" id="score-page-rename">Nama halaman</button><button class="score-btn score-secondary" type="button" id="score-page-delete">Hapus halaman</button><button class="score-btn score-secondary" type="button" id="score-add-page">+ Halaman</button></div>
+    </div>
+    <div class="score-edit-tools" aria-label="Alat menulis not balok">
+      <label>Durasi <select id="score-duration"><option value="4">Penuh · 4 ketuk</option><option value="2">Setengah · 2 ketuk</option><option value="1" selected>Seperempat · 1 ketuk</option><option value="0.5">Seperdelapan · ½ ketuk</option></select></label>
+      <label>Nada <select id="score-accidental"><option value="0" selected>Natural ♮</option><option value="1">Kres ♯</option><option value="-1">Mol ♭</option></select></label>
+      <label>Alat <select id="score-tool"><option value="note">Tulis not</option><option value="rest">Tanda diam</option><option value="erase">Hapus not</option></select></label>
+      <label>Birama <select id="score-meter"><option value="4">4/4</option><option value="3">3/4</option><option value="3.0e">6/8</option></select></label>
+      <button id="score-undo" type="button" class="score-btn score-secondary">↶ Urungkan</button>
+      <button id="score-play" type="button" class="score-btn score-primary">▶ Putar halaman</button>
+      <button id="score-add-bar" type="button" class="score-btn score-secondary">+ Birama</button>
+    </div>
+    <p class="score-help">Klik paranada atas untuk tangan kanan, paranada bawah untuk tangan kiri. Klik not untuk memilih atau menghapusnya.</p>
+    <div class="score-score-scroll" id="score-score-scroll"><svg id="score-score" role="img" aria-label="Lembar not balok yang bisa diedit" viewBox="0 0 1130 310"></svg></div>
+    <div class="score-bottom-row">
+      <div class="score-note-info" id="score-note-info" aria-live="polite">Pilih tempat pada paranada untuk menambah not.</div>
+      <button class="score-btn score-secondary" id="score-delete-note" type="button" disabled>Hapus not terpilih</button>
+      <button class="score-btn score-secondary" id="score-remove-bar" type="button">Hapus birama terakhir</button>
+    </div>
+    <div class="score-chord-result"><h3>Chord terbaca</h3><div id="score-chords">Masukkan minimal tiga nada pada ketukan yang sama.</div><p>Chord ditentukan dari nada yang dimainkan bersamaan. Hasilnya bisa diperiksa dan diedit.</p></div>
+    <p class="score-local-note">Buku tersimpan otomatis di browser ini. Gunakan <b>Simpan berkas</b> untuk membuat cadangan atau memindahkannya ke perangkat lain.</p>
+  </div>
+</section>
+</section>
 </main>
-<footer class="footer"><span>© <span id="year"></span> KULIKIN · Studio Musik Interaktif</span><span>Dengar · Pelajari · Mainkan</span></footer>
+<footer class="footer"><span>© <span id="year">2026</span> Ben Maspanger</span></footer>
 </div>
 </div>
 <div aria-live="polite" class="toast" id="toast" role="status"></div>
+
+<dialog id="score-title-dialog" class="kulikin-dialog" aria-labelledby="score-title-heading">
+ <form id="score-title-form" method="dialog">
+   <div class="dialog-top"><h2 id="score-title-heading">Buku Partitur Baru</h2></div>
+   <label for="score-title-input">Judul buku</label>
+   <input id="score-title-input" name="book_title" type="text" required minlength="2" maxlength="80" placeholder="Contoh: Latihan Jazz Fusion" autocomplete="off"/>
+   <p>Beri nama buku sebelum mulai menulis partitur.</p>
+   <div class="dialog-actions"><button id="score-title-cancel" class="outline-btn" type="button">Batal</button><button class="primary-btn" type="submit">Buat buku</button></div>
+ </form>
+</dialog>
 <dialog id="video-name-dialog" class="kulikin-dialog" aria-labelledby="video-name-heading">
   <form method="dialog" id="video-name-form">
     <div class="dialog-top"><h2 id="video-name-heading">Simpan video piano roll</h2><button type="button" class="icon-btn" id="video-name-close" aria-label="Tutup">✕</button></div>
