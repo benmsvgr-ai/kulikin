@@ -1,4 +1,4 @@
-/* KULIKIN v1.5 – usability enhancements. Does not modify transcription/AI. */
+/* KULIKIN v1.9.1 – Piano Roll label and source navigation fix. */
 (function(){
  'use strict';
  const $=s=>document.querySelector(s);
@@ -26,10 +26,25 @@
    refreshSize();
  }
  function init(){
+   // Keep the simple menu name. Falling notes are a visual mode, not the title.
+   const rollHeading=$('.roll-panel .section-heading h2');
+   if(rollHeading)rollHeading.textContent='Piano Roll';
    const actions=$('#roll-live-actions');if(!actions)return;
    for(const id of ['roll-stop','roll-play']){const btn=$('#'+id);if(btn)actions.insertBefore(btn,actions.firstElementChild);}
    // The original play/stop handlers remain attached because the same DOM nodes are moved.
-   const back=$('#roll-back-source');if(back)back.addEventListener('click',()=>{if(document.body.classList.contains('roll-fullscreen'))toggleFullscreen(false);if(typeof openTranscribeTab==='function')openTranscribeTab('source',true);});
+   // Back to source: openTranscribeTab lives inside app.js's closure, not on window.
+   // Use the existing workflow button instead so the original app handles state.
+   const back=$('#roll-back-source');
+   if(back)back.addEventListener('click',()=>{
+     if(document.body.classList.contains('roll-fullscreen'))toggleFullscreen(false);
+     const sourceTab=$('#transcribe-workflow [data-workflow="source"]');
+     if(!sourceTab)return;
+     sourceTab.click();
+     requestAnimationFrame(()=>{
+       const sourcePane=$('#page-transcribe [data-workflow-pane="source"]');
+       (sourcePane||sourceTab).scrollIntoView({behavior:'smooth',block:'start'});
+     });
+   });
    const full=$('#roll-toggle-fullscreen');if(full)full.addEventListener('click',()=>toggleFullscreen());
    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('roll-fullscreen')){e.preventDefault();toggleFullscreen(false);}});
    window.addEventListener('resize',()=>{if(document.body.classList.contains('roll-fullscreen'))refreshSize()},{passive:true});
