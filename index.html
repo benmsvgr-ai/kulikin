@@ -24,6 +24,8 @@
 <script defer src="score-book.js?v=1.7.0"></script>
 <link href="transcribe-guide.css?v=1.8.0" rel="stylesheet"/>
 <script defer src="transcribe-guide.js?v=1.8.0"></script>
+<link rel="stylesheet" href="gig-book.css?v=1.9.0"/>
+<script defer src="gig-book.js?v=1.9.0"></script>
 </head>
 <body>
 <div aria-hidden="true" class="backdrop"><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="noise"></div></div>
@@ -35,11 +37,12 @@
 <button class="nav-link active" data-page="studio"><span class="nav-ico">▥</span><span>Piano Studio</span><span class="nav-arrow">↗</span></button>
 <button class="nav-link" data-page="cheats"><span class="nav-ico">♮</span><span>Panduan Musik</span><span class="nav-arrow">↗</span></button><button class="nav-link" data-page="transcribe"><span class="nav-ico">▦</span><span>Transkripsi Lagu</span><span class="nav-arrow">↗</span></button><button class="nav-link" data-page="circle"><span class="nav-ico">◎</span><span>Circle of Fifths</span><span class="nav-arrow">↗</span></button>
 <button class="nav-link" data-page="paths"><span class="nav-ico">⌁</span><span>Jalur Chord</span><span class="nav-arrow">↗</span></button>
+<button class="nav-link" data-page="bukumanggung"><span class="nav-ico">▤</span><span>Buku Manggung</span><span class="nav-arrow">↗</span></button>
 <button class="nav-link" data-page="learn"><span class="nav-ico">♬</span><span>Belajar Notasi</span><span class="nav-arrow">↗</span></button>
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v1.7</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v1.9</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -253,6 +256,55 @@
     <p class="score-local-note">Buku tersimpan otomatis di browser ini. Gunakan <b>Simpan berkas</b> untuk membuat cadangan atau memindahkannya ke perangkat lain.</p>
   </div>
 </section>
+</section>
+
+<section aria-label="Buku Manggung" class="page" id="page-bukumanggung">
+ <div class="gig-head">
+  <div><div class="eyebrow tiny">LAGU · CHORD · SETLIST</div><h2>Buku Manggung</h2><p class="gig-subtle">Cari lagu, kumpulkan chart, dan siapkan daftar lagu untuk acara.</p></div>
+  <div class="gig-flex"><button type="button" id="gig-backup" class="gig-btn">↓ Simpan cadangan</button><label class="gig-btn" style="cursor:pointer">↑ Buka cadangan<input type="file" id="gig-restore" accept=".json,application/json" style="display:none"/></label></div>
+ </div>
+ <div class="gig-layout">
+  <article class="gig-block" id="gig-catalog">
+   <div class="gig-sect"><h3>Cari lagu</h3><span class="gig-subtle">Katalog online</span></div>
+   <form id="gig-search-form" class="gig-search"><input id="gig-search-input" type="search" autocomplete="off" placeholder="Judul lagu atau penyanyi, mis. T-Square" aria-label="Cari judul atau penyanyi" required minlength="2"/><button class="gig-btn gig-primary" type="submit">Cari lagu</button></form>
+   <div class="gig-tabs"><button type="button" class="gig-tab selected" data-gig-source="online">Lagu populer</button><button type="button" class="gig-tab" data-gig-source="open">Chord terbuka</button><button type="button" class="gig-tab" data-gig-source="mine">Lagu tersimpan</button></div>
+   <p id="gig-source-note" class="gig-subtle">Pencarian judul dan penyanyi dari MusicBrainz. Untuk chord lengkap, buka referensi atau masukkan chart milikmu.</p>
+   <p id="gig-status" class="gig-status" aria-live="polite"></p>
+   <div id="gig-results" class="gig-result-scroll" aria-live="polite"><p class="gig-subtle">Ketik judul atau penyanyi untuk mulai.</p></div>
+   <hr class="gig-divider"/>
+   <div class="gig-sect"><h3>Buka sumber chord</h3></div>
+   <p class="gig-subtle">Cari chord dari situs lain. Chord di situs tersebut tidak disalin otomatis ke KULIKIN.</p>
+   <div class="gig-flex" id="gig-provider-links"><a class="gig-btn" target="_blank" rel="noopener noreferrer" href="https://www.ultimate-guitar.com/">Ultimate Guitar ↗</a><a class="gig-btn" target="_blank" rel="noopener noreferrer" href="https://www.chordie.com/">Chordie ↗</a><a class="gig-btn" target="_blank" rel="noopener noreferrer" href="https://www.songsterr.com/">Songsterr ↗</a></div>
+   <p class="gig-note">Data lagu populer: MusicBrainz. Data chord terbuka: <a href="https://guitarfretwork.com/data/" target="_blank" rel="noopener noreferrer">Fretwork (CC BY 4.0)</a>. Daftar chord tidak selalu berarti chart lengkap dengan urutan lagu.</p>
+  </article>
+  <div style="display:grid;gap:16px;min-width:0">
+   <article class="gig-block">
+    <div class="gig-sect"><h3>Setlist acara</h3><button id="gig-new-set" class="gig-btn gig-primary" type="button">+ Acara baru</button></div>
+    <div class="gig-flex" style="margin-bottom:10px"><select id="gig-set-select" style="flex:1" aria-label="Pilih setlist"></select><button id="gig-rename-set" class="gig-btn" type="button">Ubah nama</button><button id="gig-delete-set" class="gig-btn gig-danger" type="button">Hapus</button></div>
+    <div id="gig-setlist" class="gig-lists gig-set-items"></div>
+    <p class="gig-subtle" style="margin-bottom:0">Geser urutan dengan ↑ ↓. Klik judul untuk membuka chart.</p>
+   </article>
+   <article id="gig-editor" class="gig-block">
+    <div class="gig-sect"><h3>Chart lagu</h3><div class="gig-flex"><button id="gig-stage" class="gig-btn" type="button">Layar penuh</button><button id="gig-save" class="gig-btn gig-primary" type="button">Simpan</button></div></div>
+    <div class="gig-forms">
+     <label class="gig-wide">Judul lagu<input id="gig-song-title" maxlength="140" placeholder="Pilih lagu dari katalog atau buat sendiri"/></label>
+     <label class="gig-wide">Penyanyi<input id="gig-song-artist" maxlength="140" placeholder="Nama artis"/></label>
+     <label>Nada asli<input id="gig-song-key" maxlength="15" placeholder="C, F#, Abm"/></label>
+     <label>Tempo<input id="gig-song-bpm" type="number" min="30" max="300" placeholder="BPM"/></label>
+     <label>Transpose<div class="gig-flex" style="flex-wrap:nowrap"><button class="gig-mini" id="gig-transpose-down" type="button">−</button><strong id="gig-transpose-num">0</strong><button class="gig-mini" id="gig-transpose-up" type="button">+</button></div></label>
+     <label class="gig-wide">Link referensi<input id="gig-song-link" type="url" placeholder="https://..."/></label>
+     <label class="gig-wide">Chord / catatan aransemen<textarea id="gig-song-chart" rows="7" placeholder="Intro: | Cmaj7 | Am7 | Dm7 G7 |
+Verse: ...
+Bridge: ...
+Ending: ritardando di G7"></textarea></label>
+     <label class="gig-wide">Catatan untuk band<textarea id="gig-song-notes" rows="2" placeholder="Intro 4 bar, cue vokal, modulation, ending..." style="min-height:62px"></textarea></label>
+    </div>
+    <div class="gig-flex" style="margin:12px 0"><label class="gig-btn" style="cursor:pointer">↑ Impor chart TXT/CHO<input id="gig-chart-import" type="file" accept=".txt,.cho,.chopro,.pro,text/plain" style="display:none"/></label><button id="gig-add-set" type="button" class="gig-btn">+ Masuk setlist</button><button id="gig-new-song" type="button" class="gig-btn">+ Lagu sendiri</button><button id="gig-print" type="button" class="gig-btn">Cetak</button><span class="gig-subtle" id="gig-editor-hint"></span></div>
+    <div class="gig-sect"><h3>Tampilan panggung</h3><span class="gig-subtle">Chord mengikuti transpose</span></div>
+    <div id="gig-chart-output">Pilih lagu untuk mulai.</div>
+   </article>
+  </div>
+ </div>
 </section>
 </main>
 <footer class="footer"><span>© <span id="year">2026</span> Ben Maspanger</span></footer>
