@@ -17,15 +17,17 @@
 <link href="styles.css?v=15.0.0" rel="stylesheet"/>
 <script defer="" src="audio-bank.js?v=7.0.0"></script>
 <script defer="" src="roll-clarity.js?v=15.0.0"></script>
-<script defer="" src="app.js?v=16.1.0"></script>
+<script defer="" src="app.js?v=20.0.0"></script>
 <link href="kulikin-theme.css?v=17.3.0" rel="stylesheet"/>
-<script defer="" src="kulikin-ui.js?v=15.0.0"></script>
+<script defer="" src="kulikin-ui.js?v=20.0.0"></script>
 <link href="score-book.css?v=1.7.0" rel="stylesheet"/>
 <script defer src="score-book.js?v=1.7.0"></script>
 <link href="transcribe-guide.css?v=1.8.0" rel="stylesheet"/>
 <script defer src="transcribe-guide.js?v=1.8.0"></script>
 <link rel="stylesheet" href="gig-book.css?v=1.9.0"/>
+<link rel="stylesheet" href="bank-lick.css?v=20.0.0"/>
 <script defer src="gig-book.js?v=1.9.0"></script>
+<script defer src="bank-lick.js?v=20.0.0"></script>
 </head>
 <body>
 <div aria-hidden="true" class="backdrop"><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="noise"></div></div>
@@ -38,11 +40,12 @@
 <button class="nav-link" data-page="cheats"><span class="nav-ico">♮</span><span>Panduan Musik</span><span class="nav-arrow">↗</span></button><button class="nav-link" data-page="transcribe"><span class="nav-ico">▦</span><span>Transkripsi Lagu</span><span class="nav-arrow">↗</span></button><button class="nav-link" data-page="circle"><span class="nav-ico">◎</span><span>Circle of Fifths</span><span class="nav-arrow">↗</span></button>
 <button class="nav-link" data-page="paths"><span class="nav-ico">⌁</span><span>Jalur Chord</span><span class="nav-arrow">↗</span></button>
 <button class="nav-link" data-page="bukumanggung"><span class="nav-ico">▤</span><span>Buku Manggung</span><span class="nav-arrow">↗</span></button>
+<button class="nav-link" data-page="lick"><span class="nav-ico">♫</span><span>Bank Lick</span><span class="nav-arrow">↗</span></button>
 <button class="nav-link" data-page="learn"><span class="nav-ico">♬</span><span>Belajar Notasi</span><span class="nav-arrow">↗</span></button>
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v1.9</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.0</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -217,7 +220,65 @@
 <p class="fall-tip">Tekan <b>Contoh</b> untuk mencoba. Balok nada turun dan tuts menyala tepat saat bunyinya masuk. Impor MIDI untuk melihat lagu sendiri.</p>
 <div class="roll-editor-wrap" id="roll-editor-wrap" hidden><div class="editor-header">EDITOR MANUAL <span>Klik grid untuk menambah nada, klik balok untuk menghapus</span></div><div class="roll-scroll" id="roll-scroll"><div aria-label="Editor piano roll interaktif" class="roll-track" id="roll-track"></div></div></div>
 <div class="roll-legend"><span class="legend-left">● Tangan kiri (LH)</span><span class="legend-right">● Tangan kanan (RH)</span><span>Timing sesuai rekaman, bukan grid BPM</span><span>Mode rapi hanya menyesuaikan sustain latihan</span></div></article>
-</section><section aria-label="Belajar not balok" class="page" id="page-learn"><div class="learn-grid"><article class="panel learn-panel"><div class="section-heading"><div><div class="eyebrow tiny">BELAJAR NOTASI</div><h2>Mengenal not balok</h2></div></div><div class="lesson-tabs"><button class="lesson-tab active" data-lesson="notes">Mengenal nada</button><button class="lesson-tab" data-lesson="chords">Membaca chord</button><button class="lesson-tab" data-lesson="rhythm">Nilai ketukan</button><button type="button" class="lesson-tab" id="score-jump-to-book">Buku Partitur ↓</button></div><p class="sublead" id="lesson-intro">Klik sebuah nada. Perhatikan letaknya di garis paranada dan tuts piano.</p><div class="staff-viewport"><svg aria-label="Not balok interaktif" id="staff-svg" role="img" viewbox="0 0 750 315"></svg></div><div class="note-picker" id="note-picker"></div><div class="lesson-explain" id="lesson-explain"></div></article><article class="panel quiz-panel"><div class="eyebrow tiny">LATIHAN</div><h2>Tebak nadanya</h2><div class="quiz-intro">Latihan singkat untuk membiasakan membaca not.</div><div class="quiz-progress"><span id="quiz-streak">0 benar berturut-turut</span><span id="quiz-score">0 / 0</span></div><div class="quiz-note" id="quiz-note">♪</div><div class="mini muted center">NOT DI ATAS ADALAH...</div><div class="quiz-options" id="quiz-options"></div><div aria-live="polite" class="quiz-feedback" id="quiz-feedback">Pilih jawaban untuk mulai.</div><button class="outline-btn fill" id="next-question">Soal berikutnya →</button></article></div>
+</section>
+<section aria-label="Bank Lick" class="page" id="page-lick">
+ <div class="lick-head"><div><div class="lick-eyebrow">IDE SOLO PIANO &amp; KEYBOARD</div><h2>Bank Lick</h2><p class="lick-muted">Pilih chord, karakter, dan referensi pemain. Dengarkan lick-nya, lalu coba di piano atau Piano Roll.</p></div></div>
+ <div class="lick-wrap">
+  <div>
+   <article class="lick-card">
+    <div class="lick-eyebrow">PILIH BAHANNYA</div><h3>Karakter permainan</h3>
+    <div class="lick-grid-2">
+     <div><label for="lick-genre" class="lick-label">Gaya utama</label><select class="lick-select" id="lick-genre"><option value="jazz">Jazz / Fusion</option><option value="rock">Rock</option><option value="pop">Pop</option><option value="progressive">Progressive</option></select></div>
+     <div><label for="lick-ref" class="lick-label">Referensi pemain</label><select class="lick-select" id="lick-ref"><option value="herbie">Herbie Hancock</option><option value="chick">Chick Corea</option><option value="cory">Cory Henry</option><option value="oscar">Oscar Peterson</option><option value="hiromi">Hiromi Uehara</option><option value="mccoy">McCoy Tyner</option><option value="joe">Joe Zawinul</option><option value="mukaiya">Minoru Mukaiya (Casiopea)</option><option value="izumi">Hirotaka Izumi (T-Square)</option><option value="jordan">Jordan Rudess</option><option value="none">Tanpa referensi</option></select></div>
+    </div>
+    <label class="lick-label" for="lick-progression">Jalur chord (pisahkan dengan |)</label>
+    <input class="lick-input" id="lick-progression" value="Am9 | Dm9 | G13 | Cmaj9" spellcheck="false" placeholder="Am9 | Dm7/G | G13 | Cmaj7"/>
+    <div class="lick-micro">Contoh: Am9 | Dm7/G | G13 | Cmaj7. Setiap chord mendapat satu bar. Chord akan diulang bila jumlah bar lebih panjang.</div>
+    <label class="lick-label">Campur teknik sesukamu</label>
+    <div class="lick-chips" role="group" aria-label="Pilih beberapa teknik lick">
+    <button type="button" class="lick-chip" data-tech="chromatic" aria-pressed="true">Chromatic</button>
+    <button type="button" class="lick-chip" data-tech="bebop" aria-pressed="true">Bebop</button>
+    <button type="button" class="lick-chip" data-tech="gospel" aria-pressed="false">Gospel</button>
+    <button type="button" class="lick-chip" data-tech="soul" aria-pressed="false">Soul / R&amp;B</button>
+    <button type="button" class="lick-chip" data-tech="major" aria-pressed="false">Major Pentatonic</button>
+    <button type="button" class="lick-chip" data-tech="minor" aria-pressed="false">Minor Pentatonic</button>
+    <button type="button" class="lick-chip" data-tech="blues" aria-pressed="false">Blues</button>
+    <button type="button" class="lick-chip" data-tech="dorian" aria-pressed="true">Dorian</button>
+    <button type="button" class="lick-chip" data-tech="mixo" aria-pressed="false">Mixolydian</button>
+    <button type="button" class="lick-chip" data-tech="altered" aria-pressed="false">Altered</button>
+    <button type="button" class="lick-chip" data-tech="quartal" aria-pressed="false">Quartal</button>
+    <button type="button" class="lick-chip" data-tech="fusion" aria-pressed="false">Fusion</button>
+    <button type="button" class="lick-chip" data-tech="sync" aria-pressed="false">Syncopation</button>
+    <button type="button" class="lick-chip" data-tech="rock" aria-pressed="false">Rock</button>
+    <button type="button" class="lick-chip" data-tech="pop" aria-pressed="false">Pop</button>
+    </div>
+    <label class="lick-label">Kombinasi cepat</label>
+    <div class="lick-presets"><button type="button" class="lick-btn" data-lick-preset="Jazz Chromatic">Jazz Chromatic</button><button type="button" class="lick-btn" data-lick-preset="Gospel Fusion">Gospel Fusion</button><button type="button" class="lick-btn" data-lick-preset="Jazz Funk">Jazz Funk</button><button type="button" class="lick-btn" data-lick-preset="Progressive Fusion">Progressive Fusion</button><button type="button" class="lick-btn" data-lick-preset="Smooth Pop">Smooth Pop</button><button type="button" class="lick-btn" data-lick-preset="Blues Rock">Blues Rock</button></div>
+    <div class="lick-grid-3">
+      <div><label for="lick-start" class="lick-label">Mulai dari not</label><select id="lick-start" class="lick-select"><option>C</option><option>Db</option><option>D</option><option>Eb</option><option selected>E</option><option>F</option><option>Gb</option><option>G</option><option>Ab</option><option>A</option><option>Bb</option><option>B</option></select></div>
+      <div><label for="lick-level" class="lick-label">Tingkat</label><select id="lick-level" class="lick-select"><option>Pemula</option><option selected>Menengah</option><option>Mahir</option></select></div>
+      <div><label for="lick-bars" class="lick-label">Panjang</label><select id="lick-bars" class="lick-select"><option value="1">1 bar</option><option value="2">2 bar</option><option value="4" selected>4 bar</option><option value="8">8 bar</option><option value="16">16 bar</option></select></div>
+      <div><label for="lick-bpm" class="lick-label">Tempo (BPM)</label><input id="lick-bpm" class="lick-input" type="number" min="45" max="240" value="104"/></div>
+    </div>
+    <div class="lick-actions"><button id="lick-make" class="lick-btn primary" type="button">Buat Lick</button><button id="lick-reroll" class="lick-btn" type="button">Variasi lain</button></div>
+    <div id="lick-status" class="lick-status" role="status"></div>
+   </article>
+   <article class="lick-card lick-side-space"><h3>Lick tersimpan</h3><div class="lick-saved" id="lick-favorites"></div><p class="lick-micro">Tersimpan di browser perangkat ini. Untuk cadangan atau pindah perangkat, unduh MIDI.</p></article>
+  </div>
+  <div>
+   <article class="lick-card">
+     <div class="lick-eyebrow">HASIL LATIHAN</div><h3>Not &amp; chord per bar</h3>
+     <div class="lick-reference" id="lick-ref-info"><strong>Herbie Hancock</strong><p>Groove, ruang antarnada, motif quartal dan nada penghubung chromatic.</p></div>
+     <div class="lick-actions"><button id="lick-play" class="lick-btn primary" type="button">▶ Dengar lick</button><button id="lick-stop" class="lick-btn" type="button">■ Stop</button><button id="lick-send" class="lick-btn" type="button">Kirim ke Piano Roll</button><button id="lick-midi" class="lick-btn" type="button">↓ MIDI</button><button id="lick-save" class="lick-btn" type="button">☆ Simpan</button></div>
+     <div class="lick-output"><div class="lick-scorebar" id="lick-summary"><strong>Belum ada lick</strong><span>Atur karakter, lalu tekan Buat Lick</span></div><div id="lick-result"><div class="lick-nodata">Not lengkap dan durasi tiap nada akan muncul di sini.</div></div></div>
+     <div class="lick-guide">Pilih chord yang memang dimainkan band. Nada penghubung bisa lewat chromatic, tetapi nada pentingnya tetap diarahkan ke chord berikutnya. Mainkan perlahan dulu, baru naikkan tempo.</div>
+     <p class="lick-micro">Referensi pemain menjelaskan pendekatan musikal yang dipelajari. Semua not di menu ini dibuat baru untuk latihan, bukan transkripsi atau salinan solo rekaman mereka. Hasil bersifat latihan dan bisa disesuaikan lagi lewat Piano Roll.</p>
+   </article>
+  </div>
+ </div>
+</section>
+
+<section aria-label="Belajar not balok" class="page" id="page-learn"><div class="learn-grid"><article class="panel learn-panel"><div class="section-heading"><div><div class="eyebrow tiny">BELAJAR NOTASI</div><h2>Mengenal not balok</h2></div></div><div class="lesson-tabs"><button class="lesson-tab active" data-lesson="notes">Mengenal nada</button><button class="lesson-tab" data-lesson="chords">Membaca chord</button><button class="lesson-tab" data-lesson="rhythm">Nilai ketukan</button><button type="button" class="lesson-tab" id="score-jump-to-book">Buku Partitur ↓</button></div><p class="sublead" id="lesson-intro">Klik sebuah nada. Perhatikan letaknya di garis paranada dan tuts piano.</p><div class="staff-viewport"><svg aria-label="Not balok interaktif" id="staff-svg" role="img" viewbox="0 0 750 315"></svg></div><div class="note-picker" id="note-picker"></div><div class="lesson-explain" id="lesson-explain"></div></article><article class="panel quiz-panel"><div class="eyebrow tiny">LATIHAN</div><h2>Tebak nadanya</h2><div class="quiz-intro">Latihan singkat untuk membiasakan membaca not.</div><div class="quiz-progress"><span id="quiz-streak">0 benar berturut-turut</span><span id="quiz-score">0 / 0</span></div><div class="quiz-note" id="quiz-note">♪</div><div class="mini muted center">NOT DI ATAS ADALAH...</div><div class="quiz-options" id="quiz-options"></div><div aria-live="polite" class="quiz-feedback" id="quiz-feedback">Pilih jawaban untuk mulai.</div><button class="outline-btn fill" id="next-question">Soal berikutnya →</button></article></div>
 <section class="score-library panel" id="score-library" aria-label="Buku Partitur">
   <div class="score-heading">
     <div><span class="score-eyebrow">BUKU PARTITUR</span><h2>Buat Partitur</h2><p>Tulis not, lihat chord, dan kumpulkan halaman dalam satu buku.</p></div>
