@@ -1,0 +1,38 @@
+/* KULIKIN 1.8 — petunjuk transkripsi. Tidak mengubah sistem audio/MIDI. */
+#page-transcribe .transcribe-header-buttons{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#page-transcribe .youtube-guide{grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;padding:17px 18px 15px;margin:0 0 13px;border:1px solid #43504e;border-radius:12px;background:#202426;color:#e9eeec}
+#page-transcribe .youtube-guide-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+#page-transcribe .youtube-guide-head h3{margin:4px 0 5px;font-size:17px;letter-spacing:-.3px;font-weight:720;line-height:1.2}
+#page-transcribe .youtube-guide-head p{margin:0;color:#b3c0bb;font-size:12px;line-height:1.5}
+#page-transcribe .guide-kicker{font-size:10px;letter-spacing:.095em;font-weight:750;color:#74d5c2}
+#page-transcribe #guide-toggle{min-width:96px;flex-shrink:0}
+#page-transcribe .guide-steps{list-style:none;padding:0;margin:16px 0 13px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#page-transcribe .guide-steps li{min-width:0;display:flex;align-items:flex-start;gap:9px;padding:12px 10px;border:1px solid #3a4646;border-radius:9px;background:#252b2d;transition:border-color .12s,background .12s}
+#page-transcribe .guide-number{display:flex;align-items:center;justify-content:center;width:24px;height:24px;min-width:24px;border-radius:7px;border:1px solid #52625e;color:#bdcbc7;font-size:11px;font-weight:800;line-height:1}
+#page-transcribe .guide-steps strong{display:block;font-size:12px;line-height:1.4;font-weight:700;color:#f2f5f4}
+#page-transcribe .guide-steps small{display:block;font-size:11px;line-height:1.45;margin-top:4px;color:#bac5c1}
+#page-transcribe .guide-steps small b{color:#e5ece9}
+#page-transcribe .guide-steps li.is-current{background:#203a37;border-color:#76cfb9}
+#page-transcribe .guide-steps li.is-current .guide-number{background:#71d1b9;color:#143229;border-color:#71d1b9}
+#page-transcribe .guide-steps li.is-done{border-color:#477165;background:#22312e}
+#page-transcribe .guide-steps li.is-done .guide-number{border-color:#508b79;color:#98ddc9}
+#page-transcribe .guide-next-action{display:flex;justify-content:space-between;align-items:center;gap:13px;border:1px solid #45645c;background:#26332f;padding:11px 13px;border-radius:9px}
+#page-transcribe .guide-action-copy{min-width:0;display:flex;flex-direction:column;gap:3px}
+#page-transcribe .guide-action-copy strong{font-size:12px;color:#e5faf3}
+#page-transcribe .guide-action-copy span{font-size:11px;line-height:1.45;color:#b9d0c6}
+#page-transcribe #guide-next-button{white-space:nowrap;flex-shrink:0;background:#2e5750;border-color:#608d81;color:#ecfffa;min-height:35px}
+#page-transcribe .guide-alt{font-size:11px;line-height:1.55;color:#b6c4bf;margin:10px 1px 0}
+#page-transcribe .guide-alt b{color:#dcebe4}
+#page-transcribe .youtube-guide.is-collapsed{padding-bottom:16px}
+#page-transcribe #youtube-guide-body[hidden]{display:none!important}
+@media(max-width:1220px){#page-transcribe .guide-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){
+ #page-transcribe .transcribe-header-buttons{width:100%;justify-content:flex-start}
+ #page-transcribe .youtube-guide{padding:13px 12px}
+ #page-transcribe .guide-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #page-transcribe .guide-steps li{padding:10px 8px}
+ #page-transcribe .guide-next-action{align-items:stretch;flex-direction:column}
+ #page-transcribe #guide-next-button{width:100%}
+}
+@media(max-width:410px){#page-transcribe .guide-steps{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#page-transcribe .guide-steps li{transition:none}}

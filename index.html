@@ -22,6 +22,8 @@
 <script defer="" src="kulikin-ui.js?v=15.0.0"></script>
 <link href="score-book.css?v=1.7.0" rel="stylesheet"/>
 <script defer src="score-book.js?v=1.7.0"></script>
+<link href="transcribe-guide.css?v=1.8.0" rel="stylesheet"/>
+<script defer src="transcribe-guide.js?v=1.8.0"></script>
 </head>
 <body>
 <div aria-hidden="true" class="backdrop"><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="noise"></div></div>
@@ -63,7 +65,7 @@
 <article class="panel cheat-modes"><div class="section-heading"><h2>7 modes dan warna scale</h2></div><div class="mode-grid" id="cheat-modes"></div></article>
 </div>
 </section><section aria-label="Transkripsi Lagu dan Piano Roll" class="page" id="page-transcribe">
-<div class="page-caption"><div><div class="eyebrow tiny">DENGAR · PISAH · LATIH</div><h2>Transkripsi Lagu</h2><p>Ambil audio dari YouTube atau unggah lagu, pisahkan tiap instrumen, unduh stem, lalu mainkan hasil MIDI di piano roll.</p></div><button type="button" class="outline-btn small" id="jump-ai-studio">♫ Ke Pemisah Instrumen ↓</button></div>
+<div class="page-caption"><div><div class="eyebrow tiny">DENGAR · PISAH · LATIH</div><h2>Transkripsi Lagu</h2><p>Ambil audio dari YouTube atau unggah lagu, pisahkan tiap instrumen, unduh stem, lalu mainkan hasil MIDI di piano roll.</p></div><div class="transcribe-header-buttons"><button type="button" class="outline-btn small" id="guide-help-open">? Cara pakai</button><button type="button" class="outline-btn small" id="jump-ai-studio">♫ Ke Pemisah Instrumen ↓</button></div></div>
 <nav class="transcribe-workflow" aria-label="Tahapan transkripsi" id="transcribe-workflow">
  <button class="workflow-tab active" data-workflow="source" aria-selected="true" type="button"><span>01</span> Sumber & analisis</button>
  <button class="workflow-tab" data-workflow="split" aria-selected="false" type="button"><span>02</span> Pisahkan instrumen</button>
@@ -71,12 +73,32 @@
  <button class="workflow-tab" data-workflow="create" aria-selected="false" type="button"><span>04</span> Kembangkan musik</button>
 </nav>
 <div class="transcribe-grid is-workflow-active" data-workflow-pane="source">
+<section class="youtube-guide" id="youtube-guide" aria-labelledby="youtube-guide-title">
+  <div class="youtube-guide-head">
+    <div><div class="guide-kicker">CARA PAKAI</div><h3 id="youtube-guide-title">Dari YouTube ke piano roll</h3><p>Ikuti urutannya. Kalau sudah punya file audio atau MIDI, bisa langsung diunggah.</p></div>
+    <button type="button" class="outline-btn small" id="guide-toggle" aria-expanded="true" aria-controls="youtube-guide-body">Sembunyikan</button>
+  </div>
+  <div id="youtube-guide-body">
+    <ol class="guide-steps" id="youtube-guide-steps">
+      <li data-guide-step="0"><span class="guide-number">1</span><div><strong>Buka video</strong><small>Tempel link YouTube, klik <b>Buka</b>.</small></div></li>
+      <li data-guide-step="1"><span class="guide-number">2</span><div><strong>Rekam tab</strong><small>Klik <b>Rekam Video Ini</b>, pilih <b>Tab ini</b> + bagikan audio.</small></div></li>
+      <li data-guide-step="2"><span class="guide-number">3</span><div><strong>Putar lagunya</strong><small>Setelah berbagi tab, putar video; klik <b>Selesai Rekam</b>.</small></div></li>
+      <li data-guide-step="3"><span class="guide-number">4</span><div><strong>Baca nadanya</strong><small>Pilih metode, klik <b>Analisis Audio → MIDI</b>.</small></div></li>
+      <li data-guide-step="4"><span class="guide-number">5</span><div><strong>Buka piano roll</strong><small>Periksa not, putar, edit, atau unduh MIDI.</small></div></li>
+    </ol>
+    <div class="guide-next-action" role="status" aria-live="polite">
+      <div class="guide-action-copy"><strong id="guide-status-title">Langkah 1 · Buka video</strong><span id="guide-status-detail">Tempel tautan video YouTube di kolom Sumber Lagu lalu klik Buka.</span></div>
+      <button type="button" class="outline-btn" id="guide-next-button">Ke kolom link</button>
+    </div>
+    <p class="guide-alt">Punya MP3, WAV, atau stem piano? Pilih <b>file audio</b> lalu klik <b>Analisis Audio → MIDI</b>. Kalau sudah punya MIDI, cukup <b>Impor MIDI</b> dan buka Piano Roll. Tidak perlu merekam video.</p>
+  </div>
+</section>
 <article class="panel transcribe-input"><div class="section-heading"><div><div class="eyebrow tiny">01 / SUMBER LAGU</div><h2>Ambil referensi</h2></div></div>
 <label for="source-link">TAUTAN YOUTUBE / INSTAGRAM</label><div class="link-input-row"><input autocomplete="off" id="source-link" placeholder="https://www.youtube.com/watch?v=..." type="url"/><button class="outline-btn" id="open-source" type="button">Buka</button></div>
 <div class="video-container" hidden="" id="video-container"></div><p class="micro-note" id="source-feedback">Untuk YouTube: tempel tautan, klik Buka, lalu putar video di panel ini. Rekam dengan izin Chrome lewat tombol di bawah.</p>
 <div class="tab-capture" id="tab-capture-panel">
   <div class="capture-head"><span class="capture-eyebrow">TANPA PINDAH TAB</span><strong>Rekam suara video yang diputar di atas</strong></div>
-  <p class="capture-instructions">1. Tempel link YouTube dan klik <b>Buka</b>. &nbsp; 2. Klik <b>Rekam Video Ini</b>. &nbsp; 3. Di Chrome, pilih <b>Tab ini (This Tab)</b> dan aktifkan <b>Bagikan audio tab</b>. &nbsp; 4. Putar video di atas, lalu klik <b>Selesai Rekam</b> dan <b>Analisis Audio → MIDI</b>.</p>
+  <p class="capture-instructions">Saat Chrome meminta izin, pilih <b>Tab ini (This Tab)</b> dan aktifkan <b>Bagikan audio tab</b>. Setelah itu putar video, lalu klik <b>Selesai Rekam</b>.</p>
   <div class="capture-actions"><button class="primary-btn" type="button" id="capture-start">◉ Rekam Video Ini</button><button class="outline-btn" type="button" id="capture-stop" disabled>■ Selesai Rekam</button><span id="capture-elapsed" class="capture-time">00:00</span></div>
   <div class="capture-meter" aria-hidden="true"><span id="capture-meter-fill"></span></div>
   <p class="capture-status" id="capture-status" role="status">Untuk YouTube cukup satu tab. Chrome akan minta izin: pilih Tab ini (This Tab) + Bagikan audio tab. Hanya audionya yang dianalisis; aplikasi tidak memutar ulang suara agar tidak menggema.</p>
