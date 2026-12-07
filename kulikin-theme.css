@@ -156,5 +156,6 @@ body.sidebar-collapsed .sidebar .brand-symbol{width:49px!important;height:40px!i
 @media(max-width:1050px) and (min-width:671px){body:not(.sidebar-collapsed) .sidebar .brand-symbol{width:79px!important;height:56px!important;flex:0 0 79px!important}}
 @media(max-width:670px){.sidebar .brand-symbol{width:84px!important;height:58px!important;flex:0 0 84px!important}}
 
-/* v1.7.2: logo kaligrafi biru, gambar asli pengguna; tidak mengubah UI lainnya. */
-.brand-symbol img{filter:drop-shadow(0 2px 3px rgba(0,0,0,.12))}
+
+/* Logo emas KULIKIN v1.7.3: mempertahankan proporis tanda tangan asli. */
+.brand-symbol img{object-fit:contain;filter:drop-shadow(0 1px 3px rgba(0,0,0,.18))}
