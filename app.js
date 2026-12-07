@@ -54,7 +54,7 @@ function transposeChord(c,semi){return chordObj(c.root+semi,c.quality,c.bass<0?-
 function setGlobalSelect(id,options,val){const el=$(id);el.innerHTML=options.map(o=>`<option value="${o.value}">${o.label}</option>`).join('');el.value=String(val)}
 function toast(message){const t=$('#toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3000)}
 function updateRootOptions(){let opt=NOTE_LABELS.map((n,i)=>({value:i,label:n}));setGlobalSelect('#global-key',opt,state.key);setGlobalSelect('#root-note',opt,state.root);setGlobalSelect('#bass-note',[{value:-1,label:'Tanpa slash'},...opt],state.bass)}
-function initControls(){updateRootOptions();setGlobalSelect('#global-scale',Object.entries(SCALES).map(([value,a])=>({value,label:a.label})),state.scale);setGlobalSelect('#chord-quality',Object.entries(QUALITY).map(([value,q])=>({value,label:q.label})),state.quality);$('#year').textContent=new Date().getFullYear();$('#bpm-value').textContent=$('#bpm').value+' BPM';}
+function initControls(){updateRootOptions();setGlobalSelect('#global-scale',Object.entries(SCALES).map(([value,a])=>({value,label:a.label})),state.scale);setGlobalSelect('#chord-quality',Object.entries(QUALITY).map(([value,q])=>({value,label:q.label})),state.quality);$('#year').textContent='2026';$('#bpm-value').textContent=$('#bpm').value+' BPM';}
 function currentChord(){return chordObj(state.root,state.quality,state.bass)}
 function audioContext(){if(!state.sound)return null;if(!audio){const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx){toast('Browser ini belum mendukung audio Web Audio.');return null;}audio=new Ctx();master=audio.createDynamicsCompressor();master.threshold.value=-16;master.knee.value=24;master.ratio.value=3;master.attack.value=.006;master.release.value=.3;const gain=audio.createGain();gain.gain.value=.7;master.connect(gain);gain.connect(audio.destination);}if(audio.state==='suspended'){audio.resume().catch(err=>{console.warn('Audio belum dapat dibuka:',err);sampleIndicator('Klik Tes suara untuk mengaktifkan audio');});}return audio}
 // TimGM6mb sampled grand piano bank: 17 notes, one every minor third.
@@ -107,6 +107,7 @@ function tone(midi,when=null,duration=.8,volume=.30){
 }
 
 function playNote(midi){tone(midi+state.transpose,null,.7,.30);flashKey(midi)}
+window.KULIKIN_SCORE_TONE = (midi, duration=.7) => tone(midi+state.transpose,null,duration,.24);
 function playChord(c=currentChord(),delaySec=0,duration=1.15){if(!state.sound){toast('Aktifkan suara di bagian OUTPUT AUDIO.');return}const ctx=audioContext();if(!ctx)return;const m=midiNotes(c),time=ctx.currentTime+delaySec+.025;
  m.left.forEach((n,i)=>tone(n+state.transpose,time+i*.022,duration,.19));m.right.forEach((n,i)=>tone(n+state.transpose,time+i*.012,duration,.16));
  if(delaySec===0){setTimeout(()=>flashChord(c),30)} }
@@ -677,7 +678,7 @@ const INSTRUMENTS={
  lead:{label:'MELODI',lo:52,hi:96,method:'melody',mode:'melody',desc:'Sax / EWI / melodi: fokus nada tunggal. Akurat jika instrumennya terdengar sendiri; audio band tetap perkiraan.'},
  strings:{label:'STRINGS',lo:45,hi:96,method:'poly',mode:'poly',desc:'Strings / brass: hasil audio masih perkiraan; MIDI multi-track dapat disaring berdasarkan kelompok instrumen.'},
  drums:{label:'DRUMS',lo:35,hi:81,method:'none',mode:'none',desc:'Drum bukan nada piano. Saat ini hanya bisa dipilih dari jalur drum di MIDI (channel 10). Audio drum → MIDI membutuhkan model khusus.'},
- all:{label:'SEMUA',lo:28,hi:108,method:'poly',mode:'poly',desc:'Semua instrumen. MIDI menampilkan semua jalur. Deteksi audio FFT untuk band penuh sangat eksperimental dan mudah salah.'}
+ all:{label:'SEMUA',lo:28,hi:108,method:'poly',mode:'poly',desc:'Semua instrumen: MIDI menampilkan semua jalur. Untuk audio, metode analisis dipilih terpisah; AI Piano Solo hanya membaca nada piano dari audio yang terdengar.'}
 };
 function selectedInstrument(){return $('#instrument-focus')?.value||'all'}
 function applyImportedMidiFocus({scroll=false}={}){
@@ -802,7 +803,12 @@ function initTranscription(){
  const volumeInput=$('#roll-volume'),volumeLabel=$('#roll-volume-value');
  volumeInput.value=String(midiVolumePercent);volumeLabel.textContent=midiVolumePercent+'%';
  volumeInput.addEventListener('input',e=>{midiVolumePercent=Math.max(50,Math.min(250,Number(e.target.value)||200));volumeLabel.textContent=midiVolumePercent+'%';try{localStorage.setItem('chord-atlas-midi-volume',String(midiVolumePercent));}catch(_){/* private mode */}});
- renderRoll();updateInstrumentFocus({autoMode:true});$('#instrument-focus').addEventListener('change',()=>updateInstrumentFocus({autoMode:true}));$('#analysis-mode').addEventListener('change',updateAnalysisModeHelp);$('#open-source').addEventListener('click',openReference);$('#capture-start').addEventListener('click',startTabCapture);$('#capture-stop').addEventListener('click',finishTabCapture);
+ // Default eksplisit: seluruh jalur MIDI, AI Piano Solo, profil Ketat untuk Basic Pitch lokal.
+ // Pilihan instrumen dan metode analisis independen, tidak saling menimpa.
+ $('#instrument-focus').value='all';
+ $('#analysis-mode').value='piano_ai';
+ $('#transcription-precision').value='strict';
+ renderRoll();updateInstrumentFocus({autoMode:false});$('#instrument-focus').addEventListener('change',()=>updateInstrumentFocus({autoMode:false}));$('#analysis-mode').addEventListener('change',updateAnalysisModeHelp);$('#open-source').addEventListener('click',openReference);$('#capture-start').addEventListener('click',startTabCapture);$('#capture-stop').addEventListener('click',finishTabCapture);
  $('#source-speed').addEventListener('change',e=>$('#audio-reference').playbackRate=Number(e.target.value));
  $('#audio-reference').addEventListener('loadedmetadata',()=>{const duration=$('#audio-reference').duration;const box=$('#source-duration');if(box)box.textContent=Number.isFinite(duration)?('Durasi sumber: '+fallTime(duration)+(duration>CAPTURE_LIMIT_SEC?' · melebihi batas 30 menit per proses':'')):'Durasi sumber tidak terbaca';});
  $('#source-audio').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;if(rollState.objectURL)URL.revokeObjectURL(rollState.objectURL);rollState.objectURL=URL.createObjectURL(file);rollState.sourceBuffer=await file.arrayBuffer();rollState.sourcePCM=null;rollState.midiAll=null;$('#midi-track-info').hidden=true;rollState.filename=file.name;window.KulikinUI?.source(file.name,'AUDIO');

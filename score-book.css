@@ -1,0 +1,23 @@
+/* Buku Partitur — clean music notation layout */
+#score-library{margin-top:22px;padding:24px}
+.score-heading,.score-document-bar,.score-pages-header,.score-bottom-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.score-heading h2{font-size:22px;margin:5px 0 4px}.score-heading p{margin:0;color:#9eaeb8;font-size:13px;line-height:1.5}
+.score-eyebrow{font-size:10px;letter-spacing:1.2px;color:#83d4c7;font-weight:750}
+.score-heading-actions,.score-document-actions,.score-book-item-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.score-btn{appearance:none;border:1px solid #3f5055;background:#273036;color:#e6f0ef;border-radius:8px;min-height:37px;display:inline-flex;justify-content:center;align-items:center;gap:7px;cursor:pointer;padding:8px 13px;font:600 12px/1.2 inherit;white-space:nowrap;text-decoration:none}
+.score-btn:hover{filter:brightness(1.12);border-color:#78d3c3}.score-btn:disabled{opacity:.45;cursor:not-allowed}
+.score-primary{background:#4accc0;color:#101f22;border-color:#4accc0;font-weight:750}.score-secondary{background:#222c31}.score-danger{background:transparent;color:#e89d93;border-color:#755c5b}
+.score-book-list{margin-top:20px;display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.score-empty{border:1px dashed #465054;border-radius:10px;padding:18px;color:#a1b6b6;font-size:13px;grid-column:1/-1}
+.score-book-item{border:1px solid #465255;background:#20292d;border-radius:10px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.score-book-item strong,.score-book-item small{display:block}.score-book-item strong{font-size:13px;overflow-wrap:anywhere}.score-book-item small{margin-top:6px;color:#9eafb8;font-size:11px}.score-book-item-actions .score-btn{min-height:34px}
+.score-workspace[hidden]{display:none!important}.score-workspace{margin-top:18px;padding-top:20px;border-top:1px solid #455054}.score-document-bar{margin-bottom:18px}.score-document-bar h3{margin:4px 0 3px;font-size:20px;overflow-wrap:anywhere}.score-document-bar p{color:#86b4a8;margin:0;font-size:11px}
+.score-pages-header{margin-bottom:13px}.score-pages{display:flex;gap:7px;flex:1;overflow-x:auto}.score-page-tab{border:1px solid #394d51;background:#202e31;color:#c4d2d5;border-radius:7px;padding:10px 12px;white-space:nowrap;cursor:pointer;font-size:12px}.score-page-tab.is-active{border-color:#64cbc0;background:#244d49;color:#eafffb;font-weight:700}
+.score-edit-tools{display:flex;gap:8px;align-items:end;flex-wrap:wrap;padding:12px;border-radius:10px;background:#1a2529;border:1px solid #38494d}
+.score-edit-tools label{display:flex;flex-direction:column;gap:5px;font-size:10px;color:#a7bac1;font-weight:650}.score-edit-tools select{height:37px;border:1px solid #46606a;border-radius:7px;background:#22333b;color:#eaf4f5;padding:5px 9px;font-size:12px;max-width:180px}.score-help{font-size:12px;color:#b2c0c4;margin:14px 0 10px}
+.score-score-scroll{overflow-x:auto;overflow-y:auto;width:100%;max-height:76vh;background:#fff;border:1px solid #adb8bd;border-radius:8px;overscroll-behavior:contain}
+#score-score{display:block;width:100%;min-width:1040px;height:auto;cursor:crosshair;user-select:none;touch-action:pan-x pan-y}
+.score-clef-text{font-family:'Noto Music','Segoe UI Symbol',Georgia,serif;font-size:78px;fill:#212c38}.score-clef-label{font:11px Arial,sans-serif;fill:#66707b}.score-meter-mark{font:bold 17px Arial,sans-serif;fill:#353f49}.score-bar-label{font:11px Arial,sans-serif;fill:#7d8490}.score-chord-label{font:700 13px Arial,sans-serif;fill:#714f31}
+.score-svg-note{cursor:pointer;outline:none}.score-svg-note:hover ellipse{stroke:#25a79e;stroke-width:3}.score-svg-note.is-selected ellipse{stroke:#e3a500;stroke-width:3}
+.score-bottom-row{padding:11px 0}.score-note-info{color:#b5cdd0;font-size:12px;flex:1}.score-chord-result{background:#1d292d;border:1px solid #3b5557;border-radius:9px;padding:15px;margin:8px 0}.score-chord-result h3{margin:0 0 10px;font-size:15px}.score-chord-result p{margin:10px 0 0;color:#aab9c3;font-size:12px}.score-chord-item{display:inline-block;background:#2c3f45;color:#edf5f3;padding:7px 10px;border-radius:6px;margin:0 7px 7px 0;font-size:12px}.score-local-note{color:#abbec0;font-size:12px;line-height:1.5;margin-bottom:0}
+#score-title-dialog::backdrop{background:#000b}
+@media(max-width:720px){#score-library{padding:15px}.score-heading{align-items:flex-start}.score-heading-actions{width:100%}.score-heading-actions .score-btn{flex:1}.score-edit-tools select{max-width:none}.score-score-scroll{max-height:70vh}.score-document-actions{width:100%}.score-document-actions button{flex:1}}
