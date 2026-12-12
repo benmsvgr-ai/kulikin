@@ -300,7 +300,7 @@ function updateRollTransposeUI(){
  $('#roll-shift-status').textContent=explanation+' · suara, tampilan, dan MIDI ekspor ikut berubah'+(hidden?` · ${hidden} not di luar 88 tuts`:'');
 }
 let rollPracticeMode=true, rollPreparedNotes=[];
-const rollState={notes:[],seconds:16,playing:false,timers:[],raf:0,playStarted:0,playBase:0,playhead:-2.8,rate:1,objectURL:null,sourceBuffer:null,filename:'',worker:null,sourcePCM:null,sourceRate:11025};
+const rollState={notes:[],seconds:16,playing:false,timers:[],raf:0,playStarted:0,playBase:0,playhead:-2.8,rate:1,objectURL:null,sourceBuffer:null,filename:'',worker:null,sourcePCM:null,sourceRate:11025,midiTempoMap:null,midiDivision:480,midiBpm:110};
 const ROLL_H=20,ROLL_LOW=21,ROLL_HIGH=108;
 let FALL_W=26,FALL_B=17,FALL_WIDTH=1352,FALL_H=460,FALL_LOW=21,FALL_HIGH=108,FALL_LOOKAHEAD=3.15;
 const fallWhites=Array.from({length:FALL_HIGH-FALL_LOW+1},(_,i)=>FALL_LOW+i).filter(n=>![1,3,6,8,10].includes(n%12));
@@ -391,11 +391,20 @@ function drawFallingRoll(){
 }
 function renderRoll(){
  refreshPreparedNotes();
- const zoom=Number($('#roll-zoom').value),bpm=Math.max(40,Math.min(240,Number($('#roll-bpm').value)||110)),length=Math.max(16,rollState.seconds+2),width=Math.ceil(length*zoom),height=(ROLL_HIGH-ROLL_LOW+1)*ROLL_H;
+ const zoom=Number($('#roll-zoom').value),bpm=Math.max(20,Math.min(400,Number($('#roll-bpm').value)||110)),length=Math.max(16,rollState.seconds+2),width=Math.ceil(length*zoom),height=(ROLL_HIGH-ROLL_LOW+1)*ROLL_H;
  const beat=60/bpm,beats=Math.ceil(length/beat);
  let grid=`<div class="roll-background" style="width:${width}px;height:${height}px"></div>`;
  for(let note=ROLL_HIGH;note>=ROLL_LOW;note--){const y=(ROLL_HIGH-note)*ROLL_H;grid+=`<div class="roll-row ${[1,3,6,8,10].includes(note%12)?'sharprow':''}" style="top:${y}px;width:${width}px"><span class="roll-note-label">${shortName(note)}</span></div>`}
- for(let i=0;i<=beats;i++){const x=i*beat*zoom;grid+=`<div class="roll-beat ${i%4===0?'is-bar':''}" style="left:${x}px;height:${height}px">${i%4===0?'<span class="roll-bar-number">'+(Math.floor(i/4)+1)+'</span>':''}</div>`}
+ const map=rollState.midiTempoMap;
+ const guide=[];
+ if(map&&map.length){
+   let count=0;
+   for(let seg=0;seg<map.length;seg++){
+     const from=map[seg].sec,to=Math.min(length,map[seg+1]?.sec??length),step=map[seg].us/1000000;
+     for(let t=from;t<=to+1e-5&&guide.length<2500;t+=step){if(t<to-1e-5||seg===map.length-1){guide.push({sec:t,number:count++});}}
+   }
+ }else for(let i=0;i<=beats;i++)guide.push({sec:i*beat,number:i});
+ for(const tick of guide){const x=tick.sec*zoom,i=tick.number;grid+=`<div class="roll-beat ${i%4===0?'is-bar':''}" style="left:${x}px;height:${height}px">${i%4===0?'<span class="roll-bar-number">'+(Math.floor(i/4)+1)+'</span>':''}</div>`}
  preparedNotes().forEach((n,i)=>{const displayMidi=rollPitch(n),x=Math.max(0,n.start*zoom),w=Math.max(9,n.duration*zoom-2),y=(ROLL_HIGH-displayMidi)*ROLL_H+2;if(displayMidi<ROLL_LOW||displayMidi>ROLL_HIGH)return;grid+=`<button class="roll-note ${n.hand==='left'?'hand-left':'hand-right'}" data-roll-note="${n.sourceIndex??i}" style="left:${x}px;top:${y}px;width:${w}px;height:${ROLL_H-3}px" title="${shortName(displayMidi)} · ${n.start.toFixed(2)}s (klik hapus)">${shortName(displayMidi)}</button>`});
  grid+=`<div id="roll-playhead" class="roll-playhead" style="left:${rollState.playhead*zoom}px;height:${height}px"></div>`;
  const el=$('#roll-track');el.style.width=width+'px';el.style.height=height+'px';el.innerHTML=grid;
@@ -405,7 +414,7 @@ function renderRoll(){
 }
 function addRollNote(midi,start,duration=null,source='manual'){
  if(!Number.isFinite(midi)||!Number.isFinite(start)||midi<ROLL_LOW||midi>ROLL_HIGH)return;
- const bpm=Math.max(40,Math.min(240,Number($('#roll-bpm').value)||110)),beat=60/bpm;
+ const bpm=Math.max(20,Math.min(400,Number($('#roll-bpm').value)||110)),beat=60/bpm;
  const rawStart=Math.max(0,start),snap=$('#roll-snap-grid')?.checked;rollState.notes.push({midi:Math.round(midi),start:snap?Math.round(rawStart/beat*4)/4*beat:rawStart,duration:duration||beat,source});
  rollState.notes.sort((a,b)=>a.start-b.start||a.midi-b.midi);
  rollState.seconds=Math.max(rollState.seconds,start+(duration||beat)+1);renderRoll();
@@ -442,7 +451,7 @@ function playRoll(){
  };frame();
 }
 function demoRoll(){
- stopRoll();rollState.notes=[];
+ stopRoll();rollState.midiTempoMap=null;rollState.notes=[];
  // Original four-bar example with left-hand bass, right-hand chords and a melody.
  const bars=[{bass:48,fifth:55,chord:[60,64,67,71],melody:[72,74,76,79]},
              {bass:45,fifth:52,chord:[57,60,64,69],melody:[76,74,72,69]},
@@ -458,12 +467,29 @@ function demoRoll(){
 }
 function exportRollMidi(){
  if(!rollState.notes.length){toast('Belum ada nada untuk diekspor.');return}
- const bpm=Math.max(40,Math.min(240,Number($('#roll-bpm').value)||110)),ppq=480,mpq=Math.round(60000000/bpm),ticksPerSecond=ppq*bpm/60,events=[{t:0,priority:0,bytes:[0xFF,0x51,3,(mpq>>16)&255,(mpq>>8)&255,mpq&255]},{t:0,priority:0,bytes:[0xC0,0]}];
- for(const n of rollState.notes){const on=Math.round(n.start*ticksPerSecond),off=Math.round((n.start+n.duration)*ticksPerSecond);events.push({t:on,priority:1,bytes:[0x90,rollPitch(n),midiExportVelocity()]},{t:off,priority:0,bytes:[0x80,rollPitch(n),0]})}
+ const ppq=480;
+ const rawBpm=Math.max(20,Math.min(400,Number($('#roll-bpm').value)||110));
+ // Imported MIDI: preserve all tempo changes. Audio-generated notes use a single reference BPM.
+ const original=Array.isArray(rollState.midiTempoMap)&&rollState.midiTempoMap.length?rollState.midiTempoMap:null;
+ const tempoMap=original||[{tick:0,sec:0,us:Math.round(60000000/rawBpm),bpm:rawBpm}];
+ const tempoTicks=tempoMap.map(e=>({tick:Math.round(e.tick/(rollState.midiDivision||480)*ppq),sec:e.sec,us:e.us}));
+ const toTick=(sec)=>{
+  const t=Math.max(0,sec);let chosen=tempoTicks[0];
+  for(let i=1;i<tempoTicks.length;i++){if(tempoTicks[i].sec>t)break;chosen=tempoTicks[i];}
+  return Math.max(0,Math.round(chosen.tick+(t-chosen.sec)*1000000/Math.max(1,chosen.us)*ppq));
+ };
+ const events=[];
+ for(const e of tempoTicks){let us=e.us|0;events.push({t:e.tick,priority:0,bytes:[0xFF,0x51,3,(us>>16)&255,(us>>8)&255,us&255]});}
+ events.push({t:0,priority:0,bytes:[0xC0,0]});
+ for(const n of rollState.notes){const on=toTick(n.start),off=Math.max(on+1,toTick(n.start+n.duration));
+   events.push({t:on,priority:2,bytes:[0x90,rollPitch(n),midiExportVelocity()]},{t:off,priority:1,bytes:[0x80,rollPitch(n),0]});
+ }
  events.sort((a,b)=>a.t-b.t||a.priority-b.priority);let tr=[],t=0;
- for(const e of events){tr.push(...midiVar(e.t-t),...e.bytes);t=e.t}tr.push(0,0xff,0x2f,0);
+ for(const e of events){tr.push(...midiVar(Math.max(0,e.t-t)),...e.bytes);t=e.t;}tr.push(0,0xff,0x2f,0);
  const d=x=>[(x>>>24)&255,(x>>>16)&255,(x>>>8)&255,x&255];
- downloadFile('KULIKIN_Piano_Roll'+(rollTranspose?('_Transpose_'+(rollTranspose>0?'+':'')+rollTranspose):'')+'.mid',new Uint8Array([...Array.from('MThd').map(c=>c.charCodeAt(0)),...d(6),0,0,0,1,(ppq>>8)&255,ppq&255,...Array.from('MTrk').map(c=>c.charCodeAt(0)),...d(tr.length),...tr]),'audio/midi');toast('MIDI asli (dengan timing rekaman) tersimpan. Mode latihan hanya untuk tampilan, playback, dan video.');
+ const filename='KULIKIN_Piano_Roll'+(rollTranspose?('_Transpose_'+(rollTranspose>0?'+':'')+rollTranspose):'')+'.mid';
+ downloadFile(filename,new Uint8Array([...Array.from('MThd').map(c=>c.charCodeAt(0)),...d(6),0,0,0,1,(ppq>>8)&255,ppq&255,...Array.from('MTrk').map(c=>c.charCodeAt(0)),...d(tr.length),...tr]),'audio/midi');
+ toast(original?'MIDI diekspor dengan tempo aslinya, termasuk perubahan BPM.':'MIDI diekspor sesuai timing not pada piano roll.');
 }
 // Impor MIDI mempertahankan identitas instrumen per track/channel.
 function readMidiNotes(arraybuffer){
@@ -507,8 +533,17 @@ function readMidiNotes(arraybuffer){
  }
  tempos.sort((a,b)=>a.tick-b.tick);
  const timeAt=tick=>{let at=0,old=0,rate=500000;for(const ev of tempos){if(ev.tick>tick)break;at+=(ev.tick-old)/division*rate/1000000;old=ev.tick;rate=ev.us}return at+(tick-old)/division*rate/1000000};
- return events.map(e=>({midi:e.midi,start:timeAt(e.tick),duration:Math.max(.08,timeAt(e.endTick)-timeAt(e.tick)),source:'midi',instrument:midiInstrumentGroup(e.program,e.channel,e.trackName),trackName:e.trackName,track:e.track,program:e.program,channel:e.channel,velocity:e.velocity}))
+ // MIDI tempo events are global across tracks. Keep the last event at each tick.
+ const uniqueTempos=[];
+ for(const entry of tempos){
+  if(uniqueTempos.length&&uniqueTempos[uniqueTempos.length-1].tick===entry.tick)uniqueTempos[uniqueTempos.length-1]=entry;
+  else uniqueTempos.push(entry);
+ }
+ const decoded=events.map(e=>({midi:e.midi,start:timeAt(e.tick),duration:Math.max(.08,timeAt(e.endTick)-timeAt(e.tick)),source:'midi',instrument:midiInstrumentGroup(e.program,e.channel,e.trackName),trackName:e.trackName,track:e.track,program:e.program,channel:e.channel,velocity:e.velocity}))
   .filter(e=>e.midi>=ROLL_LOW&&e.midi<=ROLL_HIGH).sort((a,b)=>a.start-b.start||a.midi-b.midi).slice(0,16000);
+ decoded.tempoMap=uniqueTempos.map(e=>({tick:e.tick,sec:timeAt(e.tick),us:e.us,bpm:60000000/e.us}));
+ decoded.division=division;
+ return decoded;
 }
 function midiInstrumentGroup(program,channel,trackName=''){
  if(channel===9)return 'drums';
@@ -596,7 +631,7 @@ async function startTabCapture(){
    if(blob.size<1500){captureMessage('Rekaman kosong. Pastikan tab video sedang diputar dan “Bagikan audio tab” aktif.');return;}
    try{
     if(rollState.objectURL)URL.revokeObjectURL(rollState.objectURL);
-    rollState.objectURL=URL.createObjectURL(blob);rollState.sourceBuffer=await blob.arrayBuffer();rollState.sourcePCM=null;rollState.filename='rekaman-tab.webm';window.KulikinUI?.source('rekaman-tab.webm','REKAMAN TAB');rollState.midiAll=null;$('#midi-track-info').hidden=true;
+    rollState.objectURL=URL.createObjectURL(blob);rollState.sourceBuffer=await blob.arrayBuffer();rollState.sourcePCM=null;rollState.filename='rekaman-tab.webm';window.KulikinUI?.source('rekaman-tab.webm','REKAMAN TAB');rollState.midiAll=null;rollState.midiTempoMap=null;$('#midi-track-info').hidden=true;
     $('#audio-reference').src=rollState.objectURL;$('#analyze-audio').disabled=false;
     captureMessage('Rekaman berhasil ('+Math.round(blob.size/1024)+' KB). Pilih metode analisis di bawah lalu klik Analisis Audio → MIDI. Rekaman tidak diputar ulang, jadi tidak menggema.');
     $('#analysis-message').textContent='Rekaman diterima. Pilih AI Piano Solo untuk rekaman piano, atau mode cepat untuk melodi tunggal.';
@@ -699,7 +734,7 @@ async function runAiPianoAnalysis(msg,prog){
   if(last&&last.midi===n.midi&&Math.abs(last.start-n.start)<.12){last.duration=Math.max(last.duration,n.start+n.duration-last.start);continue;}
   unique.push(n);
  }
- stopRoll();rollState.midiAll=null;$('#midi-track-info').hidden=true;
+ stopRoll();rollState.midiAll=null;rollState.midiTempoMap=null;$('#midi-track-info').hidden=true;
  rollState.notes=unique.slice(0,30000);rollState.seconds=duration;rollState.playhead=-2.8;
  renderRoll();prog.value=100;
  if(unique.length===0)status('Durasi '+fallTime(duration)+' telah diperiksa, tetapi model tidak menemukan nada piano yang jelas. Coba stem piano terpisah.');
@@ -784,7 +819,7 @@ async function analyzeUploadedAudio(){
   const worker=new Worker(objectURL);rollState.worker=worker;
   const notes=await new Promise((resolve,reject)=>{worker.onmessage=e=>{if(e.data.error)reject(new Error(e.data.error));if(e.data.progress!==undefined){prog.value=e.data.progress;msg.textContent='Membaca nada... '+e.data.progress+'%'}if(e.data.done)resolve(e.data.notes)};worker.onerror=reject;worker.postMessage({buffer:raw.buffer,mode:$('#analysis-mode').value,lowMidi:(INSTRUMENTS[selectedInstrument()]||INSTRUMENTS.piano).lo,highMidi:(INSTRUMENTS[selectedInstrument()]||INSTRUMENTS.piano).hi},[raw.buffer])});
   worker.terminate();rollState.worker=null;URL.revokeObjectURL(objectURL);
-  stopRoll();rollState.midiAll=null;$('#midi-track-info').hidden=true;rollState.notes=notes;rollState.seconds=Math.max(16,max);rollState.playhead=-2.8;renderRoll();prog.value=100;
+  stopRoll();rollState.midiAll=null;rollState.midiTempoMap=null;$('#midi-track-info').hidden=true;rollState.notes=notes;rollState.seconds=Math.max(16,max);rollState.playhead=-2.8;renderRoll();prog.value=100;
   msg.textContent=`${INSTRUMENTS[selectedInstrument()]?.label}: ${notes.length} nada perkiraan terdeteksi (bukan isolasi instrumen). Periksa hasil sebelum ekspor MIDI.`;openTranscribeTab('roll',true);
   if(!notes.length)toast('Tidak terdeteksi nada. Periksa rekamannya di pemutar audio, lalu pilih mode Melodi utama.');
  }catch(err){if(rollState.worker){rollState.worker.terminate();rollState.worker=null;}msg.textContent='Analisis gagal: '+(err.message||err);toast('Deteksi audio gagal. Coba file WAV/MP3 atau pilih mode Melodi utama.');}
@@ -848,9 +883,9 @@ function initTranscription(){
  renderRoll();updateInstrumentFocus({autoMode:false});$('#instrument-focus').addEventListener('change',()=>updateInstrumentFocus({autoMode:false}));$('#analysis-mode').addEventListener('change',updateAnalysisModeHelp);$('#open-source').addEventListener('click',openReference);$('#capture-start').addEventListener('click',startTabCapture);$('#capture-stop').addEventListener('click',finishTabCapture);
  $('#source-speed').addEventListener('change',e=>$('#audio-reference').playbackRate=Number(e.target.value));
  $('#audio-reference').addEventListener('loadedmetadata',()=>{const duration=$('#audio-reference').duration;const box=$('#source-duration');if(box)box.textContent=Number.isFinite(duration)?('Durasi sumber: '+fallTime(duration)+(duration>CAPTURE_LIMIT_SEC?' · melebihi batas 30 menit per proses':'')):'Durasi sumber tidak terbaca';});
- $('#source-audio').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;if(rollState.objectURL)URL.revokeObjectURL(rollState.objectURL);rollState.objectURL=URL.createObjectURL(file);rollState.sourceBuffer=await file.arrayBuffer();rollState.sourcePCM=null;rollState.midiAll=null;$('#midi-track-info').hidden=true;rollState.filename=file.name;window.KulikinUI?.source(file.name,'AUDIO');
+ $('#source-audio').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;if(rollState.objectURL)URL.revokeObjectURL(rollState.objectURL);rollState.objectURL=URL.createObjectURL(file);rollState.sourceBuffer=await file.arrayBuffer();rollState.sourcePCM=null;rollState.midiAll=null;rollState.midiTempoMap=null;$('#midi-track-info').hidden=true;rollState.filename=file.name;window.KulikinUI?.source(file.name,'AUDIO');
   $('#audio-reference').src=rollState.objectURL;$('#analyze-audio').disabled=false;$('#analysis-message').textContent=file.name+' · siap dianalisis';$('#analysis-progress').value=0;});
- $('#source-midi').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const notes=readMidiNotes(await file.arrayBuffer());rollState.filename=file.name;window.KulikinUI?.source(file.name,'MIDI');rollState.midiAll=notes;rollState.sourceBuffer=null;rollState.sourcePCM=null;applyImportedMidiFocus({scroll:true});toast('MIDI dibaca. Pilih instrumen untuk menyaring jalurnya.');}catch(err){toast('File MIDI gagal dibaca: '+err.message)}});
+ $('#source-midi').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const notes=readMidiNotes(await file.arrayBuffer());rollState.filename=file.name;window.KulikinUI?.source(file.name,'MIDI');rollState.midiTempoMap=notes.tempoMap;rollState.midiDivision=notes.division;rollState.midiBpm=Math.round(notes.tempoMap?.[0]?.bpm||120);$('#roll-bpm').value=rollState.midiBpm;rollState.midiAll=notes;rollState.sourceBuffer=null;rollState.sourcePCM=null;applyImportedMidiFocus({scroll:true});const changes=Math.max(0,(notes.tempoMap?.length||1)-1);toast('MIDI: '+rollState.midiBpm+' BPM'+(changes?' · '+changes+' perubahan tempo':'')+'. Timing not tetap asli.');}catch(err){toast('File MIDI gagal dibaca: '+err.message)}});
  $('#analyze-audio').addEventListener('click',analyzeUploadedAudio);
  $('#roll-shift-down').addEventListener('click',()=>changeRollTranspose(rollTranspose-1));
  $('#roll-shift-up').addEventListener('click',()=>changeRollTranspose(rollTranspose+1));
@@ -860,7 +895,7 @@ function initTranscription(){
  $('#video-name-close').addEventListener('click',()=>$('#video-name-dialog').close());
  $('#video-name-cancel').addEventListener('click',()=>$('#video-name-dialog').close());
  $('#video-name-form').addEventListener('submit',e=>{e.preventDefault();videoSelectedName=safeVideoFilename($('#video-filename').value);$('#video-name-dialog').close();exportRollVideo();});
- $('#roll-clear').addEventListener('click',()=>{stopRoll();rollState.notes=[];rollState.seconds=16;rollState.playhead=-2.8;renderRoll()});
+ $('#roll-clear').addEventListener('click',()=>{stopRoll();rollState.notes=[];rollState.midiTempoMap=null;rollState.seconds=16;rollState.playhead=-2.8;renderRoll()});
  $('#roll-edit-toggle').addEventListener('click',()=>{const wrap=$('#roll-editor-wrap'),expanded=wrap.hidden;wrap.hidden=!expanded;$('#roll-edit-toggle').setAttribute('aria-expanded',String(expanded));$('#roll-edit-toggle').textContent=expanded?'✕ Tutup editor':'✎ Editor nada';});
  $('#fall-speed').addEventListener('change',e=>{const next=Number(e.target.value);if(!Number.isFinite(next)||next<=0)return;const wasPlaying=rollState.playing;if(wasPlaying)stopRoll();rollState.rate=next;if(wasPlaying)playRoll();});
  $('#fall-seek').addEventListener('input',e=>{stopRoll();rollState.playhead=Number(e.target.value);drawFallingRoll();});
@@ -990,7 +1025,7 @@ async function aiSeparateAndTranscribe(){
      aiStudio.original=rollState.notes.map(n=>({...n}));$('#ai-restore-original').disabled=false;
      stopRoll();rollState.notes=detected.map(n=>({...n,source:'analyzed'}));
      rollState.seconds=Math.max(16,Number(job.audio_duration)||0,detected.reduce((m,n)=>Math.max(m,n.start+n.duration),0)+2);
-     rollState.playhead=-2.8;rollState.midiAll=null;renderRoll();
+     rollState.playhead=-2.8;rollState.midiAll=null;rollState.midiTempoMap=null;renderRoll();
      aiReport('Stem tersedia untuk didengarkan. '+detected.length+' nada masuk Piano Roll. Ini hasil perkiraan AI, belum tentu tepat.');
     }else aiReport('Stem piano berhasil dibuat, tapi tidak ada not yang terdeteksi. Dengarkan hasilnya atau coba mode Audio piano bersih.');
     return;

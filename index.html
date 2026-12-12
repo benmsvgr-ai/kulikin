@@ -17,7 +17,7 @@
 <link href="styles.css?v=15.0.0" rel="stylesheet"/>
 <script defer="" src="audio-bank.js?v=7.0.0"></script>
 <script defer="" src="roll-clarity.js?v=15.0.0"></script>
-<script defer="" src="app.js?v=21.0.0"></script>
+<script defer="" src="app.js?v=22.0.0"></script>
 <link href="kulikin-theme.css?v=17.3.0" rel="stylesheet"/>
 <script defer="" src="kulikin-ui.js?v=20.0.0"></script>
 <link href="score-book.css?v=1.7.0" rel="stylesheet"/>
@@ -25,9 +25,9 @@
 <link href="transcribe-guide.css?v=1.8.0" rel="stylesheet"/>
 <script defer src="transcribe-guide.js?v=1.8.0"></script>
 <link rel="stylesheet" href="gig-book.css?v=1.9.0"/>
-<link rel="stylesheet" href="bank-lick.css?v=21.0.0"/>
+<link rel="stylesheet" href="bank-lick.css?v=22.0.0"/>
 <script defer src="gig-book.js?v=1.9.0"></script>
-<script defer src="bank-lick.js?v=21.0.0"></script>
+<script defer src="bank-lick.js?v=22.0.0"></script>
 </head>
 <body>
 <div aria-hidden="true" class="backdrop"><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="noise"></div></div>
@@ -45,7 +45,7 @@
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.1</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.2</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -208,7 +208,7 @@
   <label class="roll-check"><input type="checkbox" id="roll-snap-grid"/> Snap saat edit</label>
 </div>
 <div class="roll-source-strip"><div class="roll-source-meta"><span class="source-state-led"></span><div><small>SUMBER PIANO ROLL</small><strong id="roll-active-source">Belum ada file · buka Sumber & Analisis</strong></div></div><button type="button" class="outline-btn small" id="roll-back-source">← Ganti sumber</button></div>
-<div class="roll-controls"><label>BPM (garis bantu) <input id="roll-bpm" max="240" min="40" type="number" value="110"/></label><label>Zoom <input id="roll-zoom" max="150" min="45" type="range" value="75"/></label><label class="midi-volume-control" for="roll-volume"><span>♫ Volume MIDI</span><input id="roll-volume" type="range" min="50" max="250" step="10" value="200" aria-label="Volume MIDI piano roll"/><strong id="roll-volume-value" aria-live="polite">200%</strong></label><span id="roll-info">0 nada · klik grid untuk mulai</span></div>
+<div class="roll-controls"><label>BPM (garis bantu) <input id="roll-bpm" max="400" min="20" type="number" value="110"/></label><label>Zoom <input id="roll-zoom" max="150" min="45" type="range" value="75"/></label><label class="midi-volume-control" for="roll-volume"><span>♫ Volume MIDI</span><input id="roll-volume" type="range" min="50" max="250" step="10" value="200" aria-label="Volume MIDI piano roll"/><strong id="roll-volume-value" aria-live="polite">200%</strong></label><span id="roll-info">0 nada · klik grid untuk mulai</span></div>
 <div class="roll-transpose-strip" aria-label="Transpose piano roll">
 <div class="roll-transpose-copy"><strong>Transpose piano roll</strong><span id="roll-shift-status" aria-live="polite">Nada asli · audio dan MIDI mengikuti perubahan</span></div>
 <div class="roll-transpose-actions"><button type="button" class="outline-btn small" id="roll-shift-down" aria-label="Turunkan piano roll satu semitone">−</button><output id="roll-shift-label" aria-live="polite" aria-label="Transpose piano roll saat ini">0</output><button type="button" class="outline-btn small" id="roll-shift-up" aria-label="Naikkan piano roll satu semitone">+</button><button type="button" class="outline-btn small reset" id="roll-shift-reset">Nada asli</button></div>
@@ -233,19 +233,8 @@
     </div>
     <label class="lick-label" for="lick-progression">Jalur chord (pisahkan dengan |)</label>
     <input class="lick-input" id="lick-progression" value="Am9 | Dm9 | G13 | Cmaj9" spellcheck="false" placeholder="Am9 | Dm7/G | G13 | Cmaj7"/>
-    <div class="lick-micro">Contoh: Am9 | Dm7/G | G13 | Cmaj7. Setiap chord mendapat satu bar. Chord akan diulang bila jumlah bar lebih panjang.</div>
-    <div class="lick-comp-settings">
-      <label class="lick-check"><input type="checkbox" id="lick-backing" checked/> <span>Ikutkan chord tangan kiri (bass + voicing)</span></label>
-      <div class="lick-voicing-row"><label for="lick-voicing">Susunan chord</label>
-        <select id="lick-voicing" class="lick-select">
-          <option value="auto" selected>Otomatis — inversi paling dekat</option>
-          <option value="root">Posisi dasar</option>
-          <option value="first">Inversi 1</option>
-          <option value="second">Inversi 2</option>
-        </select>
-      </div>
-      <p class="lick-micro">Bass di oktaf rendah, chord di tengah, lick di kanan. Inversi otomatis memilih gerakan chord yang lebih dekat antarbar.</p>
-    </div>
+    <div class="lick-micro">Contoh: Am9 | Dm7/G | G13 | Cmaj7. Tiap chord menjadi arah melodi satu bar, bukan iringan block chord.</div>
+    <p class="lick-micro lick-harmony-help">Chord di atas hanya untuk menentukan nada tujuan setiap bar. Output hanya melodi/lick, tanpa bass atau block chord.</p>
     <label class="lick-label">Campur teknik sesukamu</label>
     <div class="lick-chips" role="group" aria-label="Pilih beberapa teknik lick">
     <button type="button" class="lick-chip" data-tech="chromatic" aria-pressed="true">Chromatic</button>
@@ -265,7 +254,7 @@
     <button type="button" class="lick-chip" data-tech="pop" aria-pressed="false">Pop</button>
     </div>
     <label class="lick-label">Kombinasi cepat</label>
-    <div class="lick-presets"><button type="button" class="lick-btn" data-lick-preset="Jazz Chromatic">Jazz Chromatic</button><button type="button" class="lick-btn" data-lick-preset="Gospel Fusion">Gospel Fusion</button><button type="button" class="lick-btn" data-lick-preset="Jazz Funk">Jazz Funk</button><button type="button" class="lick-btn" data-lick-preset="Progressive Fusion">Progressive Fusion</button><button type="button" class="lick-btn" data-lick-preset="Smooth Pop">Smooth Pop</button><button type="button" class="lick-btn" data-lick-preset="Blues Rock">Blues Rock</button></div>
+    <div class="lick-presets"><button type="button" class="lick-btn" data-lick-preset="Jazz Chromatic">Jazz Chromatic</button><button type="button" class="lick-btn" data-lick-preset="Gospel Fusion">Gospel Fusion</button><button type="button" class="lick-btn" data-lick-preset="Gospel Soul Runs">Gospel Soul Runs</button><button type="button" class="lick-btn" data-lick-preset="Jazz Funk">Jazz Funk</button><button type="button" class="lick-btn" data-lick-preset="Progressive Fusion">Progressive Fusion</button><button type="button" class="lick-btn" data-lick-preset="Smooth Pop">Smooth Pop</button><button type="button" class="lick-btn" data-lick-preset="Blues Rock">Blues Rock</button></div>
     <div class="lick-grid-3">
       <div><label for="lick-start" class="lick-label">Mulai dari not</label><select id="lick-start" class="lick-select"><option>C</option><option>Db</option><option>D</option><option>Eb</option><option selected>E</option><option>F</option><option>Gb</option><option>G</option><option>Ab</option><option>A</option><option>Bb</option><option>B</option></select></div>
       <div><label for="lick-level" class="lick-label">Tingkat</label><select id="lick-level" class="lick-select"><option>Pemula</option><option selected>Menengah</option><option>Mahir</option></select></div>
@@ -281,6 +270,7 @@
    <article class="lick-card">
      <div class="lick-eyebrow">HASIL LATIHAN</div><h3>Melodi &amp; iringan chord per bar</h3>
      <div class="lick-reference" id="lick-ref-info"><strong>Herbie Hancock</strong><p>Groove, ruang antarnada, motif quartal dan nada penghubung chromatic.</p></div>
+     <div class="lick-reference-videos" id="lick-reference-videos" hidden><span>Referensi video:</span> <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=F5FaY-e2zj0">Greatest synth solo ↗</a> <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=e7vRat1ey9E">Lingus (transkripsi) ↗</a><small>Untuk mempelajari karakter frase; not latihan dibuat baru.</small></div>
      <div class="lick-actions"><button id="lick-play" class="lick-btn primary" type="button">▶ Dengar lick</button><button id="lick-stop" class="lick-btn" type="button">■ Stop</button><button id="lick-send" class="lick-btn" type="button">Kirim ke Piano Roll</button><button id="lick-midi" class="lick-btn" type="button">↓ MIDI</button><button id="lick-save" class="lick-btn" type="button">☆ Simpan</button></div>
      <div class="lick-output"><div class="lick-scorebar" id="lick-summary"><strong>Belum ada lick</strong><span>Atur karakter, lalu tekan Buat Lick</span></div><div id="lick-result"><div class="lick-nodata">Not lengkap dan durasi tiap nada akan muncul di sini.</div></div></div>
      <div class="lick-guide">Chord tangan kiri disusun mengikuti perpindahan harmoni. Nada penghubung bisa lewat chromatic, tetapi nada pentingnya tetap diarahkan ke chord berikutnya. Mainkan perlahan dulu, baru naikkan tempo.</div>
