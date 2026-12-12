@@ -199,16 +199,89 @@ function journeyRootChord(degree,style=state.style){return diatonicChord(degree,
 function setProgression(degrees){state.progression=degrees.map(d=>journeyRootChord(d));renderJourney()}
 function setPreset(preset){const patterns={1452:[1,4,5,2],1564:[1,5,6,4],251:[2,5,1],1645:[1,6,4,5]};setProgression(patterns[preset]||[1,4,5,2]);$$('.preset').forEach(b=>b.classList.toggle('active',b.dataset.preset===preset));}
 function progressionStyleInfo(degree){const roman=(state.style==='minor'?ROM_MINOR:ROM_MAJOR)[degree-1];return roman}
-function getSuggestions(){const last=state.progression.at(-1);const deg=last?.degree||state.start;const table=state.style==='minor'?HARMONY_MINOR:state.style==='jazz'?HARMONY_JAZZ:HARMONY_MAJOR;let arr=table[deg].map((d,i)=>({chord:journeyRootChord(d),degree:d,why:ROUTE_HINTS[d],label:i===0?'Paling natural':i===1?'Alternatif enak':i===2?'Coba warna lain':'Jalur baru'}));
+function getSuggestions(){const last=state.progression.at(-1);const deg=last?.degree||state.start;if(last&&!last.degree){return harmonyCandidates(last).map((e,i)=>({chord:e.chord,degree:null,why:e.why,label:e.why}));}const table=state.style==='minor'?HARMONY_MINOR:state.style==='jazz'?HARMONY_JAZZ:HARMONY_MAJOR;let arr=table[deg].map((d,i)=>({chord:journeyRootChord(d),degree:d,why:ROUTE_HINTS[d],label:i===0?'Paling natural':i===1?'Alternatif enak':i===2?'Coba warna lain':'Jalur baru'}));
  if(state.style==='jazz') {const tonic=state.key;const special=deg===2?chordObj(tonic+7,'7b9',-1,null):deg===5?chordObj(tonic+1,'7',-1,null):deg===1?chordObj(tonic+9,'7',-1,null):chordObj(tonic+2,'7',-1,null);arr.push({chord:special,degree:null,why:deg===5?'Substitusi tritone: dominant alternatif yang mengarah ke I.':'Secondary dominant: memberi dorongan kuat ke chord tujuan.',label:'Jazz detour'});}
  return arr;}
-function renderRouteSvg(){const last=state.progression.at(-1)||journeyRootChord(state.start),suggestions=graphSuggestions;let svg=`<defs><linearGradient id="linkGradient"><stop stop-color="#55d7d1"/><stop offset="1" stop-color="#9676df"/></linearGradient><filter id="blurGlow"><feGaussianBlur stdDeviation="5"/></filter></defs><g opacity=".13">${[50,100,150,200,250,300,350,400,450,500,550].map(x=>`<line x1="${x}" y1="0" x2="${x}" y2="350" stroke="#9ab6d4" stroke-dasharray="2 14"/>`).join('')}${[50,100,150,200,250,300].map(y=>`<line x1="0" y1="${y}" x2="600" y2="${y}" stroke="#9ab6d4" stroke-dasharray="2 14"/>`).join('')}</g>`;
- const target=suggestions.map((s,i)=>({x:338,y:43+(i*(265/Math.max(1,suggestions.length-1))),s,i}));const root={x:112,y:175};target.forEach(t=>{let p=`M ${root.x+44} ${root.y} C 240 ${root.y},242 ${t.y},${t.x-48} ${t.y}`;svg+=`<path d="${p}" fill="none" stroke="#73dcd7" stroke-opacity=".13" stroke-width="9" filter="url(#blurGlow)"/><path class="path-graph-line" d="${p}" stroke="url(#linkGradient)"/><path d="M ${t.x+45} ${t.y} C ${t.x+80} ${t.y},${t.x+90} ${t.y+12},${t.x+118} ${t.y+12}" fill="none" stroke="#53698a" stroke-width="1.2" stroke-dasharray="3 7"/><circle cx="${t.x+118}" cy="${t.y+12}" r="4" fill="#637694"/>`});
- svg+=`<circle cx="${root.x}" cy="${root.y}" r="55" fill="#21565c" opacity=".17" filter="url(#blurGlow)"/><circle cx="${root.x}" cy="${root.y}" r="47" fill="#1e4653" stroke="#61e4d5" stroke-width="2"/><text x="${root.x}" y="${root.y-5}" text-anchor="middle" class="path-graph-label">${chordText(last)}</text><text x="${root.x}" y="${root.y+15}" text-anchor="middle" class="path-graph-small">${last.degree?progressionStyleInfo(last.degree):'ALT'}</text>`;
- target.forEach(t=>{svg+=`<g class="route-option-node" data-route="${t.i}" tabindex="0" role="button" aria-label="Pilih chord ${chordText(t.s.chord)}"><circle class="node-circle" cx="${t.x}" cy="${t.y}" r="34" fill="#252c4b" stroke="#716da9" stroke-width="1.5"/><text x="${t.x}" y="${t.y+4}" text-anchor="middle" class="path-graph-label" style="font-size:${chordText(t.s.chord).length>7?12:15}px">${chordText(t.s.chord)}</text></g>`});
- $('#route-svg').innerHTML=svg;}
+// Peta harmoni melingkar. Warna = jenis chord, bukan ranking.
+// Klik simpul untuk MENAMBAH chord ke jalur; bisa juga dengar chord fokus tanpa menambah.
+const HARMONY_RINGS=[
+ {id:'M',radius:354,quality:'maj',label:'Mayor',color:'#f27680'},
+ {id:'m',radius:282,quality:'m',label:'Minor',color:'#6cd4c6'},
+ {id:'7',radius:207,quality:'7',label:'Dominant 7',color:'#f5c16f'},
+ {id:'d',radius:136,quality:'dim',label:'Diminished',color:'#cb91ce'}
+];
+let harmonyFocus={root:0,quality:'maj'};
+let harmonyShowAll=false;
+function harmonyNodeId(c){return ({maj:'M',m:'m','7':'7',dim:'d'})[c.quality]+mod(c.root)}
+function harmonyCandidates(chord){
+ const r=chord.root, q=chord.quality;
+ const candidates=q==='m'?[ // minor: V7/i, relative major, iv, ♭VII, VI, leading diminished
+  [r+7,'7','V7 menuju minor'],[r+3,'maj','Relatif mayor'],[r+5,'m','Subdominant minor'],[r+10,'maj','♭VII'],[r+8,'maj','♭VI'],[r+11,'dim','Leading tone']
+ ]:q==='7'?[ // dominant: target perfect fourth up, secondary 5ths chain, substitute
+  [r+5,'maj','Resolusi mayor'],[r+5,'m','Resolusi minor'],[r+7,'7','Siklus dominant'],[r+6,'7','Substitusi tritone'],[r+2,'m','Persiapan ii'],[r+11,'dim','Diminished penghubung']
+ ]:q==='dim'?[ // diminished: lead by semitone into target
+  [r+1,'maj','Resolusi semitone'],[r+1,'m','Resolusi minor'],[r+8,'7','Dominant terkait'],[r+3,'dim','Simetri diminished'],[r+6,'dim','Simetri diminished'],[r+9,'dim','Simetri diminished']
+ ]:[
+  [r+5,'maj','IV · subdominant'],[r+7,'7','V7 · dominant'],[r+9,'m','vi · relatif minor'],[r+2,'m','ii · persiapan V'],[r+9,'7','V7/ii · secondary dominant'],[r+4,'7','V7/vi · secondary dominant'],[r+11,'dim','vii° · leading tone']
+ ];
+ return candidates.map(([root,quality,why])=>({chord:chordObj(root,quality,-1,null),why}));
+}
+function mapCoord(radius,index){const angle=(-90+index*30)*Math.PI/180;return {x:450+radius*Math.cos(angle),y:450+radius*Math.sin(angle)}}
+function renderRouteSvg(){
+ const nodeMap=new Map();let nodes=[];
+ for(const ring of HARMONY_RINGS)for(let i=0;i<12;i++){
+  // Circle-of-fifths order makes neighbouring nodes meaningful.
+  const root=FIFTHS[i],c=chordObj(root,ring.quality,-1,null),id=harmonyNodeId(c);
+  const pos=mapCoord(ring.radius,i);
+  const node={id,c,pos,color:ring.color,ring};nodeMap.set(id,node);nodes.push(node);
+ }
+ const last=state.progression.at(-1);
+ const rootChord=last||chordObj(state.key,'maj');
+ if(!nodeMap.has(harmonyNodeId(harmonyFocus)))harmonyFocus={root:rootChord.root,quality:nodeMap.has(harmonyNodeId(rootChord))?rootChord.quality:'maj'};
+ const focused=nodeMap.get(harmonyNodeId(harmonyFocus))||nodeMap.get('M0');
+ const related=harmonyCandidates(focused.c).filter(x=>nodeMap.has(harmonyNodeId(x.chord)));
+ const links=new Set(related.map(x=>harmonyNodeId(x.chord)));
+ let svg=`<defs><marker id="harmony-arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M1 1 L7 4.5 L1 8" fill="none" stroke="#f4c67e" stroke-width="1.25"/></marker><radialGradient id="harmony-core"><stop stop-color="#23363c"/><stop offset="1" stop-color="#151c22"/></radialGradient></defs>`;
+ svg+=`<g class="harmony-guides" pointer-events="none">${HARMONY_RINGS.map(r=>`<circle cx="450" cy="450" r="${r.radius}" fill="none" stroke="#ffffff" stroke-opacity=".10" stroke-width="1"/>`).join('')}<circle cx="450" cy="450" r="60" fill="url(#harmony-core)" stroke="#63716d" stroke-opacity=".8"/></g>`;
+ // Thin neutral transitions help the user see how the key relationships work without a web of opaque lines.
+ if(harmonyShowAll){
+  for(let i=0;i<12;i++){
+   const a=nodeMap.get('M'+FIFTHS[i]);
+   for(const [root,qual] of [[mod(a.c.root+9),'m'],[mod(a.c.root+7),'7']]){
+    const b=nodeMap.get(({m:'m','7':'7'})[qual]+root);if(!b)continue;
+    const mx=(a.pos.x+b.pos.x)/2,my=(a.pos.y+b.pos.y)/2;
+    svg+=`<path d="M${a.pos.x.toFixed(1)} ${a.pos.y.toFixed(1)} Q${(mx*.58+450*.42).toFixed(1)} ${(my*.58+450*.42).toFixed(1)} ${b.pos.x.toFixed(1)} ${b.pos.y.toFixed(1)}" stroke="#c8a978" stroke-opacity=".17" stroke-width="1" fill="none"/>`;
+   }
+  }
+ }
+ related.forEach((entry,i)=>{
+  const target=nodeMap.get(harmonyNodeId(entry.chord));if(!target||target.id===focused.id)return;
+  const a=focused.pos,b=target.pos;
+  const dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy)||1;
+  const pa={x:a.x+dx/dist*23,y:a.y+dy/dist*23},pb={x:b.x-dx/dist*27,y:b.y-dy/dist*27};
+  const curve=(i%2?1:-1)*Math.min(52,dist*.12),cx=(pa.x+pb.x)/2-dy/dist*curve,cy=(pa.y+pb.y)/2+dx/dist*curve;
+  svg+=`<path class="harmony-focused-link" d="M${pa.x.toFixed(1)} ${pa.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${pb.x.toFixed(1)} ${pb.y.toFixed(1)}" stroke="#e8bd75" stroke-opacity=".67" stroke-width="2" marker-end="url(#harmony-arrow)" fill="none" pointer-events="none"/>`;
+ });
+ for(const n of nodes){
+  const chosen=n.id===focused.id,near=links.has(n.id),dim=!near&&!chosen;
+  const label=chordText(n.c),r=n.ring.id==='M'?23:n.ring.id==='m'?22:n.ring.id==='7'?21:19;
+  const font=label.length>5?12.4:label.length>3?14:16;
+  svg+=`<g class="harmony-node${chosen?' focused':''}${near?' neighbor':''}${dim?' distant':''}" data-harmony-node="${n.id}" role="button" tabindex="0" aria-label="${label} — tambah ke progresi" style="--harm-color:${n.color}"><title>${label} • ${n.ring.label}</title><circle cx="${n.pos.x.toFixed(1)}" cy="${n.pos.y.toFixed(1)}" r="${r}" fill="${chosen?'#353b35':'#1b2025'}" stroke="${n.color}" stroke-width="${chosen?3:1.75}"/><text x="${n.pos.x.toFixed(1)}" y="${(n.pos.y+5).toFixed(1)}" text-anchor="middle" font-size="${font}" fill="${chosen?'#ffffff':n.color}" font-weight="${chosen?800:650}" pointer-events="none">${label}</text></g>`;
+ }
+ svg+=`<g class="harmony-center" pointer-events="none"><text x="450" y="437" text-anchor="middle" fill="#889998" font-size="11" font-weight="600">TERPILIH</text><text x="450" y="466" text-anchor="middle" fill="#faf5e9" font-size="25" font-weight="800">${chordText(focused.c)}</text></g>`;
+ const target=$('#route-svg');target.setAttribute('viewBox','0 0 900 900');target.innerHTML=svg;
+ const label=$('#harmony-focus-label'),hint=$('#harmony-focus-hint');
+ if(label)label.textContent=chordText(focused.c);
+ if(hint)hint.textContent=`${QUALITY[focused.c.quality].label} · klik simpul untuk menambah ke progresi; panah emas menandai hubungan yang umum.`;
+ const mapToggle=$('#harmony-map-all');if(mapToggle)mapToggle.setAttribute('aria-pressed',String(harmonyShowAll));
+}
+function addHarmonyNode(id){const match=/^(M|m|7|d)(\d{1,2})$/.exec(id||'');if(!match)return;const cfg=HARMONY_RINGS.find(r=>r.id===match[1]);if(!cfg)return;const root=Number(match[2]);if(!Number.isInteger(root)||root>11)return;
+ const chord=chordObj(root,cfg.quality,-1,null);harmonyFocus={root,quality:cfg.quality};
+ state.progression.push(chord);$$('.preset').forEach(b=>b.classList.remove('active'));renderJourney();playChord(chord);
+}
+
 function renderJourney(){saveLocal();const chords=state.progression;$('#progression-count').textContent=chords.length+' CHORD';$('#progression-track').innerHTML=chords.length?chords.map((c,i)=>`${i?'<span class="progression-arrow">→</span>':''}<button class="progression-chip" data-existing="${i}">${chordText(c)}<span>${c.degree?progressionStyleInfo(c.degree):'jazz'}</span></button>`).join(''):'<span class="empty-track">Pilih titik awal atau jalur cepat untuk mulai.</span>';
- graphSuggestions=getSuggestions();$('#route-options').innerHTML=graphSuggestions.map((s,i)=>`<button class="route-option" data-add-route="${i}"><span class="route-roman">${s.degree?progressionStyleInfo(s.degree):'♯'}</span><span><strong>${chordText(s.chord)}</strong><small>${s.label}</small></span></button>`).join('');renderRouteSvg();let last=chords.at(-1),d=last?.degree;$('#journey-insight').textContent=last?`${chordText(last)} — mau ke mana lagi?`:'Mulai dari chord apa?';$('#journey-explain').textContent=d?ROUTE_HINTS[d]+' Pilih salah satu cabang untuk lanjut.':'Pilih jalur cepat, atau tentukan titik awal dari daftar.';$('#journey-style').value=state.style;$('#journey-start').value=state.start;}
+ graphSuggestions=getSuggestions();if(chords.length&&['maj','m','7','dim'].includes(chords.at(-1).quality))harmonyFocus={root:chords.at(-1).root,quality:chords.at(-1).quality};$('#route-options').innerHTML=graphSuggestions.map((s,i)=>`<button class="route-option" data-add-route="${i}"><span class="route-roman">${s.degree?progressionStyleInfo(s.degree):'♯'}</span><span><strong>${chordText(s.chord)}</strong><small>${s.label}</small></span></button>`).join('');renderRouteSvg();let last=chords.at(-1),d=last?.degree;$('#journey-insight').textContent=last?`${chordText(last)} — mau ke mana lagi?`:'Mulai dari chord apa?';$('#journey-explain').textContent=d?ROUTE_HINTS[d]+' Pilih salah satu cabang untuk lanjut.':'Pilih jalur cepat, atau tentukan titik awal dari daftar.';$('#journey-style').value=state.style;$('#journey-start').value=state.start;}
 function addSuggestion(index){const s=graphSuggestions[index];if(!s)return;state.progression.push({...s.chord});$$('.preset').forEach(b=>b.classList.remove('active'));renderJourney();playChord(s.chord)}
 function playProgression(){if(!state.progression.length){toast('Belum ada chord dalam jalur.');return}const bpm=Number($('#bpm').value),step=60/bpm*4,sequence=++playSerial;state.progression.forEach((c,i)=>playChord(c,i*step,Math.min(2.1,step*.81)));toast(`Memutar ${state.progression.length} chord · ${bpm} BPM`);}
 function downloadFile(name,bytes,type){const blob=new Blob([bytes],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}
@@ -657,6 +730,29 @@ function finishTabCapture(){
  if(r&&r.state!=='inactive'){try{r.requestData();r.stop();}catch(err){captureMessage('Tidak dapat menyelesaikan rekaman: '+err.message);captureState.stream?.getTracks().forEach(t=>t.stop());captureState.stream=null;captureUI(false)}}
  else{captureState.stream.getTracks().forEach(t=>t.stop());captureState.stream=null;captureUI(false)}
 }
+// Hasil analisis audio selalu dalam detik ASLI, bukan ketukan BPM.
+// Filter ini tidak bisa membuat stem campuran menjadi transkripsi akurat.
+function refineAudioNotes(raw,duration,{strict=false}={}){
+ const notes=(raw||[]).map(n=>({...n,midi:Number(n.midi),start:Number(n.start),duration:Number(n.duration)}))
+  .filter(n=>Number.isInteger(n.midi)&&n.midi>=ROLL_LOW&&n.midi<=ROLL_HIGH&&Number.isFinite(n.start)&&Number.isFinite(n.duration)&&n.start>=0&&n.start<duration&&n.duration>0)
+  .sort((a,b)=>a.start-b.start||a.midi-b.midi);
+ if(!strict)return {notes:notes.slice(0,30000),dropped:0,combined:0};
+ const cleaned=[],lastByPitch=new Map();let dropped=0,combined=0;
+ for(const n of notes){
+  n.duration=Math.min(n.duration,duration-n.start);
+  // Tiny fragment <70ms is usually a spectral/model artifact, but allow the raw mode to retain it.
+  if(strict&&n.duration<.07){dropped++;continue;}
+  const prior=lastByPitch.get(n.midi);
+  if(prior && Math.abs(prior.start-n.start)<.075){
+   prior.duration=Math.max(prior.duration,n.start+n.duration-prior.start);combined++;continue;
+  }
+  // A re-struck note of the same pitch should never be visually tied to the old attack.
+  if(prior && prior.start+prior.duration>n.start+.02){prior.duration=Math.max(.035,n.start-prior.start-.006)}
+  cleaned.push(n);lastByPitch.set(n.midi,n);
+ }
+ return {notes:cleaned.slice(0,30000),dropped,combined};
+}
+function audioFilterEnabled(){return $('#audio-note-filter')?.value!=='raw'}
 // AI Piano (Magenta.js Onsets & Frames) on-demand.
 // Model ini sengaja tidak dimuat saat startup, supaya piano dan menu teori langsung ringan.
 let aiPianoModel=null, aiPianoLoading=null;
@@ -709,10 +805,12 @@ async function runAiPianoAnalysis(msg,prog){
  if(originalDuration>CAPTURE_LIMIT_SEC && !(requested>0&&requested<=CAPTURE_LIMIT_SEC))
   throw new Error('Audio '+fallTime(originalDuration)+' melewati batas 30 menit per proses. Pilih cuplikan, atau bagi sumber menjadi beberapa bagian.');
  const duration=Math.min(originalDuration,requested>0?requested:originalDuration,CAPTURE_LIMIT_SEC);
- const rate=decoded.sampleRate,CHUNK=25,OVERLAP=.35,totalChunks=Math.ceil(duration/CHUNK),events=[];
+ const rate=decoded.sampleRate,CHUNK=22,CONTEXT=2.0,totalChunks=Math.ceil(duration/CHUNK),events=[];
  for(let i=0;i<totalChunks;i++){
-  const offset=i*CHUNK,seconds=Math.min(duration-offset,CHUNK+OVERLAP);
-  const begin=Math.floor(offset*rate),size=Math.min(decoded.length-begin,Math.ceil(seconds*rate));
+  // Analyse overlapping audio with context BEFORE and AFTER each 22s window.
+  // Commit only note attacks belonging to the current window: avoids shifted/duplicated notes at joins.
+  const offset=i*CHUNK,contextStart=Math.max(0,offset-CONTEXT),contextEnd=Math.min(duration,offset+CHUNK+CONTEXT);
+  const begin=Math.floor(contextStart*rate),size=Math.min(decoded.length-begin,Math.ceil((contextEnd-contextStart)*rate));
   if(size<=0)break;
   const part=ctx.createBuffer(decoded.numberOfChannels,size,rate);
   for(let c=0;c<decoded.numberOfChannels;c++)part.copyToChannel(decoded.getChannelData(c).subarray(begin,begin+size),c);
@@ -722,23 +820,19 @@ async function runAiPianoAnalysis(msg,prog){
   for(const n of seq.notes||[]){
    const localStart=Number(n.startTime),localEnd=Number(n.endTime);
    if(!Number.isInteger(n.pitch)||n.pitch<ROLL_LOW||n.pitch>ROLL_HIGH||!Number.isFinite(localStart)||!Number.isFinite(localEnd)||localEnd-localStart<.06)continue;
-   if(i<totalChunks-1&&localStart>=CHUNK)continue; // overlap hanya untuk konteks tepi
-   events.push({midi:n.pitch,start:Math.max(0,localStart+offset),duration:Math.max(.06,Math.min(duration,localEnd+offset)-Math.max(0,localStart+offset)),source:'analyzed'});
+   const globalStart=Math.max(0,localStart+contextStart),globalEnd=Math.min(duration,localEnd+contextStart);
+   if(globalStart<offset-.015||(i<totalChunks-1&&globalStart>=offset+CHUNK-.015))continue;
+   if(globalEnd-globalStart<.06)continue;
+   events.push({midi:n.pitch,start:globalStart,duration:globalEnd-globalStart,velocity:Math.max(1,Math.min(127,Math.round(n.velocity||85))),source:'analyzed'});
   }
   prog.value=Math.min(98,Math.round(10+(i+1)/totalChunks*88));
  }
- events.sort((a,b)=>a.start-b.start||a.midi-b.midi);
- const unique=[];
- for(const n of events){
-  const last=unique.length?unique[unique.length-1]:null;
-  if(last&&last.midi===n.midi&&Math.abs(last.start-n.start)<.12){last.duration=Math.max(last.duration,n.start+n.duration-last.start);continue;}
-  unique.push(n);
- }
+ const cleaned=refineAudioNotes(events,duration,{strict:audioFilterEnabled()});
  stopRoll();rollState.midiAll=null;rollState.midiTempoMap=null;$('#midi-track-info').hidden=true;
- rollState.notes=unique.slice(0,30000);rollState.seconds=duration;rollState.playhead=-2.8;
+ rollState.notes=cleaned.notes;rollState.seconds=duration;rollState.playhead=-2.8;
  renderRoll();prog.value=100;
- if(unique.length===0)status('Durasi '+fallTime(duration)+' telah diperiksa, tetapi model tidak menemukan nada piano yang jelas. Coba stem piano terpisah.');
- else status('AI Piano: '+rollState.notes.length+' nada perkiraan dari '+fallTime(duration)+' audio. Semua bagian dianalisis, tetapi not belum tentu akurat. Periksa sebelum ekspor MIDI.');
+ if(!cleaned.notes.length)status('Audio '+fallTime(duration)+' diperiksa, tetapi tidak ada nada piano yang cukup jelas. Coba stem piano bersih atau MIDI asli.');
+ else status('AI Piano: '+cleaned.notes.length+' not dari '+fallTime(duration)+' rekaman. '+(cleaned.dropped+cleaned.combined?`${cleaned.dropped} fragmen pendek dibuang, ${cleaned.combined} duplikasi digabung. `:'')+'Timing asli dipertahankan tanpa snap BPM. Periksa hasil dengan audio sumber.');
  openTranscribeTab('roll',true);
 }
 
@@ -784,11 +878,11 @@ function updateAnalysisModeHelp(){
  }
  if(mode==='piano_ai'){
   note.dataset.fft='false';
-  note.innerHTML='<strong>AI Piano (Onsets &amp; Frames)</strong> — membaca nada seperti piano; bukan pemisah instrumen dari band. Untuk synth/keyboard, kualitasnya belum terjamin. Sebaiknya gunakan stem instrumen terpisah.';
+  note.innerHTML='<strong>AI Piano (Onsets &amp; Frames)</strong> — membaca onset/durasi dari rekaman, bukan dari BPM; bukan pemisah instrumen dari band. Untuk synth/keyboard, kualitasnya belum terjamin. Sebaiknya gunakan stem instrumen terpisah.';
   $('#ai-limit').disabled=false;
  }else{
   note.dataset.fft='true';
-  note.innerHTML='<strong>Deteksi audio perkiraan</strong> — mencari nada di rentang '+(INSTRUMENTS[focus]?.lo||36)+'–'+(INSTRUMENTS[focus]?.hi||96)+' (MIDI). Ini <b>bukan</b> pemisahan instrumen. Untuk track piano/keyboard yang akurat, impor MIDI multi-track atau audio stem terpisah.';
+  note.innerHTML='<strong>Deteksi FFT eksperimental</strong> — mencari nada di rentang '+(INSTRUMENTS[focus]?.lo||36)+'–'+(INSTRUMENTS[focus]?.hi||96)+' (MIDI). Ini <b>bukan</b> pemisahan instrumen. Untuk track piano/keyboard yang akurat, impor MIDI multi-track atau audio stem terpisah.';
   $('#ai-limit').disabled=true;
  }
 }
@@ -819,8 +913,8 @@ async function analyzeUploadedAudio(){
   const worker=new Worker(objectURL);rollState.worker=worker;
   const notes=await new Promise((resolve,reject)=>{worker.onmessage=e=>{if(e.data.error)reject(new Error(e.data.error));if(e.data.progress!==undefined){prog.value=e.data.progress;msg.textContent='Membaca nada... '+e.data.progress+'%'}if(e.data.done)resolve(e.data.notes)};worker.onerror=reject;worker.postMessage({buffer:raw.buffer,mode:$('#analysis-mode').value,lowMidi:(INSTRUMENTS[selectedInstrument()]||INSTRUMENTS.piano).lo,highMidi:(INSTRUMENTS[selectedInstrument()]||INSTRUMENTS.piano).hi},[raw.buffer])});
   worker.terminate();rollState.worker=null;URL.revokeObjectURL(objectURL);
-  stopRoll();rollState.midiAll=null;rollState.midiTempoMap=null;$('#midi-track-info').hidden=true;rollState.notes=notes;rollState.seconds=Math.max(16,max);rollState.playhead=-2.8;renderRoll();prog.value=100;
-  msg.textContent=`${INSTRUMENTS[selectedInstrument()]?.label}: ${notes.length} nada perkiraan terdeteksi (bukan isolasi instrumen). Periksa hasil sebelum ekspor MIDI.`;openTranscribeTab('roll',true);
+  stopRoll();rollState.midiAll=null;rollState.midiTempoMap=null;$('#midi-track-info').hidden=true;const refined=refineAudioNotes(notes,max,{strict:audioFilterEnabled()});rollState.notes=refined.notes;rollState.seconds=Math.max(16,max);rollState.playhead=-2.8;renderRoll();prog.value=100;
+  msg.textContent=`${INSTRUMENTS[selectedInstrument()]?.label}: ${rollState.notes.length} nada perkiraan terdeteksi (bukan isolasi instrumen). Periksa hasil sebelum ekspor MIDI.`;openTranscribeTab('roll',true);
   if(!notes.length)toast('Tidak terdeteksi nada. Periksa rekamannya di pemutar audio, lalu pilih mode Melodi utama.');
  }catch(err){if(rollState.worker){rollState.worker.terminate();rollState.worker=null;}msg.textContent='Analisis gagal: '+(err.message||err);toast('Deteksi audio gagal. Coba file WAV/MP3 atau pilih mode Melodi utama.');}
  finally{btn.disabled=false;btn.textContent='♫ Analisis Audio → MIDI';}
@@ -887,6 +981,7 @@ function initTranscription(){
   $('#audio-reference').src=rollState.objectURL;$('#analyze-audio').disabled=false;$('#analysis-message').textContent=file.name+' · siap dianalisis';$('#analysis-progress').value=0;});
  $('#source-midi').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const notes=readMidiNotes(await file.arrayBuffer());rollState.filename=file.name;window.KulikinUI?.source(file.name,'MIDI');rollState.midiTempoMap=notes.tempoMap;rollState.midiDivision=notes.division;rollState.midiBpm=Math.round(notes.tempoMap?.[0]?.bpm||120);$('#roll-bpm').value=rollState.midiBpm;rollState.midiAll=notes;rollState.sourceBuffer=null;rollState.sourcePCM=null;applyImportedMidiFocus({scroll:true});const changes=Math.max(0,(notes.tempoMap?.length||1)-1);toast('MIDI: '+rollState.midiBpm+' BPM'+(changes?' · '+changes+' perubahan tempo':'')+'. Timing not tetap asli.');}catch(err){toast('File MIDI gagal dibaca: '+err.message)}});
  $('#analyze-audio').addEventListener('click',analyzeUploadedAudio);
+ $('#analyze-deep').addEventListener('click',async()=>{if(!rollState.sourceBuffer){toast('Pilih audio dulu, baru analisis mendalam.');openTranscribeTab('source',true);return;}const name=(rollState.filename||'').toLowerCase();$('#ai-stem-mode').value=/(^|[_-])piano([_-]|\.|$)|isolated|stem/.test(name)?'clean':'piano';openTranscribeTab('create',true);await aiSeparateAndTranscribe();});
  $('#roll-shift-down').addEventListener('click',()=>changeRollTranspose(rollTranspose-1));
  $('#roll-shift-up').addEventListener('click',()=>changeRollTranspose(rollTranspose+1));
  $('#roll-shift-reset').addEventListener('click',()=>changeRollTranspose(0));
@@ -943,11 +1038,13 @@ function wireEvents(){
  $('#clear-journey').addEventListener('click',()=>{state.progression=[];renderJourney()});
  $('#progression-track').addEventListener('click',e=>{const el=e.target.closest('[data-existing]');if(!el)return;const c=state.progression[Number(el.dataset.existing)];if(c)playChord(c)});
  $('#route-options').addEventListener('click',e=>{const b=e.target.closest('[data-add-route]');if(b)addSuggestion(Number(b.dataset.addRoute))});
- $('#route-svg').addEventListener('click',e=>{const b=e.target.closest('[data-route]');if(b)addSuggestion(Number(b.dataset.route))});
- $('#route-svg').addEventListener('keydown',e=>{const b=e.target.closest('[data-route]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();addSuggestion(Number(b.dataset.route))}});
+ $('#route-svg').addEventListener('click',e=>{const b=e.target.closest('[data-harmony-node]');if(b)addHarmonyNode(b.dataset.harmonyNode)});
+ $('#route-svg').addEventListener('keydown',e=>{const b=e.target.closest('[data-harmony-node]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();addHarmonyNode(b.dataset.harmonyNode)}});
  $('#undo-journey').addEventListener('click',()=>{state.progression.pop();renderJourney()});
  $('#play-journey').addEventListener('click',playProgression);$('#export-midi').addEventListener('click',writeMidi);
  $('#bpm').addEventListener('input',e=>$('#bpm-value').textContent=e.target.value+' BPM');
+ $('#harmony-map-all')?.addEventListener('click',()=>{harmonyShowAll=!harmonyShowAll;renderRouteSvg()});
+ $('#harmony-preview')?.addEventListener('click',()=>{playChord(chordObj(harmonyFocus.root,harmonyFocus.quality));});
  $('#surprise-me').addEventListener('click',()=>{const list=getSuggestions();const next=list[Math.floor(Math.random()*list.length)];state.progression.push(next.chord);renderJourney();playChord(next.chord);toast('Variasi baru: '+chordText(next.chord))});
  $$('[data-lesson]').forEach(b=>b.addEventListener('click',()=>{state.lesson=b.dataset.lesson;renderLearning()}));
  $('#note-picker').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.lessonNote){state.lessonNote=Number(b.dataset.lessonNote);renderLearning();playNote(state.lessonNote)}else if(b.id==='lesson-play-chord')playChord();else if(b.id==='lesson-go-studio')switchPage('studio');else if(b.dataset.beats)playRhythm(Number(b.dataset.beats))});
@@ -1005,7 +1102,7 @@ async function aiSeparateAndTranscribe(){
  $('#ai-stem-result').hidden=true;
  aiReport('Mengirim rekaman ke mesin lokal...');
  try{
-  const form=new FormData();form.append('audio',source);form.append('mode',$('#ai-stem-mode').value);form.append('profile',$('#transcription-precision').value);
+  const form=new FormData();form.append('audio',source);form.append('mode',$('#ai-stem-mode').value);form.append('profile',$('#transcription-precision').value);form.append('transcriber',$('#ai-transcriber').value);
   const accepted=await aiEngineJSON('/api/process',{method:'POST',body:form});aiStudio.jobId=accepted.job_id;
   // Polling reflects real processing state; never claims the result is complete ahead of the model.
   for(let i=0;i<1800;i++){
@@ -1020,13 +1117,15 @@ async function aiSeparateAndTranscribe(){
     $('#ai-midi-save').href=AI_LOCAL_URL+job.files.midi;
     $('#ai-stem-result').hidden=false;
     $('#ai-result-warning').textContent=job.warning||'Periksa audio stem dan akurasi not sebelum digunakan.';
-    const detected=(job.notes||[]).filter(n=>Number.isFinite(n.midi)&&Number.isFinite(n.start)&&Number.isFinite(n.duration));
+    const rawDetected=(job.notes||[]).filter(n=>Number.isFinite(n.midi)&&Number.isFinite(n.start)&&Number.isFinite(n.duration));
+    const improved=refineAudioNotes(rawDetected,Math.max(Number(job.audio_duration)||0,...rawDetected.map(n=>n.start+n.duration),1),{strict:audioFilterEnabled()});
+    const detected=improved.notes;
     if(detected.length){
      aiStudio.original=rollState.notes.map(n=>({...n}));$('#ai-restore-original').disabled=false;
      stopRoll();rollState.notes=detected.map(n=>({...n,source:'analyzed'}));
      rollState.seconds=Math.max(16,Number(job.audio_duration)||0,detected.reduce((m,n)=>Math.max(m,n.start+n.duration),0)+2);
      rollState.playhead=-2.8;rollState.midiAll=null;rollState.midiTempoMap=null;renderRoll();
-     aiReport('Stem tersedia untuk didengarkan. '+detected.length+' nada masuk Piano Roll. Ini hasil perkiraan AI, belum tentu tepat.');
+     aiReport('Diproses oleh '+(job.transcriber||'mesin lokal')+'. Stem tersedia; '+detected.length+' nada masuk Piano Roll. Waktu not dalam detik asli, tanpa snap BPM. Periksa hasilnya.');openTranscribeTab('roll',true);
     }else aiReport('Stem piano berhasil dibuat, tapi tidak ada not yang terdeteksi. Dengarkan hasilnya atau coba mode Audio piano bersih.');
     return;
    }

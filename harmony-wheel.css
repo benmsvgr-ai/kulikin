@@ -1,0 +1,31 @@
+/* KULIKIN — Peta Harmoni 2.3. Dinamis, tidak mengubah pengaturan tema utama. */
+#page-paths .path-grid { grid-template-columns:minmax(300px,.83fr) minmax(460px,1.17fr);align-items:start; }
+#page-paths .path-network { min-width:0; }
+#page-paths .route-viewport { background:#171b1e;border:1px solid #3a4041;border-radius:13px; }
+#page-paths .route-viewport svg { width:100%;height:auto;display:block;max-height:min(76vh,850px); }
+.harmony-node { cursor:pointer;transition:opacity .18s ease; }
+.harmony-node.distant { opacity:.7; }
+.harmony-node:hover,.harmony-node:focus,.harmony-node.focused,.harmony-node.neighbor {opacity:1;}
+.harmony-node:focus { outline:none;filter:drop-shadow(0 0 7px #e7b96b); }
+.harmony-node:hover circle,.harmony-node:focus circle {stroke-width:3;filter:drop-shadow(0 0 6px var(--harm-color));}
+.harmony-focused-link {transition:stroke-opacity .2s ease;}
+.harmony-legend {display:flex;flex-wrap:wrap;gap:11px;margin:12px 0;font-size:11px;color:#bac5c8;}
+.harmony-legend span {display:inline-flex;align-items:center;gap:6px;}
+.harm-dot {display:inline-block;width:9px;height:9px;border-radius:50%;}
+.harm-dot.maj {background:#f27680}.harm-dot.min{background:#6cd4c6}.harm-dot.dom{background:#f5c16f}.harm-dot.dim{background:#cb91ce}
+.harmony-selected {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;background:#252b2c;border:1px solid #3a4748;border-radius:10px;}
+.harmony-selected small{font-size:10px;color:#9db3b3;display:block;margin-bottom:5px;}
+.harmony-selected strong{font-size:22px;color:#ecf2ee;}
+.harmony-selected p{margin:4px 0 0;font-size:11px;line-height:1.5;color:#a9bdbb;}
+#page-paths .route-options{grid-template-columns:repeat(2,minmax(0,1fr));}
+.audio-note-cleanup {border:1px solid #374748;border-radius:10px;padding:12px;margin:10px 0 12px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:#202b2c;}
+.audio-note-cleanup label{font-size:11px;font-weight:720;color:#d3dfdb;min-width:93px}
+.audio-note-cleanup select{padding:9px;border:1px solid #4c6665;border-radius:7px;background:#172a2c;color:#ecf8f2;}
+.audio-note-cleanup small{color:#a1b7b5;font-size:10px;flex-basis:100%;}
+@media(max-width:1150px){#page-paths .path-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:960px){#page-paths .path-grid{grid-template-columns:1fr}}
+@media(max-width:620px){#page-paths .route-viewport svg{max-height:none}#page-paths .route-options{grid-template-columns:1fr 1fr}.harmony-selected{align-items:flex-start}.audio-note-cleanup select{max-width:100%}}
+@media(prefers-reduced-motion:reduce){.harmony-node,.harmony-focused-link{transition:none}}
+
+.deep-transcribe-btn {display:block;width:100%;margin-top:10px;border-color:#6d9086;color:#b5f2da;background:#243235;min-height:44px;}
+.deep-transcribe-info {margin:6px 0 12px;color:#97b1ad;font-size:11px;line-height:1.6;}
