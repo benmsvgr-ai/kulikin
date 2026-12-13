@@ -89,10 +89,10 @@ async function loadPianoBank(){
   if(missing)console.warn('Sampel audio yang tidak berhasil didekode:',missing,results.find(v=>v.status==='rejected')?.reason);
  })();return pianoBankLoading;
 }
-function sampledTone(midi,when,duration=.9,volume=.3,destination=master,useConcert=true){
+function sampledTone(midi,when,duration=.9,volume=.3,destination=master,useConcert=true,concertHall=false){
  const ctx=audioContext();if(!ctx)return;
  // Concert piano is real sampled Yamaha C5; use the bundled piano if unavailable.
- if(useConcert&&window.KULIKIN_CONCERT?.play({context:ctx,destination,midi,when,duration,volume}))return;
+ if(useConcert&&window.KULIKIN_CONCERT?.play({context:ctx,destination,midi,when,duration,volume,releaseSeconds:concertHall?.94:null}))return;
  if(pianoSamples.size===0)return;
  const bases=[...pianoSamples.keys()],base=bases.reduce((best,m)=>Math.abs(m-midi)<Math.abs(best-midi)?m:best,bases[0]);
  const sample=pianoSamples.get(base);if(!sample)return;
@@ -101,9 +101,13 @@ function sampledTone(midi,when,duration=.9,volume=.3,destination=master,useConce
  const velocity=Math.max(.045,Math.min(.78,volume))*.82;
  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(velocity,t+.009);
  g.gain.setValueAtTime(velocity,t+Math.min(.23,Math.max(.1,duration*.26)));
- const end=t+Math.min(duration,Math.max(.25,sample.duration/src.playbackRate.value-.04));
- g.gain.setValueAtTime(velocity,end);g.gain.exponentialRampToValueAtTime(.0001,end+.22);
- src.connect(g);g.connect(destination);src.start(t);src.stop(Math.min(t+sample.duration/src.playbackRate.value,end+.24));
+ const length=sample.duration/src.playbackRate.value;
+ const end=t+Math.min(duration,Math.max(.25,length-.04));
+ const release=concertHall?.82:.22;
+ const releaseEnd=Math.min(t+length-.008,end+release);
+ g.gain.setValueAtTime(velocity,end);
+ g.gain.exponentialRampToValueAtTime(.0001,Math.max(end+.018,releaseEnd));
+ src.connect(g);g.connect(destination);src.start(t);src.stop(Math.min(t+length,releaseEnd+.01));
 }
 function tone(midi,when=null,duration=.8,volume=.30){
  const ctx=audioContext();if(!ctx)return;
@@ -380,11 +384,16 @@ function playRollInstrumentNote(midi,duration=.7,volume=.3){
  if(rollInstrument==='electric'){
   if(window.KULIKIN_ELECTRIC_PIANO?.play({context:ctx,destination:master,midi,when:ctx.currentTime+.008,duration,volume}))return;
  }
+ if(rollInstrument==='grand_hall'&&pianoBankReady){
+  const destination=window.KULIKIN_CONCERT_HALL?.previewInput(ctx,master)||master;
+  sampledTone(midi,ctx.currentTime+.008,duration,volume,destination,true,true);
+  return;
+ }
  tone(midi,null,duration,volume);
 }
 function updateRollInstrumentUI(){
  const selected=$('#roll-sound');if(selected)selected.value=rollInstrument;
- const hint=$('.roll-live-hint');if(hint)hint.textContent=rollInstrument==='electric'?'Electric Piano · Rhodes-style':'Grand Piano · Yamaha C5';
+ const hint=$('.roll-live-hint');if(hint)hint.textContent=rollInstrument==='electric'?'Electric Piano · Rhodes-style':rollInstrument==='grand_hall'?'Concert Hall · Yamaha C5 · reverb & sustain':'Grand Piano · Yamaha C5';
 }
 function midiPreviewGain(){return midiVolumePercent/100;}
 // Gain for Piano Roll preview only. The sample instruments clamp note velocity,
@@ -551,15 +560,15 @@ function addRollNote(midi,start,duration=null,source='manual'){
 }
 // Music runs from the Web Audio clock; no 10,000 individual setTimeout callbacks.
 // A short look-ahead prevents stutters when painting the large falling-note canvas.
-let rollVoiceBus=null,rollVoiceLimiter=null,rollTremoloOsc=null,rollTremoloDepth=null,rollTremoloGain=null,rollScheduleTimer=0,rollPlayRequest=0;
+let rollVoiceBus=null,rollVoiceLimiter=null,rollTremoloOsc=null,rollTremoloDepth=null,rollTremoloGain=null,rollHallFX=null,rollScheduleTimer=0,rollPlayRequest=0;
 function silenceRollAudio(){
  if(!rollVoiceBus)return;
- const bus=rollVoiceBus,limiter=rollVoiceLimiter,tremOsc=rollTremoloOsc,tremDepth=rollTremoloDepth,tremGain=rollTremoloGain;
- rollVoiceBus=null;rollVoiceLimiter=null;rollTremoloOsc=null;rollTremoloDepth=null;rollTremoloGain=null;
+ const bus=rollVoiceBus,limiter=rollVoiceLimiter,tremOsc=rollTremoloOsc,tremDepth=rollTremoloDepth,tremGain=rollTremoloGain,hallFX=rollHallFX;
+ rollVoiceBus=null;rollVoiceLimiter=null;rollTremoloOsc=null;rollTremoloDepth=null;rollTremoloGain=null;rollHallFX=null;
  const t=bus.context.currentTime;
  try{bus.gain.cancelScheduledValues(t);bus.gain.setValueAtTime(Math.max(.0001,bus.gain.value),t);bus.gain.exponentialRampToValueAtTime(.0001,t+.045);}catch(_){}
  if(tremOsc){try{tremOsc.stop(t+.07)}catch(_){}}
- setTimeout(()=>{try{bus.disconnect();limiter?.disconnect();tremOsc?.disconnect();tremDepth?.disconnect();tremGain?.disconnect()}catch(_){}},360);
+ setTimeout(()=>{try{bus.disconnect();limiter?.disconnect();tremOsc?.disconnect();tremDepth?.disconnect();tremGain?.disconnect();hallFX?.disconnect()}catch(_){}},360);
 }
 function stopRoll(){
  ++rollPlayRequest;
@@ -576,11 +585,18 @@ async function playRoll(){
  const ctx=audioContext();if(!ctx)return;
  // Unlike the old code, start the clock only after decoding the local sample bank.
  const serial=++rollPlayRequest;
- if(rollInstrument==='grand'&&!pianoBankReady){
+ if(rollInstrument!=='electric'&&!pianoBankReady){
   const button=$('#roll-play');button.disabled=true;button.textContent='Menyiapkan piano…';
   try{await loadPianoBank();if(ctx.state==='suspended')await ctx.resume();}finally{button.disabled=false;}
   if(serial!==rollPlayRequest)return;
   if(!pianoBankReady){button.textContent='▶ Putar';toast('Sampel piano belum siap. Coba sekali lagi.');return;}
+ }
+ if(rollInstrument==='grand_hall'&&!window.KULIKIN_CONCERT?.ready){
+  const button=$('#roll-play');button.disabled=true;button.textContent='Menyiapkan Concert Hall…';
+  try{await Promise.race([window.KULIKIN_CONCERT?.load(ctx)||Promise.resolve(false),new Promise(r=>setTimeout(r,3200))]);}
+  catch(e){console.warn('Concert sample tidak tersedia, memakai piano lokal:',e)}
+  finally{button.disabled=false;button.textContent='▶ Putar';}
+  if(serial!==rollPlayRequest)return;
  }
  stopRoll();const end=fallDuration();if(rollState.playhead>=end)rollState.playhead=-2.8;
  if(rollState.playhead===0)rollState.playhead=-2.8;
@@ -608,6 +624,10 @@ async function playRoll(){
   rollTremoloDepth=ctx.createGain();rollTremoloDepth.gain.value=.12;
   rollTremoloOsc.connect(rollTremoloDepth);rollTremoloDepth.connect(rollTremoloGain.gain);
   rollVoiceBus.connect(rollTremoloGain);rollTremoloGain.connect(rollVoiceLimiter);rollTremoloOsc.start();
+  }else if(instrumentAtStart==='grand_hall'){
+  rollHallFX=window.KULIKIN_CONCERT_HALL?.create(ctx,rollVoiceLimiter)||null;
+  if(rollHallFX)rollVoiceBus.connect(rollHallFX.input);
+  else rollVoiceBus.connect(rollVoiceLimiter);
  }else rollVoiceBus.connect(rollVoiceLimiter);
  rollVoiceLimiter.connect(master);
  const destination=rollVoiceBus,concertAtStart=!!window.KULIKIN_CONCERT?.ready;
@@ -628,7 +648,7 @@ async function playRoll(){
    if(instrumentAtStart==='electric'){
     if(!window.KULIKIN_ELECTRIC_PIANO?.play({context:ctx,destination,midi:rollPitch(n),when:at,duration:noteDuration,volume}))
      sampledTone(rollPitch(n),at,noteDuration,volume,destination,concertAtStart);
-   }else sampledTone(rollPitch(n),at,noteDuration,volume,destination,concertAtStart);
+   }else sampledTone(rollPitch(n),at,noteDuration,volume,destination,concertAtStart,instrumentAtStart==='grand_hall');
   }
  };
  rollScheduleTimer=setInterval(schedule,35);schedule();
@@ -1137,10 +1157,10 @@ async function exportRollVideo(){
 
 function initTranscription(){
  loadRollTranspose();
- try{if(localStorage.getItem('kulikin-roll-sound')==='electric')rollInstrument='electric';}catch(_){}
+ try{const saved=localStorage.getItem('kulikin-roll-sound');if(['grand','grand_hall','electric'].includes(saved))rollInstrument=saved;}catch(_){}
  updateRollInstrumentUI();
  $('#roll-sound').addEventListener('change',e=>{
-  const selected=e.target.value==='electric'?'electric':'grand';
+  const selected=['grand','grand_hall','electric'].includes(e.target.value)?e.target.value:'grand';
   if(selected===rollInstrument)return;
   const wasPlaying=rollState.playing;
   if(wasPlaying)stopRoll();else ++rollPlayRequest; // cancel an in-flight Grand sample load

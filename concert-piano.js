@@ -44,7 +44,7 @@
   })().catch(()=>false);
   return loading;
  }
- function play({context:ctx,destination,midi,when,duration=.8,volume=.3}){
+ function play({context:ctx,destination,midi,when,duration=.8,volume=.3,releaseSeconds=null}){
   if(!ready||!ctx||!destination||!buffers.size)return false;
   const keys=[...buffers.keys()];
   const target=Math.max(21,Math.min(108,Number(midi)||60));
@@ -59,7 +59,7 @@
   const sampleLength=buffer.duration/rate;
   const hold=Math.max(.055,Math.min(Number(duration)||.6,sampleLength-.16));
   const keyUp=start+hold;
-  const tail=Math.max(.15,Math.min(.6,.19+hold*.18));
+  const tail=Number.isFinite(releaseSeconds)?Math.max(.15,Math.min(1.30,releaseSeconds)):Math.max(.15,Math.min(.6,.19+hold*.18));
   const end=Math.min(start+sampleLength-.015,keyUp+tail);
   if(end<=start+.05)return false;
   env.gain.setValueAtTime(.0001,start);
