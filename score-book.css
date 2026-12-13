@@ -22,17 +22,23 @@
 #score-title-dialog::backdrop{background:#000b}
 @media(max-width:720px){#score-library{padding:15px}.score-heading{align-items:flex-start}.score-heading-actions{width:100%}.score-heading-actions .score-btn{flex:1}.score-edit-tools select{max-width:none}.score-score-scroll{max-height:70vh}.score-document-actions{width:100%}.score-document-actions button{flex:1}}
 
-/* v2.4 — ruang kerja partitur sebesar layar tanpa mengubah layout halaman lain. */
+/* v2.5 — hanya lembar buku mengambil seluruh layar. Sidebar/header tidak ikut. */
 #score-library .score-document-actions #score-fullscreen{font-weight:800}
 body.score-focus-lock{overflow:hidden!important}
-body.score-focus-lock #score-library{position:fixed!important;inset:0!important;z-index:99999;margin:0!important;padding:15px 20px!important;border-radius:0!important;background:#171d21!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
-body.score-focus-lock #score-library>.score-heading,body.score-focus-lock #score-library>.score-book-list{display:none!important}
-body.score-focus-lock #score-workspace{flex:1;min-height:0;display:flex!important;flex-direction:column;gap:8px;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important}
-body.score-focus-lock .score-document-bar{margin:0;flex:0 0 auto}
-body.score-focus-lock .score-document-bar h3{font-size:15px;margin:1px 0}
-body.score-focus-lock .score-pages-header{flex:0 0 auto;margin:0}
-body.score-focus-lock .score-edit-tools{flex:0 0 auto;padding:9px}
-body.score-focus-lock .score-quick-input{flex:0 0 auto;margin:0}
+body.score-focus-lock #score-workspace,#score-workspace:fullscreen{position:fixed!important;inset:0!important;z-index:999999!important;display:flex!important;flex-direction:column!important;gap:8px!important;min-width:0!important;min-height:0!important;margin:0!important;padding:12px 16px!important;border:0!important;border-radius:0!important;background:#171d21!important;overflow:hidden!important}
+body.score-focus-lock #score-workspace .score-document-bar{margin:0;flex:0 0 auto;min-height:34px}
+body.score-focus-lock #score-workspace .score-document-bar h3{font-size:14px;margin:0}
+body.score-focus-lock #score-workspace .score-document-bar .score-eyebrow,body.score-focus-lock #score-workspace .score-document-bar p{display:none}
+body.score-focus-lock #score-workspace .score-document-actions button:not(#score-fullscreen){display:none!important}
+body.score-focus-lock #score-workspace .score-pages-header{flex:0 0 auto;margin:0;min-height:30px}
+body.score-focus-lock #score-workspace #score-page-rename,body.score-focus-lock #score-workspace #score-page-delete{display:none!important}
+body.score-focus-lock #score-workspace .score-edit-tools,body.score-focus-lock #score-workspace .score-quick-input,body.score-focus-lock #score-workspace .score-help,body.score-focus-lock #score-workspace .score-bottom-row,body.score-focus-lock #score-workspace .score-chord-result,body.score-focus-lock #score-workspace .score-local-note{display:none!important}
+body.score-focus-lock #score-workspace .score-chord-entry{flex:0 0 auto;min-height:40px;margin:0;padding:7px 11px;gap:7px}
+body.score-focus-lock #score-workspace .score-chord-title span,body.score-focus-lock #score-workspace .score-chord-title strong,body.score-focus-lock #score-workspace #score-chord-status{display:none!important}
+body.score-focus-lock #score-workspace .score-score-scroll{flex:1 1 0!important;min-height:0!important;max-height:none!important;overflow:auto;border-radius:5px}
+body.score-focus-lock #score-workspace .score-score-scroll #score-score{width:100%;min-width:950px;height:auto}
+@media(max-width:700px){body.score-focus-lock #score-workspace{padding:6px!important}body.score-focus-lock #score-workspace .score-chord-entry{flex-wrap:wrap}}
+.score-quick-input{flex:0 0 auto;margin:0}
 body.score-focus-lock .score-help{flex:0 0 auto;margin:1px 0 0}
 body.score-focus-lock .score-score-scroll{flex:1 1 0;min-height:0;max-height:none;overflow:auto;border-radius:6px}
 body.score-focus-lock .score-score-scroll #score-score{width:100%;height:auto;min-width:1000px}
@@ -44,3 +50,14 @@ body.score-focus-lock .score-chord-result,body.score-focus-lock .score-local-not
 .score-quick-controls input,.score-quick-controls select{height:37px;padding:5px 10px;border-radius:7px;background:#22333b;color:#eaf4f5;border:1px solid #46606a;min-width:0}
 .score-quick-controls #score-quick-notes{flex:1;min-width:185px}.score-quick-controls #score-quick-bar{width:78px}.score-quick-input small{display:block;margin-top:7px}
 @media(max-width:650px){body.score-focus-lock #score-library{padding:8px!important}.score-quick-controls #score-quick-notes{flex-basis:100%}body.score-focus-lock .score-document-bar{gap:4px}body.score-focus-lock .score-document-actions{width:100%}body.score-focus-lock .score-document-actions button{flex:1}}
+
+/* Chord box has one job: name -> stacked notes. */
+.score-chord-entry{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px;margin:12px 0 8px;padding:12px 14px;border:1px solid #3f746b;border-radius:10px;background:#1a3030}
+.score-chord-title{flex:1 1 190px;display:flex;flex-direction:column;gap:4px;min-width:155px}
+.score-chord-title strong{font-size:14px;color:#e9fff8}.score-chord-title span{font-size:11px;color:#9fc8c1;line-height:1.5}
+.score-inline-label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#b1cbc8}
+.score-inline-label input,.score-inline-label select{width:135px;height:36px;background:#20363c;border:1px solid #4d6a6b;border-radius:7px;color:#f2fffe;padding:5px 9px;font:600 12px Arial,sans-serif}
+#score-chord-symbol{width:116px;font-size:16px;font-weight:800}
+#score-chord-bar{width:62px}
+#score-chord-status{flex-basis:100%;font-size:11px;color:#b9d9d4;min-height:14px}
+@media(max-width:700px){.score-chord-title{flex-basis:100%}.score-chord-entry{gap:7px}.score-inline-label input,.score-inline-label select{width:110px}}

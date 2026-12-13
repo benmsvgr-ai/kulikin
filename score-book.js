@@ -11,6 +11,7 @@ const naturalIdx=['C','D','E','F','G','A','B'];
 const baseLetter={treble:2,bass:4}; // E4 and G2 (bottom staff lines)
 function midiFromStep(clef,step,acc){const octave=clef==='treble'?4:2;const i=baseLetter[clef]+step;const o=octave+Math.floor(i/7),letter=naturalIdx[((i%7)+7)%7];return 12*(o+1)+({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[letter])+acc;}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const mod=(n,m=12)=>(n%m+m)%m;
 function noteName(n){const i=baseLetter[n.clef]+n.step,letter=naturalIdx[((i%7)+7)%7],oct=(n.clef==='treble'?4:2)+Math.floor(i/7),natural=12*(oct+1)+({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[letter]),delta=n.midi-natural;return letter+(delta===1?'♯':delta===-1?'♭':delta===0?'':'')+oct;}
 const KEY_LABELS={'0':'C mayor / Am','1':'G mayor / Em','2':'D mayor / Bm','3':'A mayor / F♯m','4':'E mayor / C♯m','5':'B mayor / G♯m','-1':'F mayor / Dm','-2':'B♭ mayor / Gm','-3':'E♭ mayor / Cm','-4':'A♭ mayor / Fm'};
 const SHARP_ORDER=['F','C','G','D','A','E','B'],FLAT_ORDER=['B','E','A','D','G','C','F'];
@@ -21,7 +22,7 @@ function labelChord(nums){const pcs=[...new Set(nums.map(n=>((n%12)+12)%12))];if
  for(let root=0;root<12;root++){for(const mode of MODES){const tones=mode.a.map(i=>(root+i)%12),hits=pcs.filter(p=>tones.includes(p)).length,extra=pcs.length-hits,missing=tones.length-hits;if(!pcs.includes(root)||hits<3||extra>1||missing>1)continue;let score=hits*12-missing*14-extra*18+(mode.a.length===4?2:0);if(extra===0&&missing===0)score+=40;if(!best||score>best.score)best={root,mode,score};}}
  if(!best||best.score<22)return null;let name=NAMES[best.root]+best.mode.suffix;const bp=((bass%12)+12)%12;if(bp!==best.root && pcs.includes(bp))name+='/'+NAMES[bp];return name;
 }
-const freshBar=()=>({id:id(),notes:[]});const freshPage=(index)=>({id:id(),name:'Halaman '+index,bars:[freshBar(),freshBar(),freshBar(),freshBar()]});
+const freshBar=()=>({id:id(),notes:[],symbols:[]});const freshPage=(index)=>({id:id(),name:'Halaman '+index,bars:[freshBar(),freshBar(),freshBar(),freshBar()]});
 let books=[],bookId=null,pageId=null,selected=null,undo=[],timers=[],mode='create';
 function load(){try{let b=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(b)?b.filter(x=>x&&typeof x.title==='string'&&Array.isArray(x.pages)):[]}catch{return []}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(books));const el=$('#score-save-state');if(el)el.textContent='Tersimpan otomatis · '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});return true}catch{const el=$('#score-save-state');if(el)el.textContent='Penyimpanan browser penuh. Unduh berkas buku.';return false}}
@@ -50,7 +51,7 @@ function drawPage(p,b){const rows=Math.max(1,Math.ceil(p.bars.length/4)),meter=c
   for(let col=0;col<4;col++){const barIndex=row*4+col;if(barIndex>=p.bars.length)break;const bar=p.bars[barIndex],x=184+col*230;
    result+=`<line x1="${x}" x2="${x}" y1="${offset+86}" y2="${offset+226}" stroke="#667080" stroke-width="1"/><text x="${x+9}" y="${offset+68}" class="score-bar-label">${barIndex+1}</text>`;
    for(let step=0;step<=meter*2;step++){let xpos=x+14+(step/(meter*2))*200;result+=`<line x1="${xpos}" x2="${xpos}" y1="${offset+86}" y2="${offset+226}" stroke="#e9eef0" stroke-width=".7" stroke-dasharray="2 6"/>`}
-   const groups=new Map();for(const n of bar.notes||[]){if(n.type==='rest')continue;const k=n.beat.toFixed(3);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(n.midi);}for(const [beat,nums] of groups){const chord=labelChord(nums);if(chord)result+=`<text class="score-chord-label" x="${x+14+Number(beat)/meter*200}" y="${offset+38}">${xmlEsc(chord)}</text>`;}
+   const groups=new Map();for(const n of bar.notes||[]){if(n.type==='rest')continue;const k=n.beat.toFixed(3);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(n.midi);}for(const [beat,nums] of groups){const symbol=(bar.symbols||[]).find(q=>Math.abs(Number(q.beat)-Number(beat))<.001);const chord=symbol?.name||labelChord(nums);if(chord)result+=`<text class="score-chord-label" x="${x+14+Number(beat)/meter*200}" y="${offset+38}">${xmlEsc(chord)}</text>`;}
    for(const n of bar.notes||[])result+=drawNote(n,x,offset,meter,barIndex);
   }
   let end=184+Math.min(4,p.bars.length-row*4)*230;result+=`<line x1="${end}" x2="${end}" y1="${offset+86}" y2="${offset+226}" stroke="#46525c" stroke-width="1.5"/>`;
@@ -70,15 +71,69 @@ function writeAt(event){const p=page(),b=book();if(!p||!b)return;const clicked=e
  const rawAcc=$('#score-accidental').value,automatic=rawAcc==='auto',accidental=automatic?keyAcc(stepLetter(clef,clamp(Math.round(((clef==='treble'?134:226)-localY)/6),-7,16)),b.keyFifths):Number(rawAcc)||0,bot=clef==='treble'?134:226,step=clamp(Math.round((bot-localY)/6),-7,16),midi=midiFromStep(clef,step,accidental);if(midi<21||midi>108)return;
  snapshot();const n={id:id(),displayAcc:automatic?'':(accidental===0&&keyAcc(stepLetter(clef,step),b.keyFifths)?'♮':undefined),type:tool==='rest'?'rest':'note',clef,step,acc:automatic?0:accidental,midi,beat,duration:dur};const bar=p.bars[i];if(n.type==='rest')bar.notes=bar.notes.filter(old=>Math.abs(old.beat-beat)>.01||old.clef!==clef);else bar.notes=bar.notes.filter(old=>!(old.type==='rest'&&Math.abs(old.beat-beat)<.01&&old.clef===clef));bar.notes.push(n);selected={id:n.id,barIndex:i};changed();$('#score-note-info').textContent=n.type==='rest'?`Diam pada birama ${i+1}`:`${noteName(n)} · birama ${i+1} · ketukan ${n.beat+1} · ${n.duration} ketuk`;
  if(n.type==='note')window.KULIKIN_SCORE_TONE?.(midi,Math.min(1,dur*.5));}
+// Chord directly to vertical staff noteheads, with deliberate spelling of root/third/fifth/seventh.
+const CHORD_TONES={
+ '':[ [0,0],[4,2],[7,4] ],maj:[[0,0],[4,2],[7,4]],m:[[0,0],[3,2],[7,4]],
+ '7':[[0,0],[4,2],[7,4],[10,6]],maj7:[[0,0],[4,2],[7,4],[11,6]],
+ m7:[[0,0],[3,2],[7,4],[10,6]],m9:[[0,0],[3,2],[7,4],[10,6],[14,8]],
+ maj9:[[0,0],[4,2],[7,4],[11,6],[14,8]],'9':[[0,0],[4,2],[7,4],[10,6],[14,8]],
+ '13':[[0,0],[4,2],[7,4],[10,6],[21,12]],m11:[[0,0],[3,2],[7,4],[10,6],[17,10]],
+ '6':[[0,0],[4,2],[7,4],[9,5]],m6:[[0,0],[3,2],[7,4],[9,5]],
+ dim:[[0,0],[3,2],[6,4]],dim7:[[0,0],[3,2],[6,4],[9,6]],
+ aug:[[0,0],[4,2],[8,4]],sus4:[[0,0],[5,3],[7,4]],sus2:[[0,0],[2,1],[7,4]],
+ m7b5:[[0,0],[3,2],[6,4],[10,6]],add9:[[0,0],[4,2],[7,4],[14,8]]
+};
+const NAT_SEMI={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function chordAuto(){
+ const b=book(),p=page(),status=$('#score-chord-status');if(!b||!p)return;
+ const raw=$('#score-chord-symbol').value.trim().replaceAll('♯','#').replaceAll('♭','b');
+ const match=/^([A-Ga-g])([#b]?)(maj9|maj7|m7b5|dim7|sus4|sus2|add9|m11|m9|m7|maj|dim|aug|13|9|7|m6|6|m)?(?:\/([A-Ga-g])([#b]?))?$/i.exec(raw);
+ if(!match){status.textContent='Coba G, Gm, G#m7, Gmaj9, D7/F#.';return;}
+ const quality=(match[3]||'').toLowerCase(),tones=CHORD_TONES[quality];
+ if(!tones){status.textContent='Jenis chord belum tersedia.';return;}
+ const clef=$('#score-chord-clef').value,barNo=clamp(Math.round(Number($('#score-chord-bar').value)||1),1,40),beat=Number($('#score-chord-beat').value)||0;
+ if(beat>=currentMeter()){status.textContent='Ketukan melebihi birama. Pilih ketukan lebih awal.';return;}
+ const rootLetter=match[1].toUpperCase(),rootAcc=match[2]==='#'?1:match[2]==='b'?-1:0;
+ const baseOct=clef==='treble'?4:3;
+ const rootMidi=12*(baseOct+1)+NAT_SEMI[rootLetter]+rootAcc,letterAt=naturalIdx.indexOf(rootLetter);
+ const parsed=[];
+ for(const [semitones,diatonic] of tones){
+  const letterIndex=letterAt+diatonic,letter=naturalIdx[letterIndex%7];
+  const oct=baseOct+Math.floor(letterIndex/7);
+  const noteMidi=rootMidi+semitones,naturalMidi=12*(oct+1)+NAT_SEMI[letter],acc=noteMidi-naturalMidi;
+  const step=letterIndex+7*(baseOct-(clef==='treble'?4:2))-baseLetter[clef];
+  if(step<-7||step>16||acc<-2||acc>2){status.textContent='Chord berada di luar jangkauan paranada atau perlu notasi ganda. Coba tangan lain.';return;}
+  const signature=keyAcc(letter,b.keyFifths);
+  const visible=acc===signature?'':acc===0?'♮':acc===1?'♯':acc===-1?'♭':acc===2?'𝄪':'𝄫';
+  parsed.push({id:id(),type:'note',clef,step,acc:0,displayAcc:visible,midi:noteMidi,beat,duration:Math.min(1,currentMeter()-beat)});
+ }
+ // For slash chords, put the separately voiced bass on the bass staff.
+ if(match[4]){
+  const bassLetter=match[4].toUpperCase(),bassAcc=match[5]==='#'?1:match[5]==='b'?-1:0;
+  const bassMidi=36+NAT_SEMI[bassLetter]+bassAcc; // C2-B2
+  const idx=naturalIdx.indexOf(bassLetter)+7*(2-2)-baseLetter.bass;
+  if(idx>=-7&&idx<=16){
+   const sig=keyAcc(bassLetter,b.keyFifths);
+   parsed.push({id:id(),type:'note',clef:'bass',step:idx,acc:0,displayAcc:bassAcc===sig?'':bassAcc===0?'♮':bassAcc===1?'♯':'♭',midi:bassMidi,beat,duration:Math.min(1,currentMeter()-beat)});
+  }
+ }
+ snapshot();while(p.bars.length<barNo)p.bars.push(freshBar());const target=p.bars[barNo-1];
+ target.notes=target.notes.filter(n=>!(n.clef===clef&&Math.abs(n.beat-beat)<.001));
+ target.notes.push(...parsed);
+ target.symbols=(target.symbols||[]).filter(q=>Math.abs(q.beat-beat)>.001);
+ target.symbols.push({name:raw,beat});
+ selected=null;changed();status.textContent=raw+' · '+parsed.length+' not sudah ditulis di birama '+barNo+'.';
+ $('#score-chord-bar').value=String(Math.min(40,barNo));
+}
 function setTitleModal(renaming){mode=renaming?'rename':'create';$('#score-title-heading').textContent=renaming?'Ubah judul buku':'Buku Partitur Baru';$('#score-title-input').value=renaming?(book()?.title||''):'';$('#score-title-dialog').showModal();$('#score-title-input').focus()}
 function saveTitle(){const title=$('#score-title-input').value.trim();if(title.length<2){$('#score-title-input').setCustomValidity('Isi judul minimal 2 karakter');$('#score-title-input').reportValidity();return false;}$('#score-title-input').setCustomValidity('');if(mode==='rename'){snapshot();book().title=title;changed()}else{const b={id:id(),title,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),meter:4,keyFifths:0,pages:[freshPage(1)]};books.push(b);persist();openBook(b.id)}$('#score-title-dialog').close();return true}
 function fileDownload(name,data,mime){const blob=new Blob([data],{type:mime}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}
 function nameFile(t){return String(t||'Partitur').normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,70)||'Partitur'}
-function importFile(file){if(!file)return;file.text().then(raw=>{let data=JSON.parse(raw),b=data.book||data;if(!b||typeof b.title!=='string'||!Array.isArray(b.pages)||b.pages.length>100)throw Error('Format buku tidak sesuai');const total=b.pages.reduce((sum,p)=>sum+(Array.isArray(p.bars)?p.bars.length:9999),0);if(total>1500)throw Error('Buku terlalu besar');let fresh={id:id(),title:b.title.slice(0,80),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),meter:[3,3.01,4].includes(Number(b.meter))?Number(b.meter):4,keyFifths:clamp(Number(b.keyFifths)||0,-4,5),pages:b.pages.map((p,i)=>({id:id(),name:String(p.name||'Halaman '+(i+1)).slice(0,80),bars:(p.bars||[]).slice(0,80).map(bar=>({id:id(),notes:(bar.notes||[]).slice(0,2000).filter(n=>Number.isFinite(n.midi)&&Number.isFinite(n.beat)&&Number.isFinite(n.duration)).map(n=>({id:id(),type:n.type==='rest'?'rest':'note',displayAcc:typeof n.displayAcc==='string'?n.displayAcc:'',clef:n.clef==='bass'?'bass':'treble',step:clamp(Number(n.step)||0,-7,16),acc:clamp(Number(n.acc)||0,-1,1),midi:clamp(Number(n.midi),21,108),beat:clamp(Number(n.beat),0,4),duration:clamp(Number(n.duration),.5,4)}))}))}))};if(!fresh.pages.length)fresh.pages.push(freshPage(1));books.push(fresh);persist();openBook(fresh.id);}).catch(e=>alert('Buku tidak dapat dibuka: '+e.message));}
+function importFile(file){if(!file)return;file.text().then(raw=>{let data=JSON.parse(raw),b=data.book||data;if(!b||typeof b.title!=='string'||!Array.isArray(b.pages)||b.pages.length>100)throw Error('Format buku tidak sesuai');const total=b.pages.reduce((sum,p)=>sum+(Array.isArray(p.bars)?p.bars.length:9999),0);if(total>1500)throw Error('Buku terlalu besar');let fresh={id:id(),title:b.title.slice(0,80),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),meter:[3,3.01,4].includes(Number(b.meter))?Number(b.meter):4,keyFifths:clamp(Number(b.keyFifths)||0,-4,5),pages:b.pages.map((p,i)=>({id:id(),name:String(p.name||'Halaman '+(i+1)).slice(0,80),bars:(p.bars||[]).slice(0,80).map(bar=>({id:id(),symbols:(bar.symbols||[]).filter(q=>typeof q.name==='string'&&Number.isFinite(Number(q.beat))).slice(0,50).map(q=>({name:q.name.slice(0,30),beat:clamp(Number(q.beat),0,4)})),notes:(bar.notes||[]).slice(0,2000).filter(n=>Number.isFinite(n.midi)&&Number.isFinite(n.beat)&&Number.isFinite(n.duration)).map(n=>({id:id(),type:n.type==='rest'?'rest':'note',displayAcc:typeof n.displayAcc==='string'?n.displayAcc:'',clef:n.clef==='bass'?'bass':'treble',step:clamp(Number(n.step)||0,-7,16),acc:clamp(Number(n.acc)||0,-1,1),midi:clamp(Number(n.midi),21,108),beat:clamp(Number(n.beat),0,4),duration:clamp(Number(n.duration),.5,4)}))}))}))};if(!fresh.pages.length)fresh.pages.push(freshPage(1));books.push(fresh);persist();openBook(fresh.id);}).catch(e=>alert('Buku tidak dapat dibuka: '+e.message));}
 function printBook(){const b=book();if(!b)return;const win=window.open('','_blank');if(!win){alert('Izinkan pop-up untuk mencetak buku.');return;}let pages=b.pages.map((p,i)=>`<section class="print-page"><h2>${esc(b.title)}</h2><p>${esc(p.name||'Halaman '+(i+1))} · ${formatMeter()}</p><svg viewBox="0 0 1130 ${Math.max(1,Math.ceil(p.bars.length/4))*300}" width="100%">${drawPage(p,b)}</svg></section>`).join('');win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(b.title)}</title><style>@page{size:A4 portrait;margin:14mm}body{font-family:Arial,sans-serif;color:#222}.print-page{break-after:page;margin:0 auto}.print-page h2{margin:0;font-size:19px}.print-page p{margin:6px 0 12px;font-size:12px}.print-page svg{max-height:240mm}.score-clef-text{font-family:Georgia;font-size:73px}.score-clef-label,.score-bar-label{font:10px Arial;fill:#777}.score-meter-mark{font:bold 15px Arial}.score-chord-label{font:bold 13px Arial;fill:#202020}.score-svg-note{cursor:default}@media screen{.print-page{max-width:850px;padding:28px;border:1px solid #ddd;margin-bottom:12px}}</style></head><body>${pages}</body></html>`);win.document.close();win.focus();setTimeout(()=>win.print(),450);}
 function playPage(){const p=page();if(!p)return;timers.forEach(clearTimeout);timers=[];const tempo=90,sec=60/tempo,meter=currentMeter();let count=0;for(let i=0;i<p.bars.length;i++)for(const n of p.bars[i].notes){if(n.type==='rest')continue;let time=Math.max(0,Math.round((i*meter+n.beat)*sec*1000));if(time>120000)continue;timers.push(setTimeout(()=>window.KULIKIN_SCORE_TONE?.(n.midi,Math.max(.25,n.duration*sec)),time));count++;}$('#score-note-info').textContent=count?'Memainkan '+count+' not · 90 BPM':'Halaman ini belum memiliki not.';}
 let scoreFullscreen=false;
-function toggleScoreFullscreen(force){const b=book();if(!b)return;scoreFullscreen=typeof force==='boolean'?force:!scoreFullscreen;const root=$('#score-library');document.body.classList.toggle('score-focus-lock',scoreFullscreen);$('#score-fullscreen').setAttribute('aria-pressed',String(scoreFullscreen));$('#score-fullscreen').textContent=scoreFullscreen?'↙ Keluar layar penuh':'⛶ Layar penuh';if(scoreFullscreen){$('#score-score-scroll').scrollTop=0;if(!document.fullscreenElement&&root.requestFullscreen)root.requestFullscreen().catch(()=>{});}else if(document.fullscreenElement===root&&document.exitFullscreen){document.exitFullscreen().catch(()=>{});}}
+function toggleScoreFullscreen(force){const b=book();if(!b)return;scoreFullscreen=typeof force==='boolean'?force:!scoreFullscreen;const root=$('#score-workspace');document.body.classList.toggle('score-focus-lock',scoreFullscreen);$('#score-fullscreen').setAttribute('aria-pressed',String(scoreFullscreen));$('#score-fullscreen').textContent=scoreFullscreen?'↙ Keluar layar penuh':'⛶ Layar penuh';if(scoreFullscreen){$('#score-score-scroll').scrollTop=0;if(!document.fullscreenElement&&root.requestFullscreen)root.requestFullscreen().catch(()=>{});}else if(document.fullscreenElement===root&&document.exitFullscreen){document.exitFullscreen().catch(()=>{});}}
 function quickEntry(){const b=book(),p=page();if(!b||!p)return;const input=$('#score-quick-notes').value.trim(),status=$('#score-quick-status'),clef=$('#score-quick-clef').value;
  if(!input){status.textContent='Masukkan not dulu, misalnya C4 E4 G4 | F4+A4+C5.';return;}
  const chunks=input.replaceAll('♯','#').replaceAll('♭','b').split(/(\|)/).filter(x=>x.trim()),meter=currentMeter(),duration=Number($('#score-duration').value)||1;
@@ -104,7 +159,7 @@ function quickEntry(){const b=book(),p=page();if(!b||!p)return;const input=$('#s
 }
 function bind(){const root=$('#score-library');if(!root)return;books=load();render();
  $('#score-fullscreen').addEventListener('click',()=>toggleScoreFullscreen());document.addEventListener('keydown',e=>{if(e.key==='Escape'&&scoreFullscreen)toggleScoreFullscreen(false)});document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&scoreFullscreen)toggleScoreFullscreen(false)});
- $('#score-quick-add').addEventListener('click',quickEntry);$('#score-quick-notes').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();quickEntry();}});
+ $('#score-chord-add').addEventListener('click',chordAuto);$('#score-chord-symbol').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();chordAuto();}});$('#score-quick-add').addEventListener('click',quickEntry);$('#score-quick-notes').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();quickEntry();}});
  $('#score-jump-to-book')?.addEventListener('click',()=>root.scrollIntoView({block:'start',behavior:'smooth'}));
  $('#score-create').addEventListener('click',()=>setTitleModal(false));$('#score-rename').addEventListener('click',()=>setTitleModal(true));$('#score-title-cancel').addEventListener('click',()=>$('#score-title-dialog').close());$('#score-title-form').addEventListener('submit',e=>{e.preventDefault();saveTitle()});$('#score-title-input').addEventListener('input',e=>e.target.setCustomValidity(''));
  $('#score-import-file').addEventListener('change',e=>{importFile(e.target.files?.[0]);e.target.value=''});

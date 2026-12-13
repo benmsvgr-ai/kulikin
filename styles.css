@@ -477,3 +477,35 @@ h3{letter-spacing:-.15px}
  .roll-clarity-copy{flex-basis:100%}
 }
 @media(max-width:460px){#page-transcribe .workflow-tab span{margin-right:4px}}
+
+
+/* v2.5 — simple piano-first transcription, old controls retained for compatibility. */
+#page-transcribe .youtube-guide, #page-transcribe .instrument-focus-panel,
+#page-transcribe .analysis-choice, #page-transcribe .ai-mode-notice,
+#page-transcribe .ai-range, #page-transcribe .audio-note-cleanup,
+#page-transcribe .deep-transcribe-btn, #page-transcribe .deep-transcribe-info,
+#page-transcribe .transcribe-info {display:none!important}
+#page-transcribe #analyze-audio{min-height:47px;font-size:14px;margin-top:10px}
+#page-transcribe .piano-transcription-intro{display:flex;flex-direction:column;gap:5px;padding:13px 16px;border:1px solid #35605c;border-radius:11px;background:#162c2a;margin-top:13px}
+#page-transcribe .piano-transcription-intro strong{color:#f0f9f6;font-size:14px}
+#page-transcribe .piano-transcription-intro span{color:#c2d6d3;font-size:12px;line-height:1.5}
+#page-transcribe .piano-transcription-intro small{color:#84b7ae;font-size:11px}
+#page-transcribe .transcribe-input{max-width:100%;}
+#page-lick .lick-grid-simple{display:block;margin-bottom:10px}
+#page-lick .lick-grid-simple>div{width:100%;}
+#page-lick .lick-reference,#page-lick .lick-reference-videos{display:none!important}
+
+/* v2.5: each workspace stays in its own menu; keep other menu features intact. */
+body:has(#page-transcribe.active) .piano-dock,
+body:has(#page-transcribe.active) .toolbar,
+body:has(#page-lick.active) .piano-dock,
+body:has(#page-lick.active) .toolbar{display:none!important}
+#page-transcribe .source-optional{border:1px solid #33494c;background:#1a292e;border-radius:10px;padding:10px 13px;margin-top:12px}
+#page-transcribe .source-optional>summary{cursor:pointer;color:#b3dcd6;font-weight:700;font-size:12px;padding:4px 0;list-style-position:inside}
+#page-transcribe .source-optional[open]{padding-bottom:14px}
+#page-transcribe .source-optional-inside{margin-top:12px}
+#page-transcribe .source-optional .score-omr-import{margin:11px 0 0}
+#page-transcribe .upload-area{margin:16px 0 10px}
+#page-transcribe .source-player{margin:14px 0}
+#page-transcribe .tab-capture{margin-top:12px}
+#page-transcribe .page-caption>div:first-child p{max-width:700px}

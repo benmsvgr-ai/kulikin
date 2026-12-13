@@ -14,24 +14,24 @@
 <meta property="og:description" content="Piano, partitur, chord, dan transkripsi musik."/>
 <meta property="og:image" content="https://benmsvgr-ai.github.io/kulikin/assets/kulikin-share.jpg?v=172"/>
 <meta name="twitter:card" content="summary_large_image"/>
-<link href="styles.css?v=15.0.0" rel="stylesheet"/>
+<link href="styles.css?v=2.5.0" rel="stylesheet"/>
 <script defer="" src="audio-bank.js?v=7.0.0"></script>
 <script defer="" src="roll-clarity.js?v=15.0.0"></script>
-<script defer="" src="app.js?v=2.4.2"></script>
+<script defer="" src="app.js?v=2.5.0"></script>
 <link href="kulikin-theme.css?v=17.3.0" rel="stylesheet"/>
 <link href="harmony-wheel.css?v=23.0" rel="stylesheet"/>
 <script defer="" src="kulikin-ui.js?v=20.0.0"></script>
-<link href="score-book.css?v=2.4.0" rel="stylesheet"/>
-<script defer src="score-book.js?v=2.4.0"></script>
+<link href="score-book.css?v=2.5.0" rel="stylesheet"/>
+<script defer src="score-book.js?v=2.5.0"></script>
 <link rel="stylesheet" href="score-omr.css?v=2.4.0"/>
 <script defer src="score-omr.js?v=2.4.0"></script>
 <link href="transcribe-guide.css?v=1.8.0" rel="stylesheet"/>
 <script defer src="transcribe-guide.js?v=1.8.0"></script>
 <link rel="stylesheet" href="gig-book.css?v=1.9.0"/>
-<link rel="stylesheet" href="bank-lick.css?v=2.4.0"/>
+<link rel="stylesheet" href="bank-lick.css?v=2.5.0"/>
 <script defer src="gig-book.js?v=1.9.0"></script>
 <script defer src="lick-backing.js?v=2.4.2"></script>
-<script defer src="bank-lick.js?v=2.4.2"></script>
+<script defer src="bank-lick.js?v=2.5.0"></script>
 </head>
 <body>
 <div aria-hidden="true" class="backdrop"><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="noise"></div></div>
@@ -49,7 +49,7 @@
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.4.2</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.5</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -77,12 +77,12 @@
 <article class="panel cheat-modes"><div class="section-heading"><h2>7 modes dan warna scale</h2></div><div class="mode-grid" id="cheat-modes"></div></article>
 </div>
 </section><section aria-label="Transkripsi Lagu dan Piano Roll" class="page" id="page-transcribe">
-<div class="page-caption"><div><div class="eyebrow tiny">DENGAR · PISAH · LATIH</div><h2>Transkripsi Lagu</h2><p>Ambil audio dari YouTube atau unggah lagu, pisahkan tiap instrumen, unduh stem, lalu mainkan hasil MIDI di piano roll.</p></div><div class="transcribe-header-buttons"><button type="button" class="outline-btn small" id="guide-help-open">? Cara pakai</button><button type="button" class="outline-btn small" id="jump-ai-studio">♫ Ke Pemisah Instrumen ↓</button></div></div>
+<div class="page-caption"><div><div class="eyebrow tiny">DENGAR · PISAH · LATIH</div><h2>Transkripsi Lagu</h2><p>Unggah audio piano atau keyboard yang sudah dipisah. Baca notnya dan mainkan di Piano Roll.</p></div><div class="transcribe-header-buttons"><button type="button" class="outline-btn small" id="guide-help-open">? Cara pakai</button><button type="button" class="outline-btn small" id="jump-ai-studio">Stem</button></div></div>
 <nav class="transcribe-workflow" aria-label="Tahapan transkripsi" id="transcribe-workflow">
- <button class="workflow-tab active" data-workflow="source" aria-selected="true" type="button"><span>01</span> Sumber & analisis</button>
+ <button class="workflow-tab active" data-workflow="source" aria-selected="true" type="button"><span>01</span> Audio</button>
  <button class="workflow-tab" data-workflow="split" aria-selected="false" type="button"><span>02</span> Pisahkan instrumen</button>
  <button class="workflow-tab" data-workflow="roll" aria-selected="false" type="button"><span>03</span> Piano roll</button>
- <button class="workflow-tab" data-workflow="create" aria-selected="false" type="button"><span>04</span> Kembangkan musik</button>
+ <button class="workflow-tab" data-workflow="create" aria-selected="false" type="button"><span>04</span> Lainnya</button>
 </nav>
 <div class="transcribe-grid is-workflow-active" data-workflow-pane="source">
 <section class="youtube-guide" id="youtube-guide" aria-labelledby="youtube-guide-title">
@@ -105,8 +105,11 @@
     <p class="guide-alt">Punya MP3, WAV, atau stem piano? Pilih <b>file audio</b> lalu klik <b>Analisis Audio → MIDI</b>. Kalau sudah punya MIDI, cukup <b>Impor MIDI</b> dan buka Piano Roll. Tidak perlu merekam video.</p>
   </div>
 </section>
-<article class="panel transcribe-input"><div class="section-heading"><div><div class="eyebrow tiny">01 / SUMBER LAGU</div><h2>Ambil referensi</h2></div></div>
-<label for="source-link">TAUTAN YOUTUBE / INSTAGRAM</label><div class="link-input-row"><input autocomplete="off" id="source-link" placeholder="https://www.youtube.com/watch?v=..." type="url"/><button class="outline-btn" id="open-source" type="button">Buka</button></div>
+<article class="panel transcribe-input"><div class="section-heading"><div><div class="eyebrow tiny">01 / SUMBER LAGU</div><h2>Pilih rekaman piano</h2></div></div>
+<div class="active-source-banner" id="active-source-banner" role="status" aria-live="polite"><span class="source-state-led"></span><span class="source-state-kicker">SUMBER AKTIF</span><strong id="active-source-name">Belum ada audio atau MIDI</strong><span id="active-source-kind">Pilih file untuk mulai</span></div>
+<div class="upload-area"><label class="upload-button" for="source-audio"><span class="upload-symbol">♫</span><strong>Pilih file audio / stem</strong><small>WAV, MP3, M4A · bisa stem instrumen terpisah</small></label><input accept="audio/*,.wav,.mp3,.m4a" hidden="" id="source-audio" type="file"/>
+<label class="upload-button" for="source-midi"><span class="upload-symbol">▦</span><strong>Impor MIDI</strong><small>Pilih jalur piano / synth / bass / gitar dari MIDI</small></label><input accept=".mid,.midi,audio/midi" hidden="" id="source-midi" type="file"/></div>
+<details class="source-optional"><summary>Ambil audio dari YouTube / Instagram (opsional)</summary><div class="source-optional-inside"><label for="source-link">TAUTAN YOUTUBE / INSTAGRAM</label><div class="link-input-row"><input autocomplete="off" id="source-link" placeholder="https://www.youtube.com/watch?v=..." type="url"/><button class="outline-btn" id="open-source" type="button">Buka</button></div>
 <div class="video-container" hidden="" id="video-container"></div><p class="micro-note" id="source-feedback">Untuk YouTube: tempel tautan, klik Buka, lalu putar video di panel ini. Rekam dengan izin Chrome lewat tombol di bawah.</p>
 <div class="tab-capture" id="tab-capture-panel">
   <div class="capture-head"><span class="capture-eyebrow">TANPA PINDAH TAB</span><strong>Rekam suara video yang diputar di atas</strong></div>
@@ -115,10 +118,8 @@
   <div class="capture-meter" aria-hidden="true"><span id="capture-meter-fill"></span></div>
   <p class="capture-status" id="capture-status" role="status">Untuk YouTube cukup satu tab. Chrome akan minta izin: pilih Tab ini (This Tab) + Bagikan audio tab. Hanya audionya yang dianalisis; aplikasi tidak memutar ulang suara agar tidak menggema.</p>
 </div>
-<div class="active-source-banner" id="active-source-banner" role="status" aria-live="polite"><span class="source-state-led"></span><span class="source-state-kicker">SUMBER AKTIF</span><strong id="active-source-name">Belum ada audio atau MIDI</strong><span id="active-source-kind">Pilih file untuk mulai</span></div>
-<div class="upload-area"><label class="upload-button" for="source-audio"><span class="upload-symbol">♫</span><strong>Pilih file audio / stem</strong><small>WAV, MP3, M4A · bisa stem instrumen terpisah</small></label><input accept="audio/*,.wav,.mp3,.m4a" hidden="" id="source-audio" type="file"/>
-<label class="upload-button" for="source-midi"><span class="upload-symbol">▦</span><strong>Impor MIDI</strong><small>Pilih jalur piano / synth / bass / gitar dari MIDI</small></label><input accept=".mid,.midi,audio/midi" hidden="" id="source-midi" type="file"/></div>
-<div class="score-omr-import" id="score-omr-import">
+</div></details>
+<details class="source-optional score-import-optional"><summary>Impor PDF partitur / MusicXML</summary><div class="score-omr-import" id="score-omr-import">
   <div class="score-omr-intro"><div><span class="score-omr-kicker">SUMBER PARTITUR</span><h3>PDF partitur → Piano Roll</h3><p>Masukkan PDF partitur, atau MusicXML dari aplikasi notasi. Hasil pembacaan otomatis bisa diperiksa dan diedit di Piano Roll.</p></div><label for="score-omr-file" class="outline-btn small score-omr-choose">Pilih PDF / MusicXML</label></div>
   <input type="file" id="score-omr-file" accept=".pdf,application/pdf,.musicxml,.xml,.mxl" hidden/>
   <div class="score-omr-state" id="score-omr-state" role="status" aria-live="polite">Belum ada partitur dipilih.</div>
@@ -127,6 +128,7 @@
   <p class="score-omr-note">PDF perlu mesin pembaca not (OMR) lokal di Windows. MusicXML (.xml / .musicxml / .mxl) langsung dibaca di browser. Not pada PDF yang rumit, seperti *Take Me*, perlu dicek setelah konversi.</p>
   <div class="score-omr-help" id="score-omr-help" hidden>Untuk PDF: pasang <b>Audiveris</b> dan jalankan <code>MULAI_OMR_WINDOWS.bat</code> dari paket <b>KULIKIN WINDOWS OMR</b> yang diunduh terpisah (bukan dari paket GitHub). Mesin OMR berjalan lokal di komputer melalui <code>127.0.0.1:8766</code>, tidak mengunggah PDF ke situs lain. Impor MusicXML tetap bisa tanpa mesin.</div>
 </div>
+</details>
 <div class="source-player"><audio controls="" id="audio-reference" preload="metadata"></audio><span id="source-duration" style="font-size:12px;color:#8fb1bf;align-self:center">Durasi sumber: belum dipilih</span><div class="player-speed"><label for="source-speed">Kecepatan audio</label><select id="source-speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option selected="" value="1">1×</option><option value="1.25">1.25×</option></select></div></div>
 <div class="instrument-focus-panel" id="instrument-panel">
   <div class="instrument-focus-head"><div><span class="focus-kicker">PILIH YANG MAU DIKULIK</span><h3>Ambil instrumen</h3></div><span class="instrument-status-pill" id="instrument-mode-badge">SEMUA</span></div>
@@ -150,7 +152,7 @@
 <option value="balanced">Seimbang · timing tetap asli</option>
 <option value="strict" selected>Ketat · kurangi nada palsu</option>
 </select><p class="mini muted">Mode Ketat berlaku untuk mesin lokal Basic Pitch, <b>bukan</b> AI Piano Solo Magenta di browser. Bisa membuang not pelan/pendek; pilih Seimbang atau Ekspresif jika ada not yang hilang. Timing asli tetap dipertahankan.</p></div>
-<div class="ai-range"><label for="ai-limit">PANJANG AUDIO YANG DIANALISIS</label><select id="ai-limit"><option value="0" selected>Seluruh audio (maksimal 30 menit)</option><option value="30">30 detik pertama (uji cepat)</option><option value="60">60 detik pertama</option><option value="600">10 menit pertama</option><option value="1200">20 menit pertama</option></select></div><div class="audio-note-cleanup"><label for="audio-note-filter">Hasil deteksi</label><select id="audio-note-filter"><option value="clean">Bersih — gabungkan not ganda</option><option value="raw">Mentah — tanpa penyaringan</option></select><small>Waktu not tetap mengikuti audio; tidak diratakan ke BPM. Untuk lagu band, pisahkan stem piano dulu.</small></div><button class="primary-btn fill" disabled="" id="analyze-audio">♫ Analisis Audio → MIDI</button><button class="outline-btn deep-transcribe-btn" type="button" id="analyze-deep">Analisis lewat mesin Windows · pisahkan piano dulu</button><p class="deep-transcribe-info">Lebih cocok untuk full band: Demucs memisahkan stem piano, lalu Basic Pitch membaca not. Untuk stem piano dari MVSep, pemisahan dilewati. Perlu mesin KULIKIN Windows aktif; hasilnya tetap perlu diperiksa.</p><div class="analysis-status"><progress id="analysis-progress" max="100" value="0"></progress><span id="analysis-message">Unggah audio atau rekam suara tab YouTube untuk mulai.</span></div>
+<div class="ai-range"><label for="ai-limit">PANJANG AUDIO YANG DIANALISIS</label><select id="ai-limit"><option value="0" selected>Seluruh audio (maksimal 30 menit)</option><option value="30">30 detik pertama (uji cepat)</option><option value="60">60 detik pertama</option><option value="600">10 menit pertama</option><option value="1200">20 menit pertama</option></select></div><div class="audio-note-cleanup" aria-hidden="true"><label for="audio-note-filter">Hasil deteksi</label><select id="audio-note-filter"><option value="clean">Bersih — gabungkan not ganda</option><option value="raw">Mentah — tanpa penyaringan</option></select><small>Waktu not tetap mengikuti audio; tidak diratakan ke BPM. Untuk lagu band, pisahkan stem piano dulu.</small></div><div class="piano-transcription-intro"><strong>Piano atau keyboard yang sudah dipisah</strong><span>Unggah rekamannya, lalu baca not. Posisi dan panjang not mengikuti audio asli.</span><small id="piano-engine-state">Memeriksa mesin piano Windows…</small></div><button class="primary-btn fill" disabled="" id="analyze-audio">▶ Baca Not Piano → Piano Roll</button><button class="outline-btn deep-transcribe-btn" type="button" id="analyze-deep">Analisis lewat mesin Windows · pisahkan piano dulu</button><p class="deep-transcribe-info">Lebih cocok untuk full band: Demucs memisahkan stem piano, lalu Basic Pitch membaca not. Untuk stem piano dari MVSep, pemisahan dilewati. Perlu mesin KULIKIN Windows aktif; hasilnya tetap perlu diperiksa.</p><div class="analysis-status"><progress id="analysis-progress" max="100" value="0"></progress><span id="analysis-message">Unggah audio atau rekam suara tab YouTube untuk mulai.</span></div>
 </article>
 <article class="panel transcribe-info"><div class="eyebrow tiny">02 / APA YANG BISA DIKULIK?</div><h2>Latihan pakai piano roll</h2><div class="transcribe-facts"><div><b>Deteksi nada</b><span>Pilih fokus instrumen. MIDI multi-track dapat disaring per instrumen; audio campuran tetap perkiraan.</span></div><div><b>Edit manual</b><span>Klik grid untuk tambah nada; klik balok nada untuk hapus</span></div><div><b>Putar &amp; ekspor</b><span>Preview bunyi piano, atur tempo dan unduh hasil sebagai MIDI</span></div></div><p class="truth-note">Pilihan instrumen dari audio campuran bukan isolasi suara. Mode AI Piano memuat model sekitar 30 MB saat pertama dipakai, memerlukan internet, dan dapat menggunakan memori serta waktu proses yang lebih besar. Gunakan rekaman piano yang jelas untuk hasil terbaik. Fitur Tangkap Audio Tab memerlukan izin Chrome. Memasukkan link saja belum otomatis menyalin suara video. Analisis lokal paling cocok untuk melodi atau piano yang jelas; lagu campuran belum otomatis menghasilkan semua chord secara akurat. Untuk hasil tepat, gunakan MIDI.</p></article>
 </div>
@@ -239,20 +241,19 @@
 <div class="roll-legend"><span class="legend-left">● Tangan kiri (LH)</span><span class="legend-right">● Tangan kanan (RH)</span><span>Timing sesuai rekaman, bukan grid BPM</span><span>Mode rapi hanya menyesuaikan sustain latihan</span></div></article>
 </section>
 <section aria-label="Bank Lick" class="page" id="page-lick">
- <div class="lick-head"><div><div class="lick-eyebrow">IDE SOLO PIANO &amp; KEYBOARD</div><h2>Bank Lick</h2><p class="lick-muted">Pilih chord, karakter, dan referensi pemain. Dengarkan lick-nya, lalu coba di piano atau Piano Roll.</p></div></div>
+ <div class="lick-head"><div><div class="lick-eyebrow">IDE SOLO PIANO &amp; KEYBOARD</div><h2>Bank Lick</h2><p class="lick-muted">Pilih chord dan gaya. Dengarkan hasilnya, lalu latihan di Piano Roll.</p></div></div>
  <div class="lick-wrap">
   <div>
    <article class="lick-card">
     <div class="lick-eyebrow">PILIH BAHANNYA</div><h3>Karakter permainan</h3>
-    <div class="lick-grid-2">
+    <div class="lick-grid-simple">
      <div><label for="lick-genre" class="lick-label">Gaya utama</label><select class="lick-select" id="lick-genre"><option value="jazz">Jazz / Fusion</option><option value="rock">Rock</option><option value="pop">Pop</option><option value="progressive">Progressive</option></select></div>
-     <div><label for="lick-ref" class="lick-label">Referensi pemain (sesuai genre)</label><select class="lick-select" id="lick-ref"><option value="herbie">Herbie Hancock</option></select></div>
     </div>
     <label class="lick-label" for="lick-progression">Jalur chord (pisahkan dengan |)</label>
     <input class="lick-input" id="lick-progression" value="Am9 | Dm9 | G13 | Cmaj9" spellcheck="false" placeholder="Am9 | Dm7/G | G13 | Cmaj7"/>
     <div class="lick-micro">Contoh: Am9 | Dm7/G | G13 | Cmaj7. Tiap chord menjadi arah melodi satu bar, bukan iringan block chord.</div>
     <p class="lick-micro lick-harmony-help">Chord menentukan melodi dan jalur bass iringan. MIDI yang dikirim ke piano roll tetap hanya berisi not solo.</p>
-    <label class="lick-label">Campur teknik sesukamu</label>
+    <details class="lick-advanced"><summary>Sesuaikan teknik (opsional)</summary><label class="lick-label">Campur teknik sesukamu</label>
     <div class="lick-chips" role="group" aria-label="Pilih beberapa teknik lick">
     <button type="button" class="lick-chip" data-tech="chromatic" aria-pressed="true">Chromatic</button>
     <button type="button" class="lick-chip" data-tech="bebop" aria-pressed="true">Bebop</button>
@@ -270,7 +271,7 @@
     <button type="button" class="lick-chip" data-tech="rock" aria-pressed="false">Rock</button>
     <button type="button" class="lick-chip" data-tech="pop" aria-pressed="false">Pop</button>
     </div>
-    <label class="lick-label">Kombinasi cepat</label>
+    </details><label class="lick-label">Pilih karakter lick</label>
     <div class="lick-presets"><button type="button" class="lick-btn" data-lick-preset="Jazz Chromatic">Jazz Chromatic</button><button type="button" class="lick-btn" data-lick-preset="Gospel Fusion">Gospel Fusion</button><button type="button" class="lick-btn" data-lick-preset="Gospel Soul Runs">Gospel Soul Runs</button><button type="button" class="lick-btn" data-lick-preset="Jazz Funk">Jazz Funk</button><button type="button" class="lick-btn" data-lick-preset="Progressive Fusion">Progressive Fusion</button><button type="button" class="lick-btn" data-lick-preset="Smooth Pop">Smooth Pop</button><button type="button" class="lick-btn" data-lick-preset="Blues Rock">Blues Rock</button></div>
     <div class="lick-grid-3">
       <div><label for="lick-start" class="lick-label">Mulai dari not</label><select id="lick-start" class="lick-select"><option>C</option><option>Db</option><option>D</option><option>Eb</option><option selected>E</option><option>F</option><option>Gb</option><option>G</option><option>Ab</option><option>A</option><option>Bb</option><option>B</option></select></div>
@@ -285,14 +286,11 @@
   </div>
   <div>
    <article class="lick-card">
-     <div class="lick-eyebrow">HASIL LATIHAN</div><h3>Melodi lick · didampingi irama band</h3>
-     <div class="lick-reference" id="lick-ref-info"><strong>Herbie Hancock</strong><p>Groove, ruang antarnada, motif quartal dan nada penghubung chromatic.</p></div>
-     <div class="lick-reference-videos" id="lick-reference-videos" hidden><span>Referensi video:</span> <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=F5FaY-e2zj0">Greatest synth solo ↗</a> <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=e7vRat1ey9E">Lingus (transkripsi) ↗</a><small>Untuk mempelajari karakter frase; not latihan dibuat baru.</small></div>
+     <div class="lick-eyebrow">HASIL LATIHAN</div><h3>Lick &amp; iringan</h3>
      <div class="lick-backing-bar"><div><strong>Band pengiring latihan</strong><span>Kick, snare, hi-hat &amp; bass mengikuti chord dan BPM; notnya <b>tidak</b> dimasukkan ke Piano Roll.</span></div><label class="lick-backing-switch"><input id="lick-backing-on" type="checkbox" checked/> Iringan aktif</label><label class="lick-backing-vol">Volume <input type="range" id="lick-backing-vol" min="10" max="100" value="58"/></label><div class="lick-beats" id="lick-beats" aria-label="Ketukan berjalan"><i>1</i><i>2</i><i>3</i><i>4</i></div></div>
      <div class="lick-actions"><button id="lick-play" class="lick-btn primary" type="button">▶ Dengar lick</button><button id="lick-stop" class="lick-btn" type="button">■ Stop</button><button id="lick-send" class="lick-btn" type="button">Kirim ke Piano Roll</button><button id="lick-midi" class="lick-btn" type="button">↓ MIDI</button><button id="lick-save" class="lick-btn" type="button">☆ Simpan</button></div>
      <div class="lick-output"><div class="lick-scorebar" id="lick-summary"><strong>Belum ada lick</strong><span>Atur karakter, lalu tekan Buat Lick</span></div><div id="lick-result"><div class="lick-nodata">Not lengkap dan durasi tiap nada akan muncul di sini.</div></div></div>
      <div class="lick-guide">Chord tangan kiri disusun mengikuti perpindahan harmoni. Nada penghubung bisa lewat chromatic, tetapi nada pentingnya tetap diarahkan ke chord berikutnya. Mainkan perlahan dulu, baru naikkan tempo.</div>
-     <p class="lick-micro">Referensi pemain menjelaskan pendekatan musikal yang dipelajari. Semua not di menu ini dibuat baru untuk latihan, bukan transkripsi atau salinan solo rekaman mereka. Hasil bersifat latihan dan bisa disesuaikan lagi lewat Piano Roll.</p>
    </article>
   </div>
  </div>
@@ -326,6 +324,15 @@
       <button id="score-undo" type="button" class="score-btn score-secondary">↶ Urungkan</button>
       <button id="score-play" type="button" class="score-btn score-primary">▶ Putar halaman</button>
       <button id="score-add-bar" type="button" class="score-btn score-secondary">+ Birama</button>
+    </div>
+    <div class="score-chord-entry" aria-label="Chord otomatis menjadi not balok">
+      <div class="score-chord-title"><strong>Chord → not balok</strong><span>Ketik Gm, G#m7, Cmaj9, D7/F# lalu tekan Tambah. Not langsung bertumpuk.</span></div>
+      <label class="score-inline-label">Chord <input id="score-chord-symbol" type="text" value="Gm7" spellcheck="false" placeholder="Contoh: G#m7" maxlength="24"/></label>
+      <label class="score-inline-label">Tangan <select id="score-chord-clef"><option value="treble">Kanan (G)</option><option value="bass">Kiri (F)</option></select></label>
+      <label class="score-inline-label score-chord-bar">Birama <input id="score-chord-bar" type="number" min="1" max="40" value="1"/></label>
+      <label class="score-inline-label">Ketukan <select id="score-chord-beat"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option></select></label>
+      <button type="button" id="score-chord-add" class="score-btn score-primary">+ Tambah chord</button>
+      <small id="score-chord-status" role="status"></small>
     </div>
     <div class="score-quick-input" aria-label="Input not otomatis"><div class="score-quick-heading"><strong>Masukkan nada → jadi not balok</strong><span>Isi nama nada; spasi = urut ketukan, tanda + = chord bersamaan. Pisah birama dengan |.</span></div><div class="score-quick-controls"><label>Tangan <select id="score-quick-clef"><option value="treble">Kanan · G</option><option value="bass">Kiri · F</option></select></label><label>Mulai birama <input type="number" id="score-quick-bar" min="1" value="1"/></label><input id="score-quick-notes" type="text" spellcheck="false" placeholder="C4 D4 E4 | F4+A4+C5 G4" aria-label="Nama not untuk ditulis"/><button type="button" id="score-quick-add" class="score-btn score-primary">+ Jadikan not balok</button></div><small id="score-quick-status" role="status">Contoh: C4 E4 G4 atau chord C4+E4+G4. Pakai # untuk kres, b untuk mol.</small></div>
     <p class="score-help">Klik paranada atas untuk tangan kanan, paranada bawah untuk tangan kiri. Klik not untuk memilih atau menghapusnya.</p>

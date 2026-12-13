@@ -27,3 +27,5 @@
 #page-lick .lick-beats{display:flex;gap:4px}#page-lick .lick-beats i{font-style:normal;display:grid;place-items:center;border:1px solid #49736b;border-radius:50%;width:26px;height:26px;color:#9dbfbc;font-size:11px;transition:background .06s}
 #page-lick .lick-beats i.is-hot{background:#60d2bb;color:#142627;border-color:#60d2bb;font-weight:800}
 .roll-backing-banner{background:#173331;border:1px solid #4a7169;padding:10px 13px;border-radius:9px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:#bce9dc}.roll-backing-banner[hidden]{display:none!important}.roll-backing-banner label{white-space:nowrap}.roll-backing-banner input{accent-color:#53cfbd}
+
+#page-lick .lick-advanced{border:1px solid #35474d;border-radius:9px;margin:11px 0;padding:10px 12px}#page-lick .lick-advanced summary{cursor:pointer;color:#9fcfc5;font-weight:700;font-size:12px}#page-lick .lick-presets{margin:10px 0 15px}

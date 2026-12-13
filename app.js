@@ -33,7 +33,7 @@ const HARMONY_MAJOR={1:[4,5,6,2],2:[5,4,7,1],3:[6,4,2,1],4:[5,1,2,6],5:[1,6,4,3]
 const HARMONY_MINOR={1:[4,6,5,2],2:[5,1,6,7],3:[6,4,7,5],4:[5,1,7,2],5:[1,6,4,3],6:[4,2,5,7],7:[1,3,6,5]};
 const HARMONY_JAZZ={1:[6,2,4,3],2:[5,7,4,1],3:[6,2,5,4],4:[7,2,5,1],5:[1,6,3,2],6:[2,4,5,1],7:[3,1,5,2]};
 const ROUTE_HINTS={1:'Pulang ke rumah. Stabil dan pas buat mengakhiri bagian lagu.',2:'Mulai membangun ketegangan; biasanya enak menuju V.',3:'Warna yang lebih lembut. Sering mengantar ke vi atau IV.',4:'Ruang baru yang terasa lega; bisa lanjut ke V atau I.',5:'Puncak ketegangan. Umumnya ingin balik ke I.',6:'Membawa rasa emosional dan membuka banyak arah.',7:'Nada penghubung yang mendorong kembali ke pusat nada.'};
-const PAGES={lick:['BANK LICK','REFERENSI IMPROVISASI','Cari <em>lick.</em>','Bangun frase solo berdasarkan chord, teknik, dan referensi pemain.'],cheats:['PANDUAN MUSIK','SCALE · INTERVAL · CHORD','Belajar <em>harmoni.</em>','Semua teori dasar dalam satu tempat.'],transcribe:['TRANSKRIPSI LAGU','AUDIO · STEM · MIDI','Dengar, pisah, <em>latih.</em>','Ambil audio, pisahkan instrumen, lalu ulik hasilnya di piano roll.'],studio:['PIANO STUDIO','PIANO 88 TUTS','Mainkan <em>chord.</em>','Dengarkan chord dan lihat posisi nada kiri dan kanan.'],circle:['CIRCLE OF FIFTHS','LINGKARAN NADA','Kenali hubungan <em>nada.</em>','Cari keluarga chord dan nada dasar yang berdekatan.'],paths:['JALUR CHORD','PROGRESI INTERAKTIF','Rangkai <em>musikmu.</em>','Mulai dari satu chord lalu pilih ke mana lanjutannya.'],bukumanggung:['BUKU MANGGUNG','KATALOG LAGU · SETLIST','Siap <em>manggung.</em>','Cari lagu dan susun setlist untuk acara.'],learn:['BELAJAR NOTASI','LATIHAN MUSIK','Baca dan <em>mainkan.</em>','Belajar mengenali not balok lewat latihan singkat.']};
+const PAGES={lick:['BANK LICK','REFERENSI IMPROVISASI','Cari <em>lick.</em>','Susun frase dengan motif, jeda, dan resolusi chord.'],cheats:['PANDUAN MUSIK','SCALE · INTERVAL · CHORD','Belajar <em>harmoni.</em>','Semua teori dasar dalam satu tempat.'],transcribe:['TRANSKRIPSI LAGU','AUDIO · STEM · MIDI','Dengar, pisah, <em>latih.</em>','Ambil audio, pisahkan instrumen, lalu ulik hasilnya di piano roll.'],studio:['PIANO STUDIO','PIANO 88 TUTS','Mainkan <em>chord.</em>','Dengarkan chord dan lihat posisi nada kiri dan kanan.'],circle:['CIRCLE OF FIFTHS','LINGKARAN NADA','Kenali hubungan <em>nada.</em>','Cari keluarga chord dan nada dasar yang berdekatan.'],paths:['JALUR CHORD','PROGRESI INTERAKTIF','Rangkai <em>musikmu.</em>','Mulai dari satu chord lalu pilih ke mana lanjutannya.'],bukumanggung:['BUKU MANGGUNG','KATALOG LAGU · SETLIST','Siap <em>manggung.</em>','Cari lagu dan susun setlist untuk acara.'],learn:['BELAJAR NOTASI','LATIHAN MUSIK','Baca dan <em>mainkan.</em>','Belajar mengenali not balok lewat latihan singkat.']};
 let state={page:'studio',key:0,scale:'major',transpose:0,sound:true,root:0,quality:'maj7',bass:-1,circleMode:'major',style:'major',start:1,progression:[],lesson:'notes',lessonNote:60,quiz:{midi:64,correct:0,total:0,streak:0,answered:false}};
 let audio=null,master=null,activeKeys=new Set(),playSerial=0,toastTimer=null,graphSuggestions=[];
 let hadSavedJourney=false, chordGuideEnabled=false;
@@ -807,6 +807,60 @@ async function getAiPianoModel(status){
  }
  return aiPianoLoading;
 }
+// Windows high-resolution transcription is preferred for an isolated piano stem.
+// This endpoint is optional. On a computer without the local engine, the existing
+// in-browser Onsets & Frames model still works. No alignment/snap of note times.
+const PIANO_LOCAL_URL='http://127.0.0.1:8767';
+async function pianoEngineReady(timeout=1500){
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),timeout);
+ try{
+  const r=await fetch(PIANO_LOCAL_URL+'/health',{signal:ctl.signal,cache:'no-store'});
+  if(!r.ok)return false;const j=await r.json();return !!j.ready;
+ }catch(_){return false}finally{clearTimeout(timer)}
+}
+async function updatePianoEngineLabel(){
+ const el=$('#piano-engine-state');if(!el)return;
+ const ready=await pianoEngineReady();
+ el.textContent=ready?'Mesin piano Windows siap · baca not lebih rinci':'Mesin Windows belum aktif · tersedia pembacaan langsung di browser';
+}
+async function readPianoFromWindows(msg,prog){
+ if(!rollState.sourceBuffer)throw new Error('Unggah file MP3/WAV piano agar bisa dibaca mesin Windows.');
+ let fileName=rollState.filename||'rekaman.mp3';
+ // The server accepts an explicit audio file, not a fabricated stem.
+ const safeName=fileName.replace(/[^a-z0-9._-]/gi,'_').slice(0,100);
+ msg.textContent='Mengirim audio piano ke mesin Windows…';prog.value=2;
+ const accepted=await fetch(PIANO_LOCAL_URL+'/transcribe',{
+   method:'POST',headers:{'Content-Type':'application/octet-stream','X-Kulikin-File':safeName},
+   body:rollState.sourceBuffer.slice(0)
+ });
+ let start;try{start=await accepted.json()}catch(_){throw new Error('Balasan mesin piano bukan JSON.');}
+ if(!accepted.ok||!start.job_id)throw new Error(start.error||'Mesin Windows tidak menerima rekaman.');
+ for(let i=0;i<3600;i++){
+  await new Promise(resolve=>setTimeout(resolve,850));
+  const response=await fetch(PIANO_LOCAL_URL+'/jobs/'+encodeURIComponent(start.job_id),{cache:'no-store'});
+  if(!response.ok)throw new Error('Koneksi ke proses terputus.');
+  const result=await response.json();
+  prog.value=Number(result.progress)||0;
+  msg.textContent=(result.stage||'Memproses piano')+' · '+Math.round(prog.value)+'%';
+  if(result.status==='failed')throw new Error(result.error||'Gagal membaca nada.');
+  if(result.status!=='done')continue;
+  const duration=Number(result.duration)||0;
+  if(!duration)throw new Error('Mesin tidak mengembalikan durasi audio.');
+  const notes=refineAudioNotes(result.notes||[],duration,{strict:false}).notes;
+  stopRoll();rollState.notes=notes;rollState.midiAll=null;rollState.midiTempoMap=null;
+  rollState.seconds=Math.max(16,duration);rollState.playhead=-2.8;
+  const hint=Number(result.tempo_hint);
+  if(Number.isFinite(hint)&&hint>=45&&hint<=230){
+    rollState.midiBpm=Math.round(hint);$('#roll-bpm').value=String(rollState.midiBpm);
+  }
+  $('#midi-track-info').hidden=true;
+  renderRoll();prog.value=100;
+  msg.textContent=notes.length+' not masuk Piano Roll'+(hint?' · tempo sekitar '+Math.round(hint)+' BPM':'')+'. Timing tetap sesuai audio; not tidak diratakan.';
+  if(!notes.length)msg.textContent='Mesin selesai, tapi tidak menemukan not. Rekaman perlu diperiksa.';
+  openTranscribeTab('roll',true);return;
+ }
+ throw new Error('Pemrosesan terlalu lama; periksa CMD KULIKIN Piano.');
+}
 async function runAiPianoAnalysis(msg,prog){
  if(!rollState.sourceBuffer&&!rollState.sourcePCM)throw new Error('Belum ada audio. Rekam tab atau unggah audio dahulu.');
  const status=s=>{msg.textContent=s};
@@ -828,7 +882,7 @@ async function runAiPianoAnalysis(msg,prog){
  if(originalDuration>CAPTURE_LIMIT_SEC && !(requested>0&&requested<=CAPTURE_LIMIT_SEC))
   throw new Error('Audio '+fallTime(originalDuration)+' melewati batas 30 menit per proses. Pilih cuplikan, atau bagi sumber menjadi beberapa bagian.');
  const duration=Math.min(originalDuration,requested>0?requested:originalDuration,CAPTURE_LIMIT_SEC);
- const rate=decoded.sampleRate,CHUNK=22,CONTEXT=2.0,totalChunks=Math.ceil(duration/CHUNK),events=[];
+ const rate=decoded.sampleRate,CHUNK=16,CONTEXT=2.5,totalChunks=Math.ceil(duration/CHUNK),events=[];
  for(let i=0;i<totalChunks;i++){
   // Analyse overlapping audio with context BEFORE and AFTER each 22s window.
   // Commit only note attacks belonging to the current window: avoids shifted/duplicated notes at joins.
@@ -837,15 +891,15 @@ async function runAiPianoAnalysis(msg,prog){
   if(size<=0)break;
   const part=ctx.createBuffer(decoded.numberOfChannels,size,rate);
   for(let c=0;c<decoded.numberOfChannels;c++)part.copyToChannel(decoded.getChannelData(c).subarray(begin,begin+size),c);
-  status('AI Piano: memeriksa bagian '+(i+1)+'/'+totalChunks+' ('+fallTime(Math.min(offset,duration))+' / '+fallTime(duration)+').');
+  status('Membaca piano: bagian '+(i+1)+'/'+totalChunks+' ('+fallTime(Math.min(offset,duration))+' / '+fallTime(duration)+').');
   await new Promise(resolve=>setTimeout(resolve,0));
   const seq=await model.transcribeFromAudioBuffer(part,1);
   for(const n of seq.notes||[]){
    const localStart=Number(n.startTime),localEnd=Number(n.endTime);
-   if(!Number.isInteger(n.pitch)||n.pitch<ROLL_LOW||n.pitch>ROLL_HIGH||!Number.isFinite(localStart)||!Number.isFinite(localEnd)||localEnd-localStart<.06)continue;
+   if(!Number.isInteger(n.pitch)||n.pitch<ROLL_LOW||n.pitch>ROLL_HIGH||!Number.isFinite(localStart)||!Number.isFinite(localEnd)||localEnd-localStart<.035)continue;
    const globalStart=Math.max(0,localStart+contextStart),globalEnd=Math.min(duration,localEnd+contextStart);
    if(globalStart<offset-.015||(i<totalChunks-1&&globalStart>=offset+CHUNK-.015))continue;
-   if(globalEnd-globalStart<.06)continue;
+   if(globalEnd-globalStart<.035)continue;
    events.push({midi:n.pitch,start:globalStart,duration:globalEnd-globalStart,velocity:Math.max(1,Math.min(127,Math.round(n.velocity||85))),source:'analyzed'});
   }
   prog.value=Math.min(98,Math.round(10+(i+1)/totalChunks*88));
@@ -855,7 +909,7 @@ async function runAiPianoAnalysis(msg,prog){
  rollState.notes=cleaned.notes;rollState.seconds=duration;rollState.playhead=-2.8;
  renderRoll();prog.value=100;
  if(!cleaned.notes.length)status('Audio '+fallTime(duration)+' diperiksa, tetapi tidak ada nada piano yang cukup jelas. Coba stem piano bersih atau MIDI asli.');
- else status('AI Piano: '+cleaned.notes.length+' not dari '+fallTime(duration)+' rekaman. '+(cleaned.dropped+cleaned.combined?`${cleaned.dropped} fragmen pendek dibuang, ${cleaned.combined} duplikasi digabung. `:'')+'Timing asli dipertahankan tanpa snap BPM. Periksa hasil dengan audio sumber.');
+ else status('Pembacaan piano: '+cleaned.notes.length+' not dari '+fallTime(duration)+' rekaman. '+(cleaned.dropped+cleaned.combined?`${cleaned.dropped} fragmen pendek dibuang, ${cleaned.combined} duplikasi digabung. `:'')+'Timing asli dipertahankan tanpa snap BPM. Periksa hasil dengan audio sumber.');
  openTranscribeTab('roll',true);
 }
 
@@ -915,9 +969,12 @@ async function analyzeUploadedAudio(){
  if(selectedInstrument()==='drums')return toast('Deteksi drum dari audio belum tersedia. Impor MIDI track drum.');
  if(!rollState.sourceBuffer&&!rollState.sourcePCM)return toast('Pilih audio atau tangkap suara tab YouTube dahulu.');
  if($('#analysis-mode').value==='piano_ai'){
-  btn.disabled=true;btn.textContent='Memproses dengan AI Piano…';prog.value=0;
-  try{await runAiPianoAnalysis(msg,prog)}catch(err){msg.textContent='AI Piano gagal: '+(err.message||err)+'. Gunakan audio piano solo atau impor MIDI.';toast('AI Piano belum berhasil. Periksa koneksi dan audio.');}
-  finally{btn.disabled=false;btn.textContent='♫ Analisis Audio → MIDI'}
+  btn.disabled=true;btn.textContent='Membaca not piano…';prog.value=0;
+  try{
+   if(rollState.sourceBuffer && await pianoEngineReady(1800))await readPianoFromWindows(msg,prog);
+   else await runAiPianoAnalysis(msg,prog);
+  }catch(err){msg.textContent='Pembacaan belum berhasil: '+(err.message||err)+'. Periksa format rekaman dan mesin Windows.';toast('Pembacaan piano gagal. Lihat pesan di bawah tombol.');}
+  finally{btn.disabled=false;btn.textContent='▶ Baca Not Piano → Piano Roll'}
   return;
  }
  btn.disabled=true;btn.textContent='Menganalisis dengan FFT...';prog.value=0;msg.textContent='Membaca gelombang audio...';
@@ -994,15 +1051,15 @@ function initTranscription(){
  volumeInput.addEventListener('input',e=>{midiVolumePercent=Math.max(50,Math.min(250,Number(e.target.value)||200));volumeLabel.textContent=midiVolumePercent+'%';try{localStorage.setItem('chord-atlas-midi-volume',String(midiVolumePercent));}catch(_){/* private mode */}});
  // Default eksplisit: seluruh jalur MIDI, AI Piano Solo, profil Ketat untuk Basic Pitch lokal.
  // Pilihan instrumen dan metode analisis independen, tidak saling menimpa.
- $('#instrument-focus').value='all';
+ $('#instrument-focus').value='piano';
  $('#analysis-mode').value='piano_ai';
- $('#transcription-precision').value='strict';
+ $('#transcription-precision').value='expressive';$('#audio-note-filter').value='raw';void updatePianoEngineLabel();
  renderRoll();updateInstrumentFocus({autoMode:false});$('#instrument-focus').addEventListener('change',()=>updateInstrumentFocus({autoMode:false}));$('#analysis-mode').addEventListener('change',updateAnalysisModeHelp);$('#open-source').addEventListener('click',openReference);$('#capture-start').addEventListener('click',startTabCapture);$('#capture-stop').addEventListener('click',finishTabCapture);
  $('#source-speed').addEventListener('change',e=>$('#audio-reference').playbackRate=Number(e.target.value));
  $('#audio-reference').addEventListener('loadedmetadata',()=>{const duration=$('#audio-reference').duration;const box=$('#source-duration');if(box)box.textContent=Number.isFinite(duration)?('Durasi sumber: '+fallTime(duration)+(duration>CAPTURE_LIMIT_SEC?' · melebihi batas 30 menit per proses':'')):'Durasi sumber tidak terbaca';});
- $('#source-audio').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;if(rollState.objectURL)URL.revokeObjectURL(rollState.objectURL);rollState.objectURL=URL.createObjectURL(file);rollState.sourceBuffer=await file.arrayBuffer();rollState.sourcePCM=null;rollState.midiAll=null;rollState.midiTempoMap=null;$('#midi-track-info').hidden=true;rollState.filename=file.name;window.KulikinUI?.source(file.name,'AUDIO');
+ $('#source-audio').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;if(rollState.objectURL)URL.revokeObjectURL(rollState.objectURL);rollState.objectURL=URL.createObjectURL(file);rollState.sourceBuffer=await file.arrayBuffer();rollState.sourcePCM=null;rollState.midiAll=null;rollState.midiTempoMap=null;$('#midi-track-info').hidden=true;rollState.filename=file.name;$('#instrument-focus').value='piano';window.KulikinUI?.source(file.name,'AUDIO');
   $('#audio-reference').src=rollState.objectURL;$('#analyze-audio').disabled=false;$('#analysis-message').textContent=file.name+' · siap dianalisis';$('#analysis-progress').value=0;});
- $('#source-midi').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;if(!file.name.startsWith('KULIKIN_Bank_Lick'))window.KULIKIN_BACKING?.clear();try{const notes=readMidiNotes(await file.arrayBuffer());rollState.filename=file.name;window.KulikinUI?.source(file.name,'MIDI');rollState.midiTempoMap=notes.tempoMap;rollState.midiDivision=notes.division;rollState.midiBpm=Math.round(notes.tempoMap?.[0]?.bpm||120);$('#roll-bpm').value=rollState.midiBpm;rollState.midiAll=notes;rollState.sourceBuffer=null;rollState.sourcePCM=null;applyImportedMidiFocus({scroll:true});const changes=Math.max(0,(notes.tempoMap?.length||1)-1);toast('MIDI: '+rollState.midiBpm+' BPM'+(changes?' · '+changes+' perubahan tempo':'')+'. Timing not tetap asli.');}catch(err){toast('File MIDI gagal dibaca: '+err.message)}});
+ $('#source-midi').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;if(!file.name.startsWith('KULIKIN_Bank_Lick'))window.KULIKIN_BACKING?.clear();try{const notes=readMidiNotes(await file.arrayBuffer());rollState.filename=file.name;window.KulikinUI?.source(file.name,'MIDI');rollState.midiTempoMap=notes.tempoMap;rollState.midiDivision=notes.division;rollState.midiBpm=Math.round(notes.tempoMap?.[0]?.bpm||120);$('#roll-bpm').value=rollState.midiBpm;rollState.midiAll=notes;$('#instrument-focus').value='all';rollState.sourceBuffer=null;rollState.sourcePCM=null;applyImportedMidiFocus({scroll:true});const changes=Math.max(0,(notes.tempoMap?.length||1)-1);toast('MIDI: '+rollState.midiBpm+' BPM'+(changes?' · '+changes+' perubahan tempo':'')+'. Timing not tetap asli.');}catch(err){toast('File MIDI gagal dibaca: '+err.message)}});
  $('#analyze-audio').addEventListener('click',analyzeUploadedAudio);
  $('#analyze-deep').addEventListener('click',async()=>{if(!rollState.sourceBuffer){toast('Pilih audio dulu, baru analisis mendalam.');openTranscribeTab('source',true);return;}const name=(rollState.filename||'').toLowerCase();$('#ai-stem-mode').value=/(^|[_-])piano([_-]|\.|$)|isolated|stem/.test(name)?'clean':'piano';openTranscribeTab('create',true);await aiSeparateAndTranscribe();});
  $('#roll-shift-down').addEventListener('click',()=>changeRollTranspose(rollTranspose-1));

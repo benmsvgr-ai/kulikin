@@ -4,48 +4,6 @@ const root=document.querySelector('#page-lick');if(!root)return;
 const $=id=>document.getElementById(id);
 const NOTE=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const PITCH={C:0,'B#':0,'C#':1,DB:1,D:2,'D#':3,EB:3,E:4,FB:4,'E#':5,F:5,'F#':6,GB:6,G:7,'G#':8,AB:8,A:9,'A#':10,BB:10,B:11,CB:11};
-const refInfo={
-  herbie:['Herbie Hancock','Groove, ruang antarnada, motif quartal dan nada penghubung chromatic.'],
-  chick:['Chick Corea','Fusion modal, dorian, aksen ritmis, dan loncatan melodi.'],
-  cory:['Cory Henry','Gospel, soul, blues, grace notes, dan minor-to-major lift.'],
-  oscar:['Oscar Peterson','Bebop, blues, arpeggio, dan frase swing dengan resolusi kuat.'],
-  hiromi:['Hiromi Uehara','Fusion progresif, pola berulang, lompatan register, dan aksen tak terduga.'],
-  mccoy:['McCoy Tyner','Quartal harmony, pentatonic, dorian, dan motif interval keempat.'],
-  joe:['Joe Zawinul','Jazz-funk, vamp modal, motif pendek, dan ruang ritmis.'],
-  mukaiya:['Minoru Mukaiya','Japanese fusion, melody line yang terang, aksen funk, dan motif keyboard.'],
-  izumi:['Hirotaka Izumi','Melodi smooth fusion yang liris, warna pop, dan resolusi chord yang lembut.'],
-  jordan:['Jordan Rudess','Progressive metal/rock: arpeggio, ganjil ritmis, register lebar.'],
-  emerson:['Keith Emerson','Progressive rock dan organ solo: motif klasik, blues, dan perubahan aksen.'],
-  wakeman:['Rick Wakeman','Progressive rock: melodi keyboard ekspresif, arpeggio, dan harmoni klasik.'],
-  sherinian:['Derek Sherinian','Progressive metal: riff keyboard tajam dan frase blues-rock.'],
-  jonlord:['Jon Lord','Rock: pendekatan Hammond, blues, riff dan frase pentatonic.'],
-  foster:['David Foster','Pop ballad: melodi kuat, chord extensions, dan voice leading yang halus.'],
-  greg:['Greg Phillinganes','Pop/R&B: groove keyboard, jazz voicing dan ritme yang presisi.'],
-  richardtee:['Richard Tee','Soul/jazz-funk: gospel chords, groove dan phrasing santai.'],
-  none:['Tanpa referensi pemain','Hasil mengikuti pilihan teknik dan progresi chord.']
-};
-// Each genre offers references grounded in that keyboard playing context.
-// Changing genre rebuilds the list instead of silently keeping an unrelated player.
-const genreRefs={
- jazz:['herbie','chick','cory','oscar','hiromi','mccoy','joe','mukaiya','izumi','richardtee','none'],
- progressive:['jordan','emerson','wakeman','sherinian','hiromi','mukaiya','chick','none'],
- rock:['jonlord','emerson','sherinian','jordan','wakeman','none'],
- pop:['foster','greg','richardtee','izumi','cory','mukaiya','none']
-};
-function updateReferences(preferred=null){
- const select=$('lick-ref'),genre=$('lick-genre').value,allowed=genreRefs[genre]||genreRefs.jazz;
- const old=preferred||select.value;
- select.innerHTML='';
- for(const id of allowed){const o=document.createElement('option');o.value=id;o.textContent=refInfo[id][0];select.append(o);}
- select.value=allowed.includes(old)?old:allowed[0];
- renderReference();
-}
-function renderReference(){
- const info=refInfo[$('lick-ref').value]||refInfo.none;
- $('lick-ref-info').querySelector('strong').textContent=info[0];
- $('lick-ref-info').querySelector('p').textContent=info[1];
- const panel=$('lick-reference-videos');if(panel)panel.hidden=$('lick-ref').value!=='cory';
-}
 const techNames={chromatic:'Chromatic',bebop:'Bebop',gospel:'Gospel',soul:'Soul / R&B',major:'Mayor Pentatonic',minor:'Minor Pentatonic',blues:'Blues',dorian:'Dorian',mixo:'Mixolydian',altered:'Altered',quartal:'Quartal',fusion:'Fusion',sync:'Syncopation',rock:'Rock',pop:'Pop'};
 const presets={
   'Jazz Chromatic':['chromatic','bebop','dorian'],
@@ -125,59 +83,82 @@ function buildRhythm(rng,ref,styles,stage,level){
  if((styles.has('sync')||styles.has('soul'))&&stage!==0){r=r.map(([t,d],i)=>[Math.min(3.89,t+((i%4===1)?.065:0)),d]);}
  return r.sort((a,b)=>a[0]-b[0]);
 }
+// Motif yang punya tanya/jawab, ruang istirahat, aksen dan resolusi harmoni.
+// Variasi orisinal berbasis grammar musik — bukan salinan solo artis.
+const melodicPhrases=[
+ {label:'Tema', times:[[0,.86],[.98,.34],[1.48,.46],[2.33,.55],[3.12,.52]], steps:[0,2,3,1,2]},
+ {label:'Jawaban', times:[[.15,.52],[.92,.40],[1.48,.50],[2.18,.35],[2.70,.38],[3.30,.52]], steps:[2,3,1,0,2,1]},
+ {label:'Naik', times:[[0,.66],[.77,.34],[1.25,.32],[1.70,.33],[2.15,.37],[2.62,.32],[3.05,.30],[3.50,.34]], steps:[0,2,3,4,5,4,3,2]},
+ {label:'Run & pulang',times:[[0,.36],[.45,.28],[.82,.29],[1.18,.29],[1.57,.27],[1.95,.28],[2.35,.28],[2.73,.27],[3.11,.31],[3.55,.36]],steps:[1,2,3,4,5,4,3,2,1,0]}
+];
 function make(){
- stop();let chords=$('lick-progression').value.trim().split(/[|,;\n]+/).map(s=>s.trim()).filter(Boolean).slice(0,16);
- if(!chords.length)chords=['Am9','Dm9','G13','Cmaj9'];
- const parsed=chords.map(parseChord);if(parsed.some(x=>!x)){status('Ada chord yang tidak dikenali. Coba: Am9 | Dm7/G | G13 | Cmaj7.');return;}
- const styles=new Set(selections());if(!styles.size){status('Pilih minimal satu karakter lick.');return;}
- const rng=rand(++seed*90199),barCount=Number($('lick-bars').value),bpm=Math.max(45,Math.min(240,Number($('lick-bpm').value)||104));
- generatedBpm=bpm;const beat=60/bpm,reference=$('lick-ref').value,level=$('lick-level').value;
- const out=[],rows=[];let previous=nearest(PITCH[$('lick-start').value.toUpperCase()],64);
- const contour=[0,1,3,2,4,3,2,1,0,2,4,5,6,4,3,2];
- for(let bar=0;bar<barCount;bar++){
-  const ch=parsed[bar%parsed.length],next=parsed[(bar+1)%parsed.length],stage=bar%4;
-  const scale=scaleFor(ch,styles),rhythm=buildRhythm(rng,reference,styles,stage,level);
-  const rowNotes=[];const isMinor=/^(m|half|dim)/.test(ch.q);
-  const nextAnchor=leadTone(next);
-  for(let i=0;i<rhythm.length;i++){
-   const [at,d]=rhythm[i];let midi,flavor='scale';
-   const last=i===rhythm.length-1;const strong=i===0||Math.abs(at-Math.round(at))<.09;
-   if(bar===0&&i===0){midi=previous;}
-   else if(last&&bar<barCount-1&&(styles.has('chromatic')||reference==='cory')){
-    const dest=nearestPc(nextAnchor,previous+1);
-    midi=dest+(rng()<.5?-1:1);flavor='chromatic';
-   }
-   else if(i===0){midi=nearestPc(leadTone(ch),previous);}
-   else{
-    let degree=contour[(i+bar*3)%contour.length];
-    if(stage===2&&reference==='cory')degree=Math.min(6,degree+1);
-    if(stage===3&&reference==='cory')degree=Math.min(6,Math.floor(i/2)+((i%2)===0?0:1));
-    if(styles.has('minor')&&styles.has('major')&&!isMinor&&i%5===2)degree=2;
-    const pc=mod(ch.root+scale[degree%scale.length]);
-    const directional=(stage>=2&&reference==='cory'&&i<rhythm.length-2)?Math.min(86,previous+2):previous;
-    midi=nearestPc(pc,directional);
-    if((styles.has('blues')||styles.has('gospel'))&&i>0&&i%5===3&&isMinor){midi=nearestPc(mod(ch.root+6),previous);flavor='gospel';}
-    if((styles.has('chromatic')||styles.has('bebop'))&&i>1&&!strong&&i%6===2){midi=Math.min(91,Math.max(55,midi+(rng()<.5?-1:1)));flavor='chromatic';}
-   }
-   if(last&&(bar+1)%4===0) {midi=nearestPc(leadTone(next),midi);flavor='resolve';}
-   // Avoid accidental repeated pitches in rapid runs; let repeats occur only at a distinct motif start.
-   if(i>0&&midi===previous&&stage>=2&&flavor==='scale'){
-     const direction=stage===3?1:(i%2?1:-1);
-     const neighbors=Array.from({length:7},(_,k)=>nearestPc(mod(ch.root+scale[k]),midi+direction*2)).filter(n=>n!==midi&&n>=55&&n<=91);
-     if(neighbors.length)midi=neighbors.sort((a,b)=>Math.abs(a-(previous+direction*2))-Math.abs(b-(previous+direction*2)))[0];
-   }
-   midi=Math.min(91,Math.max(55,midi));
-   // A lick is one note at a time. Release before next onset, rather than stacking a block chord.
-   let dur=Math.max(.075,Math.min(d*beat,(4-at)*beat));
-   if(i<rhythm.length-1)dur=Math.min(dur,Math.max(.065,(rhythm[i+1][0]-at)*beat*.965));
-   const n={midi,start:(bar*4+at)*beat,duration:dur,flavor,chord:ch.raw,bar,hand:'right',velocity:Math.round(82+rng()*26)};
-   rowNotes.push(n);out.push(n);previous=midi;
+ stop();let chordNames=$('lick-progression').value.trim().split(/[|,;\n]+/).map(s=>s.trim()).filter(Boolean).slice(0,16);
+ if(!chordNames.length)chordNames=['Am9','Dm9','G13','Cmaj9'];
+ const chords=chordNames.map(parseChord);
+ if(chords.some(c=>!c)){status('Ada chord yang belum dikenali. Contoh: Am9 | Dm7/G | G13 | Cmaj7.');return;}
+ const styles=new Set(selections());if(!styles.size)styles.add('dorian');
+ const bpm=currentBpm(),bars=Number($('lick-bars').value),beat=60/bpm,level=$('lick-level').value;
+ const rng=rand(++seed*90199),startPc=PITCH[$('lick-start').value.toUpperCase()];
+ generatedBpm=bpm;
+ let prev=nearest(startPc,66), output=[],rows=[];
+ const shapeShift=Math.floor(rng()*2);
+ for(let bar=0;bar<bars;bar++){
+  const ch=chords[bar%chords.length],next=chords[(bar+1)%chords.length],stage=bar%4;
+  const pattern=melodicPhrases[stage],scale=scaleFor(ch,styles),row=[];
+  // The first theme returns in later cycles, not a random walk.
+  let times=pattern.times.map(x=>x.slice());
+  let steps=pattern.steps.map(x=>x+((bar>=4&&shapeShift===1&&stage<2)?1:0));
+  if(level==='Pemula'){times=times.filter((_,i)=>i%2===0||i===times.length-1);steps=steps.filter((_,i)=>i%2===0||i===pattern.steps.length-1);}
+  if(level==='Mahir'&&(stage===2||stage===3)){
+    const extra=[], contour=[];
+    times.forEach(([at,d],i)=>{if(i>0&&d>=.29&&at+.22<3.8){extra.push([at,.17],[at+.21,Math.max(.13,d-.22)]);contour.push(steps[i],steps[i]+(i%2?1:-1));}else{extra.push([at,d]);contour.push(steps[i]);}});
+    times=extra;steps=contour;
   }
-  rows.push({chord:ch.raw,notes:rowNotes,phrase:reference==='cory'?phraseNames[stage]:''});
+  const anchorPitch=bar===0?prev:nearestPc(leadTone(ch),prev);
+  const scaleAnchorIndex=scale.findIndex(deg=>mod(ch.root+deg)===mod(anchorPitch));
+  const startIdx=scaleAnchorIndex<0?0:scaleAnchorIndex;
+  for(let i=0;i<times.length;i++){
+   const [at,d]=times[i],last=i===times.length-1;
+   let flavor='scale',target;
+   if(bar===0&&i===0)target=prev;
+   else {
+    // Map the motif to chord-aware scale degrees. Most strong notes become chord tones.
+    const ordinal=startIdx+steps[i]-steps[0];
+    const idx=((ordinal%scale.length)+scale.length)%scale.length;
+    const registerShift=Math.floor(ordinal/scale.length)*12;
+    target=nearestPc(mod(ch.root+scale[idx]),prev+(stage===2&&i<5?2:0));
+    if(registerShift>0&&stage>=2&&i<times.length-2&&target<82)target+=Math.min(12,registerShift);
+    if(stage===0&&i===1&&bar===0)target=nearestPc(mod(ch.root+7),prev+3);
+    // Anchor the cadence to a real chord tone, not an arbitrary scale passing tone.
+    if(last){target=nearestPc(stage===3?leadTone(ch):leadTone(next),prev);flavor='resolve';}
+    else if((styles.has('chromatic')||styles.has('bebop'))&&i===times.length-2&&at>2&&rng()<.72){
+      const cadence=nearestPc(stage===3?leadTone(ch):leadTone(next),target);
+      target=cadence+(rng()<.54?-1:1);flavor='chromatic';
+    }else if(styles.has('gospel')&&i===2&&/^(m|half)/.test(ch.q)&&rng()<.6){
+      target=nearestPc(mod(ch.root+6),prev);flavor='gospel';
+    }
+   }
+   // Keep the melodic line playable; large, unexplained jumps make algorithmic runs sound random.
+   if(Math.abs(target-prev)>11 && i>0){
+    const alternatives=[target-12,target+12].filter(v=>v>=55&&v<=91);
+    if(alternatives.length)target=alternatives.sort((a,b)=>Math.abs(a-prev)-Math.abs(b-prev))[0];
+   }
+   target=Math.max(55,Math.min(91,target));
+   const rawStart=(bar*4+at)*beat;
+   const human=(i>0&&!last?(rng()-.5)*.019:0);
+   const start=Math.max(0,rawStart+human);
+   const nextTime=i<times.length-1?(bar*4+times[i+1][0])*beat:(bar+1)*4*beat;
+   const duration=Math.max(.10,Math.min((d*(.92+rng()*.065))*beat,nextTime-start-.016));
+   const accented=at<.20||Math.abs(at-Math.round(at))<.12;
+   const velocity=Math.max(63,Math.min(115,Math.round((accented?101:82)+(rng()-.5)*13)));
+   const n={midi:target,start,duration,flavor,chord:ch.raw,bar,hand:'right',velocity};
+   row.push(n);output.push(n);prev=target;
+  }
+  rows.push({chord:ch.raw,notes:row,phrase:pattern.label});
  }
- notes=out;barsData=rows;
- const info=refInfo[reference];$('lick-summary').innerHTML=`<strong>${barCount} bar · ${bpm} BPM · ${notes.length} not melodi</strong><span>${info[0]} · ${[...styles].map(s=>techNames[s]).join(' + ')}</span>`;
- renderResult();renderReference();status('Lick siap. Drum & bass sebagai audio pendamping; MIDI hanya berisi not melodi.');
+ notes=output;barsData=rows;
+ $('lick-summary').innerHTML=`<strong>${bars} bar · ${bpm} BPM · ${notes.length} not</strong><span>Motif, jeda, dan resolusi mengikuti chord</span>`;
+ renderResult();status('Lick siap. Dengarkan dengan iringan atau kirim melodinya ke Piano Roll.');
 }
 function stop(){
  playGeneration++;if(playTimer)clearInterval(playTimer);
@@ -252,6 +233,6 @@ function download(){const midi=asMidi();if(!midi){status('Belum ada lick untuk d
 function send(){const midi=asMidi();if(!midi){status('Buat lick dahulu.');return;}const input=$('source-midi');if(!input){status('Input MIDI KULIKIN tidak ditemukan. Gunakan Unduh MIDI.');return;}try{window.KULIKIN_BACKING?.set({rows:barsData,bpm:Number($('lick-bpm').value)||104,genre:$('lick-genre').value});const file=new File([midi],'KULIKIN_Bank_Lick.mid',{type:'audio/midi'}),dt=new DataTransfer();dt.items.add(file);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));root.ownerDocument.querySelector('.nav-link[data-page="transcribe"]')?.click();setTimeout(()=>root.ownerDocument.querySelector('[data-workflow="roll"]')?.click(),150);status('Lick dikirim ke Transkripsi Lagu → Piano Roll.');}catch(err){status('Browser membatasi impor otomatis. Pakai Unduh MIDI, lalu Impor MIDI di Transkripsi Lagu.');}}
 function renderFavs(){const wrap=$('lick-favorites');wrap.innerHTML='';if(!saved.length){wrap.innerHTML='<span class="lick-empty-note">Belum ada lick tersimpan.</span>';return;}saved.forEach((item,i)=>{const row=document.createElement('div');row.className='lick-saved-item';const span=document.createElement('span');span.textContent=item.title;const load=document.createElement('button');load.textContent='Buka';load.onclick=()=>{stop();generatedBpm=item.bpm||currentBpm();$('lick-bpm').value=generatedBpm;notes=(item.notes||[]).map(n=>({...n,hand:'right'}));barsData=(item.rows||[]).map(row=>({...row,notes:(row.notes||[]).map(n=>({...n,hand:'right'}))}));$('lick-summary').textContent=item.title;renderResult();status('Lick favorit dibuka.');};const del=document.createElement('button');del.textContent='Hapus';del.onclick=()=>{saved.splice(i,1);localStorage.setItem(localKey,JSON.stringify(saved));renderFavs()};row.append(span,load,del);wrap.append(row);});}
 function favorite(){if(!notes.length){status('Buat lick dulu sebelum menyimpan.');return;}const title=prompt('Nama lick','Lick '+$('lick-genre').value+' '+new Date().toLocaleDateString('id-ID'));if(!title)return;saved.unshift({title:title.slice(0,90),bpm:generatedBpm,notes:notes.map(n=>({...n})),rows:barsData.map(b=>({...b,notes:b.notes.map(n=>({...n})),phrase:b.phrase||''}))});saved=saved.slice(0,20);try{localStorage.setItem(localKey,JSON.stringify(saved));status('Disimpan di browser ini.')}catch(_){status('Penyimpanan penuh atau tidak diizinkan. Silakan unduh MIDI sebagai cadangan.')}renderFavs()}
-function init(){root.querySelectorAll('[data-tech]').forEach(b=>b.addEventListener('click',()=>{const next=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(next));b.classList.toggle('is-on',next)}));root.querySelectorAll('[data-lick-preset]').forEach(b=>b.addEventListener('click',()=>{setTechs(presets[b.dataset.lickPreset]);status('Pilihan teknik: '+b.dataset.lickPreset)}));$('lick-ref').onchange=renderReference;$('lick-genre').onchange=e=>{if(e.target.value==='jazz')setTechs(presets['Jazz Chromatic']);if(e.target.value==='rock')setTechs(presets['Blues Rock']);if(e.target.value==='pop')setTechs(presets['Smooth Pop']);if(e.target.value==='progressive')setTechs(presets['Progressive Fusion']);updateReferences();status('Referensi pemain disesuaikan dengan genre '+e.target.options[e.target.selectedIndex].text+'.');};$('lick-make').onclick=make;$('lick-reroll').onclick=make;$('lick-play').onclick=play;$('lick-stop').onclick=stop;$('lick-midi').onclick=download;$('lick-send').onclick=send;$('lick-save').onclick=favorite;setTechs(['chromatic','bebop','dorian']);updateReferences('herbie');renderFavs();}
+function init(){root.querySelectorAll('[data-tech]').forEach(b=>b.addEventListener('click',()=>{const next=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(next));b.classList.toggle('is-on',next)}));root.querySelectorAll('[data-lick-preset]').forEach(b=>b.addEventListener('click',()=>{setTechs(presets[b.dataset.lickPreset]);status('Gaya: '+b.dataset.lickPreset)}));$('lick-genre').onchange=e=>{if(e.target.value==='jazz')setTechs(presets['Jazz Chromatic']);if(e.target.value==='rock')setTechs(presets['Blues Rock']);if(e.target.value==='pop')setTechs(presets['Smooth Pop']);if(e.target.value==='progressive')setTechs(presets['Progressive Fusion']);};$('lick-make').onclick=make;$('lick-reroll').onclick=make;$('lick-play').onclick=play;$('lick-stop').onclick=stop;$('lick-midi').onclick=download;$('lick-send').onclick=send;$('lick-save').onclick=favorite;setTechs(['chromatic','bebop','dorian']);renderFavs();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
