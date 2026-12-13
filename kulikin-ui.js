@@ -20,8 +20,15 @@
    const panel=$('.roll-panel'),btn=$('#roll-toggle-fullscreen');if(!panel||!btn)return;
    const active=document.body.classList.contains('roll-fullscreen');const next=typeof force==='boolean'?force:!active;
    if(next===active)return;
-   if(next){oldScrollY=window.scrollY;document.body.classList.add('roll-fullscreen');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');}
-   else {document.body.classList.remove('roll-fullscreen');panel.removeAttribute('role');panel.removeAttribute('aria-modal');requestAnimationFrame(()=>window.scrollTo({top:oldScrollY,behavior:'instant'}));}
+   if(next){
+     oldScrollY=window.scrollY;document.body.classList.add('roll-fullscreen');
+     panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
+     if(!document.fullscreenElement && panel.requestFullscreen)panel.requestFullscreen().catch(()=>{});
+   }else{
+     document.body.classList.remove('roll-fullscreen');panel.removeAttribute('role');panel.removeAttribute('aria-modal');
+     if(document.fullscreenElement===panel&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+     requestAnimationFrame(()=>window.scrollTo({top:oldScrollY,behavior:'instant'}));
+   }
    btn.textContent=next?'✕ Tutup layar penuh':'⛶ Layar penuh';btn.setAttribute('aria-pressed',String(next));
    refreshSize();
  }
@@ -47,6 +54,10 @@
    });
    const full=$('#roll-toggle-fullscreen');if(full)full.addEventListener('click',()=>toggleFullscreen());
    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('roll-fullscreen')){e.preventDefault();toggleFullscreen(false);}});
+   document.addEventListener('fullscreenchange',()=>{
+     if(!document.fullscreenElement&&document.body.classList.contains('roll-fullscreen'))toggleFullscreen(false);
+     refreshSize();
+   });
    window.addEventListener('resize',()=>{if(document.body.classList.contains('roll-fullscreen'))refreshSize()},{passive:true});
    // For same-tab and local audio where metadata arrived before initialization.
    const audio=$('#source-audio'),midi=$('#source-midi');

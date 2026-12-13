@@ -159,3 +159,26 @@ body.sidebar-collapsed .sidebar .brand-symbol{width:49px!important;height:40px!i
 
 /* Logo emas KULIKIN v1.7.3: mempertahankan proporis tanda tangan asli. */
 .brand-symbol img{object-fit:contain;filter:drop-shadow(0 1px 3px rgba(0,0,0,.18))}
+
+/* v2.5.2 — real full-height falling notes: no dead area beneath the keyboard. */
+body.roll-fullscreen .roll-panel .fall-scroller {
+  display:flex!important;flex:1 1 0!important;min-height:0!important;align-items:stretch;
+  overflow:hidden!important;
+}
+body.roll-fullscreen .roll-panel .fall-stage {
+  display:flex!important;flex-direction:column!important;flex:1 1 0!important;
+  height:100%!important;min-height:0!important;width:100%!important;
+}
+body.roll-fullscreen .roll-panel #fall-canvas {
+  display:block!important;flex:1 1 0!important;min-height:0!important;
+  height:0!important;width:100%!important;max-width:none!important;
+}
+body.roll-fullscreen .roll-panel .fall-keys {
+  display:block!important;flex:0 0 clamp(104px,14dvh,150px)!important;
+  height:clamp(104px,14dvh,150px)!important;
+}
+body.roll-fullscreen .roll-panel .fall-counter{top:10px;bottom:auto}
+@media (max-height:620px){
+  body.roll-fullscreen .roll-panel .section-heading{display:none!important}
+  body.roll-fullscreen .roll-panel .fall-keys{flex-basis:94px!important;height:94px!important}
+}

@@ -60,7 +60,7 @@ function audioContext(){if(!state.sound)return null;if(!audio){const Ctx=window.
 // TimGM6mb sampled grand piano bank: 17 notes, one every minor third.
 // Unlike oscillators these are recordings of a sampled acoustic piano.
 let pianoSamples=new Map(),pianoBankLoading=null,pianoBankReady=false,pianoQueue=[];
-function sampleIndicator(t){const el=$('#sample-status');if(el)el.textContent=t}
+function sampleIndicator(t){const el=$('#sample-status');if(el)el.textContent=t;const hint=$('.roll-live-hint');if(hint&&/Concert Grand/.test(t))hint.textContent='Concert Grand · Yamaha C5';}
 async function loadPianoBank(){
  if(pianoBankLoading)return pianoBankLoading;
  const ctx=audioContext();if(!ctx)return;
@@ -79,7 +79,9 @@ async function loadPianoBank(){
     if(loaded===keys.length||loaded%4===0)sampleIndicator('Menyiapkan piano '+loaded+'/'+keys.length);
   }));
   pianoBankReady=pianoSamples.size>0;
-  if(pianoBankReady){sampleIndicator('Grand Piano · siap dimainkan ('+pianoSamples.size+' sampel)');
+  if(pianoBankReady){sampleIndicator('Piano siap · suara grand akustik');
+   // Load the higher-quality sample set in the background; no wait or failure blocks playback.
+   window.KULIKIN_CONCERT?.load(ctx).then(ok=>{if(ok)sampleIndicator('Concert Grand · Yamaha C5');}).catch(()=>{});
    const todo=pianoQueue.splice(0),now=ctx.currentTime;
    for(const item of todo)sampledTone(item.midi,now+.055+Math.max(0,item.delay),item.duration,item.volume);
   }else{sampleIndicator('Sampel piano tidak dapat dibaca');pianoQueue.length=0;toast('Audio gagal: coba Chrome atau Edge versi terbaru.');}
@@ -87,8 +89,11 @@ async function loadPianoBank(){
   if(missing)console.warn('Sampel audio yang tidak berhasil didekode:',missing,results.find(v=>v.status==='rejected')?.reason);
  })();return pianoBankLoading;
 }
-function sampledTone(midi,when,duration=.9,volume=.3){
- const ctx=audioContext();if(!ctx||pianoSamples.size===0)return;
+function sampledTone(midi,when,duration=.9,volume=.3,destination=master,useConcert=true){
+ const ctx=audioContext();if(!ctx)return;
+ // Concert piano is real sampled Yamaha C5; use the bundled piano if unavailable.
+ if(useConcert&&window.KULIKIN_CONCERT?.play({context:ctx,destination,midi,when,duration,volume}))return;
+ if(pianoSamples.size===0)return;
  const bases=[...pianoSamples.keys()],base=bases.reduce((best,m)=>Math.abs(m-midi)<Math.abs(best-midi)?m:best,bases[0]);
  const sample=pianoSamples.get(base);if(!sample)return;
  const src=ctx.createBufferSource();src.buffer=sample;src.playbackRate.value=Math.pow(2,(midi-base)/12);
@@ -98,7 +103,7 @@ function sampledTone(midi,when,duration=.9,volume=.3){
  g.gain.setValueAtTime(velocity,t+Math.min(.23,Math.max(.1,duration*.26)));
  const end=t+Math.min(duration,Math.max(.25,sample.duration/src.playbackRate.value-.04));
  g.gain.setValueAtTime(velocity,end);g.gain.exponentialRampToValueAtTime(.0001,end+.22);
- src.connect(g);g.connect(master);src.start(t);src.stop(Math.min(t+sample.duration/src.playbackRate.value,end+.24));
+ src.connect(g);g.connect(destination);src.start(t);src.stop(Math.min(t+sample.duration/src.playbackRate.value,end+.24));
 }
 function tone(midi,when=null,duration=.8,volume=.30){
  const ctx=audioContext();if(!ctx)return;
@@ -424,9 +429,18 @@ function setupFallingKeyboard(){
 function resizeFallCanvas(){
  const panel=$('#fall-scroller'),canvas=$('#fall-canvas'),stage=$('#fall-stage'),keys=$('#fall-keys');
  if(!panel||!canvas||!stage||!keys||!fallCanvasReady)return;
- FALL_H=document.body.classList.contains('roll-fullscreen')?Math.max(230,window.innerHeight-315):460;
+ // Fullscreen uses the actual space above the keys, not window.innerHeight - a fixed guess.
+ // The CSS flex layout owns the visible height; the canvas pixel buffer follows it.
+ const expanded=document.body.classList.contains('roll-fullscreen');
+ const visibleHeight=expanded?Math.round(canvas.getBoundingClientRect().height):460;
+ FALL_H=expanded?Math.max(180,visibleHeight):460;
+ FALL_LOOKAHEAD=expanded?Math.min(6.0,Math.max(3.2,FALL_H/140)):3.15;
  FALL_WIDTH=Math.max(300,Math.floor(panel.clientWidth-2));FALL_W=FALL_WIDTH/fallWhites.length;FALL_B=FALL_W*.64;
- canvas.width=FALL_WIDTH;canvas.height=FALL_H;canvas.style.width='100%';canvas.style.height=FALL_H+'px';
+ const dpr=Math.min(2,Math.max(1,window.devicePixelRatio||1));
+ const pixelW=Math.round(FALL_WIDTH*dpr),pixelH=Math.round(FALL_H*dpr);
+ if(canvas.width!==pixelW||canvas.height!==pixelH){canvas.width=pixelW;canvas.height=pixelH;}
+ canvas.style.width='100%';canvas.style.height=expanded?'':'460px';
+ canvas.getContext('2d')?.setTransform(dpr,0,0,dpr,0,0);
  stage.style.width='100%';stage.style.minWidth='0';keys.style.width='100%';
  for(const b of keys.querySelectorAll('[data-fall-midi]')){const pos=fallPosition(Number(b.dataset.fallMidi));b.style.left=(pos.x/FALL_WIDTH*100)+'%';b.style.width=(pos.w/FALL_WIDTH*100)+'%';}
  drawFallingRoll();
@@ -514,29 +528,64 @@ function addRollNote(midi,start,duration=null,source='manual'){
  rollState.notes.sort((a,b)=>a.start-b.start||a.midi-b.midi);
  rollState.seconds=Math.max(rollState.seconds,start+(duration||beat)+1);renderRoll();
 }
+// Music runs from the Web Audio clock; no 10,000 individual setTimeout callbacks.
+// A short look-ahead prevents stutters when painting the large falling-note canvas.
+let rollVoiceBus=null,rollScheduleTimer=0,rollPlayRequest=0;
+function silenceRollAudio(){
+ if(!rollVoiceBus)return;
+ const bus=rollVoiceBus;rollVoiceBus=null;
+ const t=bus.context.currentTime;
+ try{bus.gain.cancelScheduledValues(t);bus.gain.setValueAtTime(Math.max(.0001,bus.gain.value),t);bus.gain.exponentialRampToValueAtTime(.0001,t+.045);}catch(_){}
+ setTimeout(()=>{try{bus.disconnect()}catch(_){}},300);
+}
 function stopRoll(){
+ ++rollPlayRequest;
  window.KULIKIN_BACKING?.stop();
  rollState.playing=false;for(const t of rollState.timers)clearTimeout(t);rollState.timers=[];
+ if(rollScheduleTimer){clearInterval(rollScheduleTimer);rollScheduleTimer=0;}
+ silenceRollAudio();
  cancelAnimationFrame(rollState.raf);rollState.raf=0;
  $('#roll-play').textContent='▶ Putar';fallLastActive='__stopped__';drawFallingRoll();
 }
-function playRoll(){
+async function playRoll(){
  if(rollState.playing){stopRoll();$('#roll-play').textContent='▶ Lanjutkan';return;}
  if(!rollState.notes.length){toast('Belum ada nada. Klik Contoh atau impor MIDI dulu.');return;}
  const ctx=audioContext();if(!ctx)return;
+ // Unlike the old code, start the clock only after decoding the local sample bank.
+ const serial=++rollPlayRequest;
+ if(!pianoBankReady){
+  const button=$('#roll-play');button.disabled=true;button.textContent='Menyiapkan piano…';
+  try{await loadPianoBank();if(ctx.state==='suspended')await ctx.resume();}finally{button.disabled=false;}
+  if(serial!==rollPlayRequest)return;
+  if(!pianoBankReady){button.textContent='▶ Putar';toast('Sampel piano belum siap. Coba sekali lagi.');return;}
+ }
  stopRoll();const end=fallDuration();if(rollState.playhead>=end)rollState.playhead=-2.8;
- // Countdown makes the first bars visible as they fall toward the keys.
  if(rollState.playhead===0)rollState.playhead=-2.8;
  const begin=rollState.playhead,rate=rollState.rate;
- rollState.playing=true;$('#roll-play').textContent='❚❚ Jeda';rollState.playBase=begin;rollState.playStarted=performance.now();window.KULIKIN_BACKING?.playRoll(begin,rate);
- for(const n of preparedNotes()){
-  const noteEnd=n.start+n.duration;
-  if(noteEnd<=begin || n.start>end)continue;
-  const startDelay=Math.max(0,(n.start-begin)/rate)*1000;
-  const remaining=Math.min(n.duration,noteEnd-Math.max(begin,n.start));
-  const t=setTimeout(()=>{if(!rollState.playing)return;tone(rollPitch(n),null,Math.max(.12,remaining/rate),.28*midiPreviewGain());flashKey(rollPitch(n));},startDelay);
-  rollState.timers.push(t);
- }
+ rollState.playing=true;$('#roll-play').textContent='❚❚ Jeda';rollState.playBase=begin;
+ // Performance.now drives animation, ctx.currentTime drives sound: both share this start.
+ const audioStart=ctx.currentTime+.06;
+ rollState.playStarted=performance.now()+60;
+ window.KULIKIN_BACKING?.playRoll(begin,rate);
+ rollVoiceBus=ctx.createGain();rollVoiceBus.gain.value=1;rollVoiceBus.connect(master);
+ const destination=rollVoiceBus,concertAtStart=!!window.KULIKIN_CONCERT?.ready;
+ const events=preparedNotes().filter(n=>n.start+n.duration>begin && n.start<=end).sort((a,b)=>a.start-b.start);
+ let cursor=0;
+ const schedule=()=>{
+  if(!rollState.playing||!destination)return;
+  const horizon=ctx.currentTime+.22;
+  while(cursor<events.length){
+   const n=events[cursor],startAt=Math.max(n.start,begin);
+   const when=audioStart+(startAt-begin)/rate;
+   if(when>horizon)break;
+   ++cursor;
+   const remaining=n.start+n.duration-startAt;
+   if(remaining<=.005)continue;
+   const volume=.28*midiPreviewGain()*Math.max(.55,Math.min(1.25,(Number(n.velocity)||85)/85));
+   sampledTone(rollPitch(n),Math.max(ctx.currentTime+.006,when),Math.max(.08,remaining/rate),volume,destination,concertAtStart);
+  }
+ };
+ rollScheduleTimer=setInterval(schedule,35);schedule();
  const frame=()=>{
   if(!rollState.playing)return;
   rollState.playhead=rollState.playBase+(performance.now()-rollState.playStarted)/1000*rollState.rate;
