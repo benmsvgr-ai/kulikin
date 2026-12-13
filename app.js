@@ -110,7 +110,13 @@ function playNote(midi){tone(midi+state.transpose,null,.7,.30);flashKey(midi)}
 window.KULIKIN_SCORE_TONE = (midi, duration=.7) => tone(midi+state.transpose,null,duration,.24);
 // Bank Lick uses the same decoded grand-piano samples as Piano Studio.
 // The only way to start its audio is a user gesture (Dengar Lick).
+// Bank Lick has its own lightweight voice bus. Piano Studio keeps using the original engine.
 const bankLickSources=new Set();
+let bankLickBus=null;
+function bankLickOutput(ctx){
+ if(!bankLickBus){bankLickBus=ctx.createGain();bankLickBus.gain.value=1;bankLickBus.connect(master);}
+ return bankLickBus;
+}
 window.KULIKIN_LICK_AUDIO={
  async prepare(){
    const ctx=audioContext();
@@ -120,7 +126,7 @@ window.KULIKIN_LICK_AUDIO={
    if(!pianoBankReady||!pianoSamples.size)throw Error('Sampel grand piano belum dapat dimuat.');
    return ctx.currentTime;
  },
- now(){return audioContext()?.currentTime??0;},
+ now(){return audio?.currentTime??0;},
  engine(){const context=audioContext();return context&&master?{context,destination:master}:null},
  play(midi,when,duration=.65,velocity=.25){
    const ctx=audioContext();if(!ctx||!pianoBankReady)return false;
@@ -128,22 +134,37 @@ window.KULIKIN_LICK_AUDIO={
    const base=keys.reduce((best,x)=>Math.abs(x-midi)<Math.abs(best-midi)?x:best,keys[0]);
    const buffer=pianoSamples.get(base);if(!buffer)return false;
    const src=ctx.createBufferSource();src.buffer=buffer;
-   src.playbackRate.value=Math.pow(2,(midi-base)/12);
-   const gain=ctx.createGain(),at=Math.max(ctx.currentTime+.004,when);
-   const vol=Math.max(.015,Math.min(.5,velocity));
-   const end=at+Math.max(.12,duration);
+   const rate=Math.pow(2,(midi-base)/12);src.playbackRate.value=rate;
+   const gain=ctx.createGain(),at=Math.max(ctx.currentTime+.006,Number.isFinite(when)?when:ctx.currentTime+.01);
+   const vol=Math.max(.025,Math.min(.48,velocity));
+   // Don't cut a sample short while its envelope is still loud; release naturally.
+   const sampleEnds=at+buffer.duration/rate;
+   const keyUp=Math.min(at+Math.max(.09,duration),sampleEnds-.055);
+   const releaseAt=Math.max(at+.016,keyUp);
+   const releaseEnd=Math.min(sampleEnds-.008,releaseAt+Math.min(.12,Math.max(.055,duration*.30)));
+   const safeEnd=Math.max(at+.025,releaseEnd);
    gain.gain.setValueAtTime(.0001,at);
-   gain.gain.linearRampToValueAtTime(vol,at+.012);
-   gain.gain.setValueAtTime(vol,Math.max(at+.013,end-.12));
-   gain.gain.exponentialRampToValueAtTime(.0001,end+.15);
-   src.connect(gain);gain.connect(master);
-   src.onended=()=>bankLickSources.delete(src);
-   bankLickSources.add(src);src.start(at);
-   const sampleEnd=at+buffer.duration/src.playbackRate.value;
-   src.stop(Math.min(end+.17,sampleEnd));
+   gain.gain.linearRampToValueAtTime(vol,Math.min(at+.008,safeEnd-.012));
+   gain.gain.setValueAtTime(vol,Math.max(at+.009,releaseAt));
+   gain.gain.exponentialRampToValueAtTime(.0001,safeEnd);
+   src.connect(gain);gain.connect(bankLickOutput(ctx));
+   src.onended=()=>{bankLickSources.delete(src);try{src.disconnect();gain.disconnect()}catch(_){}};
+   bankLickSources.add(src);src.start(at);src.stop(safeEnd+.002);
    return true;
  },
- stop(){for(const src of bankLickSources){try{src.stop(0)}catch(_){}}bankLickSources.clear()},
+ stop(){
+   const ctx=audio,bus=bankLickBus;
+   bankLickBus=null;
+   if(ctx&&bus){
+     const t=ctx.currentTime;
+     bus.gain.cancelScheduledValues(t);
+     bus.gain.setValueAtTime(bus.gain.value,t);
+     bus.gain.setTargetAtTime(.0001,t,.008);
+   }
+   for(const src of bankLickSources){try{src.stop((ctx?.currentTime||0)+.045)}catch(_){}}
+   bankLickSources.clear();
+   if(bus)setTimeout(()=>{try{bus.disconnect()}catch(_){}},100);
+ },
  flash(midi){flashKey(midi)}
 };
 function playChord(c=currentChord(),delaySec=0,duration=1.15){if(!state.sound){toast('Aktifkan suara di bagian OUTPUT AUDIO.');return}const ctx=audioContext();if(!ctx)return;const m=midiNotes(c),time=ctx.currentTime+delaySec+.025;
