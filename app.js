@@ -121,6 +121,7 @@ window.KULIKIN_LICK_AUDIO={
    return ctx.currentTime;
  },
  now(){return audioContext()?.currentTime??0;},
+ engine(){const context=audioContext();return context&&master?{context,destination:master}:null},
  play(midi,when,duration=.65,velocity=.25){
    const ctx=audioContext();if(!ctx||!pianoBankReady)return false;
    const keys=[...pianoSamples.keys()];
@@ -493,6 +494,7 @@ function addRollNote(midi,start,duration=null,source='manual'){
  rollState.seconds=Math.max(rollState.seconds,start+(duration||beat)+1);renderRoll();
 }
 function stopRoll(){
+ window.KULIKIN_BACKING?.stop();
  rollState.playing=false;for(const t of rollState.timers)clearTimeout(t);rollState.timers=[];
  cancelAnimationFrame(rollState.raf);rollState.raf=0;
  $('#roll-play').textContent='▶ Putar';fallLastActive='__stopped__';drawFallingRoll();
@@ -505,7 +507,7 @@ function playRoll(){
  // Countdown makes the first bars visible as they fall toward the keys.
  if(rollState.playhead===0)rollState.playhead=-2.8;
  const begin=rollState.playhead,rate=rollState.rate;
- rollState.playing=true;$('#roll-play').textContent='❚❚ Jeda';rollState.playBase=begin;rollState.playStarted=performance.now();
+ rollState.playing=true;$('#roll-play').textContent='❚❚ Jeda';rollState.playBase=begin;rollState.playStarted=performance.now();window.KULIKIN_BACKING?.playRoll(begin,rate);
  for(const n of preparedNotes()){
   const noteEnd=n.start+n.duration;
   if(noteEnd<=begin || n.start>end)continue;
@@ -524,7 +526,7 @@ function playRoll(){
  };frame();
 }
 function demoRoll(){
- stopRoll();rollState.midiTempoMap=null;rollState.notes=[];
+ window.KULIKIN_BACKING?.clear();stopRoll();rollState.midiTempoMap=null;rollState.notes=[];
  // Original four-bar example with left-hand bass, right-hand chords and a melody.
  const bars=[{bass:48,fifth:55,chord:[60,64,67,71],melody:[72,74,76,79]},
              {bass:45,fifth:52,chord:[57,60,64,69],melody:[76,74,72,69]},
@@ -979,7 +981,7 @@ function initTranscription(){
  $('#audio-reference').addEventListener('loadedmetadata',()=>{const duration=$('#audio-reference').duration;const box=$('#source-duration');if(box)box.textContent=Number.isFinite(duration)?('Durasi sumber: '+fallTime(duration)+(duration>CAPTURE_LIMIT_SEC?' · melebihi batas 30 menit per proses':'')):'Durasi sumber tidak terbaca';});
  $('#source-audio').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;if(rollState.objectURL)URL.revokeObjectURL(rollState.objectURL);rollState.objectURL=URL.createObjectURL(file);rollState.sourceBuffer=await file.arrayBuffer();rollState.sourcePCM=null;rollState.midiAll=null;rollState.midiTempoMap=null;$('#midi-track-info').hidden=true;rollState.filename=file.name;window.KulikinUI?.source(file.name,'AUDIO');
   $('#audio-reference').src=rollState.objectURL;$('#analyze-audio').disabled=false;$('#analysis-message').textContent=file.name+' · siap dianalisis';$('#analysis-progress').value=0;});
- $('#source-midi').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const notes=readMidiNotes(await file.arrayBuffer());rollState.filename=file.name;window.KulikinUI?.source(file.name,'MIDI');rollState.midiTempoMap=notes.tempoMap;rollState.midiDivision=notes.division;rollState.midiBpm=Math.round(notes.tempoMap?.[0]?.bpm||120);$('#roll-bpm').value=rollState.midiBpm;rollState.midiAll=notes;rollState.sourceBuffer=null;rollState.sourcePCM=null;applyImportedMidiFocus({scroll:true});const changes=Math.max(0,(notes.tempoMap?.length||1)-1);toast('MIDI: '+rollState.midiBpm+' BPM'+(changes?' · '+changes+' perubahan tempo':'')+'. Timing not tetap asli.');}catch(err){toast('File MIDI gagal dibaca: '+err.message)}});
+ $('#source-midi').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;if(!file.name.startsWith('KULIKIN_Bank_Lick'))window.KULIKIN_BACKING?.clear();try{const notes=readMidiNotes(await file.arrayBuffer());rollState.filename=file.name;window.KulikinUI?.source(file.name,'MIDI');rollState.midiTempoMap=notes.tempoMap;rollState.midiDivision=notes.division;rollState.midiBpm=Math.round(notes.tempoMap?.[0]?.bpm||120);$('#roll-bpm').value=rollState.midiBpm;rollState.midiAll=notes;rollState.sourceBuffer=null;rollState.sourcePCM=null;applyImportedMidiFocus({scroll:true});const changes=Math.max(0,(notes.tempoMap?.length||1)-1);toast('MIDI: '+rollState.midiBpm+' BPM'+(changes?' · '+changes+' perubahan tempo':'')+'. Timing not tetap asli.');}catch(err){toast('File MIDI gagal dibaca: '+err.message)}});
  $('#analyze-audio').addEventListener('click',analyzeUploadedAudio);
  $('#analyze-deep').addEventListener('click',async()=>{if(!rollState.sourceBuffer){toast('Pilih audio dulu, baru analisis mendalam.');openTranscribeTab('source',true);return;}const name=(rollState.filename||'').toLowerCase();$('#ai-stem-mode').value=/(^|[_-])piano([_-]|\.|$)|isolated|stem/.test(name)?'clean':'piano';openTranscribeTab('create',true);await aiSeparateAndTranscribe();});
  $('#roll-shift-down').addEventListener('click',()=>changeRollTranspose(rollTranspose-1));
@@ -990,7 +992,7 @@ function initTranscription(){
  $('#video-name-close').addEventListener('click',()=>$('#video-name-dialog').close());
  $('#video-name-cancel').addEventListener('click',()=>$('#video-name-dialog').close());
  $('#video-name-form').addEventListener('submit',e=>{e.preventDefault();videoSelectedName=safeVideoFilename($('#video-filename').value);$('#video-name-dialog').close();exportRollVideo();});
- $('#roll-clear').addEventListener('click',()=>{stopRoll();rollState.notes=[];rollState.midiTempoMap=null;rollState.seconds=16;rollState.playhead=-2.8;renderRoll()});
+ $('#roll-clear').addEventListener('click',()=>{window.KULIKIN_BACKING?.clear();stopRoll();rollState.notes=[];rollState.midiTempoMap=null;rollState.seconds=16;rollState.playhead=-2.8;renderRoll()});
  $('#roll-edit-toggle').addEventListener('click',()=>{const wrap=$('#roll-editor-wrap'),expanded=wrap.hidden;wrap.hidden=!expanded;$('#roll-edit-toggle').setAttribute('aria-expanded',String(expanded));$('#roll-edit-toggle').textContent=expanded?'✕ Tutup editor':'✎ Editor nada';});
  $('#fall-speed').addEventListener('change',e=>{const next=Number(e.target.value);if(!Number.isFinite(next)||next<=0)return;const wasPlaying=rollState.playing;if(wasPlaying)stopRoll();rollState.rate=next;if(wasPlaying)playRoll();});
  $('#fall-seek').addEventListener('input',e=>{stopRoll();rollState.playhead=Number(e.target.value);drawFallingRoll();});

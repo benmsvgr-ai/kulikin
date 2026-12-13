@@ -1,0 +1,9 @@
+.score-omr-import{background:#1d2a2b;border:1px solid #3b615b;border-radius:12px;padding:15px;margin:13px 0;min-width:0}
+.score-omr-intro{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.score-omr-kicker{color:#75d1c2;font-size:10px;font-weight:800;letter-spacing:1.3px}
+.score-omr-intro h3{margin:4px 0 7px;font-size:17px}.score-omr-intro p{color:#b2c9c8;font-size:12px;max-width:630px;line-height:1.6;margin:0}
+.score-omr-choose{cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.score-omr-state{color:#d4f0eb;font-size:12px;padding:12px 0 6px;overflow-wrap:anywhere;line-height:1.55}
+.score-omr-actions{display:flex;flex-wrap:wrap;gap:8px;margin:7px 0 10px}.score-omr-actions button{font-size:12px;min-height:35px}.score-omr-actions button:disabled{opacity:.45;cursor:not-allowed}
+.score-omr-preview{margin:12px 0;border-radius:8px;overflow:hidden;border:1px solid #486365;background:#fff}.score-omr-preview iframe{display:block;width:100%;height:65vh;border:0}
+.score-omr-note{color:#94adb0;font-size:11px;line-height:1.6;margin:9px 0 0}.score-omr-help{margin-top:10px;padding:11px 12px;background:#243338;border:1px solid #45595b;color:#bad8d6;font-size:12px;line-height:1.6;border-radius:8px}
+.score-omr-help code{background:#10292f;border-radius:3px;padding:2px 4px;color:#c8fff5}

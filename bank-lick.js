@@ -177,12 +177,12 @@ function make(){
  }
  notes=out;barsData=rows;
  const info=refInfo[reference];$('lick-summary').innerHTML=`<strong>${barCount} bar · ${bpm} BPM · ${notes.length} not melodi</strong><span>${info[0]} · ${[...styles].map(s=>techNames[s]).join(' + ')}</span>`;
- renderResult();renderReference();status('Lick siap. Chord hanya sebagai panduan; audio dan MIDI berisi melodi saja.');
+ renderResult();renderReference();status('Lick siap. Drum & bass sebagai audio pendamping; MIDI hanya berisi not melodi.');
 }
 function stop(){
  playGeneration++;if(playTimer)clearInterval(playTimer);
  playTimer=0;playing=false;playIndex=0;
- window.KULIKIN_LICK_AUDIO?.stop();
+ window.KULIKIN_LICK_AUDIO?.stop();window.KULIKIN_BACKING?.stop();window.KULIKIN_BACKING?.beat(-1);
  $('lick-play').textContent='▶ Dengar lick';
 }
 async function play(){
@@ -198,11 +198,12 @@ async function play(){
    const sorted=performanceNotes().sort((a,b)=>a.start-b.start||a.midi-b.midi);
    if(!sorted.length){stop();status('Belum ada nada untuk diputar.');return;}
    playIndex=0;playStart=piano.now()+.13;
+   window.KULIKIN_BACKING?.playLick({rows:barsData,bpm:Number($('lick-bpm').value)||104,genre:$('lick-genre').value},playStart);
    const end=Math.max(...sorted.map(n=>n.start+n.duration));
-   $('lick-play').textContent='■ Sedang diputar';status('Memutar melodi lick dari Grand Piano KULIKIN.');
+   $('lick-play').textContent='■ Sedang diputar';status($('lick-backing-on').checked?'Melodi piano + drum & bass. Grid dan MIDI tetap melodi saja.':'Memutar melodi lick tanpa iringan.');
    const tick=()=>{
      if(!playing||current!==playGeneration)return;
-     const now=piano.now(),cursor=now-playStart;
+     const now=piano.now(),cursor=now-playStart;window.KULIKIN_BACKING?.beat(Math.floor(cursor/(60/(Number($('lick-bpm').value)||104))));
      while(playIndex<sorted.length&&sorted[playIndex].start<=cursor+.24){
        const n=sorted[playIndex++];
        piano.play(n.midi,playStart+n.start,Math.max(.10,n.duration),.21);
@@ -237,7 +238,7 @@ function asMidi(){
  return new Uint8Array([77,84,104,100,...u32(6),0,1,0,tracks.length,ppq>>8,ppq&255,...tracks.flat()]);
 }
 function download(){const midi=asMidi();if(!midi){status('Belum ada lick untuk diunduh.');return;}const name='KULIKIN_Lick_'+$('lick-genre').value+'_'+Date.now()+'.mid';const blob=new Blob([midi],{type:'audio/midi'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('MIDI diunduh. Bisa digunakan di DAW atau KULIKIN.');}
-function send(){const midi=asMidi();if(!midi){status('Buat lick dahulu.');return;}const input=$('source-midi');if(!input){status('Input MIDI KULIKIN tidak ditemukan. Gunakan Unduh MIDI.');return;}try{const file=new File([midi],'KULIKIN_Bank_Lick.mid',{type:'audio/midi'}),dt=new DataTransfer();dt.items.add(file);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));root.ownerDocument.querySelector('.nav-link[data-page="transcribe"]')?.click();setTimeout(()=>root.ownerDocument.querySelector('[data-workflow="roll"]')?.click(),150);status('Lick dikirim ke Transkripsi Lagu → Piano Roll.');}catch(err){status('Browser membatasi impor otomatis. Pakai Unduh MIDI, lalu Impor MIDI di Transkripsi Lagu.');}}
+function send(){const midi=asMidi();if(!midi){status('Buat lick dahulu.');return;}const input=$('source-midi');if(!input){status('Input MIDI KULIKIN tidak ditemukan. Gunakan Unduh MIDI.');return;}try{window.KULIKIN_BACKING?.set({rows:barsData,bpm:Number($('lick-bpm').value)||104,genre:$('lick-genre').value});const file=new File([midi],'KULIKIN_Bank_Lick.mid',{type:'audio/midi'}),dt=new DataTransfer();dt.items.add(file);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));root.ownerDocument.querySelector('.nav-link[data-page="transcribe"]')?.click();setTimeout(()=>root.ownerDocument.querySelector('[data-workflow="roll"]')?.click(),150);status('Lick dikirim ke Transkripsi Lagu → Piano Roll.');}catch(err){status('Browser membatasi impor otomatis. Pakai Unduh MIDI, lalu Impor MIDI di Transkripsi Lagu.');}}
 function renderFavs(){const wrap=$('lick-favorites');wrap.innerHTML='';if(!saved.length){wrap.innerHTML='<span class="lick-empty-note">Belum ada lick tersimpan.</span>';return;}saved.forEach((item,i)=>{const row=document.createElement('div');row.className='lick-saved-item';const span=document.createElement('span');span.textContent=item.title;const load=document.createElement('button');load.textContent='Buka';load.onclick=()=>{stop();notes=(item.notes||[]).map(n=>({...n,hand:'right'}));barsData=(item.rows||[]).map(row=>({...row,notes:(row.notes||[]).map(n=>({...n,hand:'right'}))}));$('lick-summary').textContent=item.title;renderResult();status('Lick favorit dibuka.');};const del=document.createElement('button');del.textContent='Hapus';del.onclick=()=>{saved.splice(i,1);localStorage.setItem(localKey,JSON.stringify(saved));renderFavs()};row.append(span,load,del);wrap.append(row);});}
 function favorite(){if(!notes.length){status('Buat lick dulu sebelum menyimpan.');return;}const title=prompt('Nama lick','Lick '+$('lick-genre').value+' '+new Date().toLocaleDateString('id-ID'));if(!title)return;saved.unshift({title:title.slice(0,90),notes:notes.map(n=>({...n})),rows:barsData.map(b=>({...b,notes:b.notes.map(n=>({...n})),phrase:b.phrase||''}))});saved=saved.slice(0,20);try{localStorage.setItem(localKey,JSON.stringify(saved));status('Disimpan di browser ini.')}catch(_){status('Penyimpanan penuh atau tidak diizinkan. Silakan unduh MIDI sebagai cadangan.')}renderFavs()}
 function init(){root.querySelectorAll('[data-tech]').forEach(b=>b.addEventListener('click',()=>{const next=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(next));b.classList.toggle('is-on',next)}));root.querySelectorAll('[data-lick-preset]').forEach(b=>b.addEventListener('click',()=>{setTechs(presets[b.dataset.lickPreset]);status('Pilihan teknik: '+b.dataset.lickPreset)}));$('lick-ref').onchange=renderReference;$('lick-genre').onchange=e=>{if(e.target.value==='jazz')setTechs(presets['Jazz Chromatic']);if(e.target.value==='rock')setTechs(presets['Blues Rock']);if(e.target.value==='pop')setTechs(presets['Smooth Pop']);if(e.target.value==='progressive')setTechs(presets['Progressive Fusion']);updateReferences();status('Referensi pemain disesuaikan dengan genre '+e.target.options[e.target.selectedIndex].text+'.');};$('lick-make').onclick=make;$('lick-reroll').onclick=make;$('lick-play').onclick=play;$('lick-stop').onclick=stop;$('lick-midi').onclick=download;$('lick-send').onclick=send;$('lick-save').onclick=favorite;setTechs(['chromatic','bebop','dorian']);updateReferences('herbie');renderFavs();}

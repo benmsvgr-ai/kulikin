@@ -18,3 +18,12 @@
 @media(max-width:650px){#page-lick .lick-voicing-row{display:block}#page-lick .lick-voicing-row .lick-select{margin-top:7px}}
 
 #page-lick .lick-reference-videos{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 0;font-size:12px;color:#a7c4c3;}#page-lick .lick-reference-videos[hidden]{display:none}#page-lick .lick-reference-videos a{color:#83dcd1;text-decoration:underline}#page-lick .lick-reference-videos small{flex-basis:100%;color:#8fa5ab;}#page-lick .lick-phrase{font-size:10px;color:#a1bdc1;display:block;margin-top:4px}#page-lick .lick-harmony-help{background:#172a2b;padding:9px 11px;border-left:2px solid #5fc9bd;}
+
+/* v2.4 – iringan hanya audio, tidak menjadi not piano roll */
+#page-lick .lick-backing-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 13px;background:#182c2c;border:1px solid #37605c;border-radius:10px}
+#page-lick .lick-backing-bar>div:first-child{flex:1 1 200px}#page-lick .lick-backing-bar strong{display:block;color:#c4fff3;font-size:13px}#page-lick .lick-backing-bar span{display:block;margin-top:4px;font-size:11px;line-height:1.5;color:#a5c7c6}
+#page-lick .lick-backing-switch,#page-lick .lick-backing-vol{white-space:nowrap;display:flex;align-items:center;gap:6px;font-size:11px;color:#e4f6f2}
+#page-lick .lick-backing-switch input{accent-color:#4accc0}#page-lick .lick-backing-vol input{width:76px;accent-color:#4accc0}
+#page-lick .lick-beats{display:flex;gap:4px}#page-lick .lick-beats i{font-style:normal;display:grid;place-items:center;border:1px solid #49736b;border-radius:50%;width:26px;height:26px;color:#9dbfbc;font-size:11px;transition:background .06s}
+#page-lick .lick-beats i.is-hot{background:#60d2bb;color:#142627;border-color:#60d2bb;font-weight:800}
+.roll-backing-banner{background:#173331;border:1px solid #4a7169;padding:10px 13px;border-radius:9px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:#bce9dc}.roll-backing-banner[hidden]{display:none!important}.roll-backing-banner label{white-space:nowrap}.roll-backing-banner input{accent-color:#53cfbd}

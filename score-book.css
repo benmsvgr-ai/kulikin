@@ -21,3 +21,26 @@
 .score-bottom-row{padding:11px 0}.score-note-info{color:#b5cdd0;font-size:12px;flex:1}.score-chord-result{background:#1d292d;border:1px solid #3b5557;border-radius:9px;padding:15px;margin:8px 0}.score-chord-result h3{margin:0 0 10px;font-size:15px}.score-chord-result p{margin:10px 0 0;color:#aab9c3;font-size:12px}.score-chord-item{display:inline-block;background:#2c3f45;color:#edf5f3;padding:7px 10px;border-radius:6px;margin:0 7px 7px 0;font-size:12px}.score-local-note{color:#abbec0;font-size:12px;line-height:1.5;margin-bottom:0}
 #score-title-dialog::backdrop{background:#000b}
 @media(max-width:720px){#score-library{padding:15px}.score-heading{align-items:flex-start}.score-heading-actions{width:100%}.score-heading-actions .score-btn{flex:1}.score-edit-tools select{max-width:none}.score-score-scroll{max-height:70vh}.score-document-actions{width:100%}.score-document-actions button{flex:1}}
+
+/* v2.4 — ruang kerja partitur sebesar layar tanpa mengubah layout halaman lain. */
+#score-library .score-document-actions #score-fullscreen{font-weight:800}
+body.score-focus-lock{overflow:hidden!important}
+body.score-focus-lock #score-library{position:fixed!important;inset:0!important;z-index:99999;margin:0!important;padding:15px 20px!important;border-radius:0!important;background:#171d21!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+body.score-focus-lock #score-library>.score-heading,body.score-focus-lock #score-library>.score-book-list{display:none!important}
+body.score-focus-lock #score-workspace{flex:1;min-height:0;display:flex!important;flex-direction:column;gap:8px;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important}
+body.score-focus-lock .score-document-bar{margin:0;flex:0 0 auto}
+body.score-focus-lock .score-document-bar h3{font-size:15px;margin:1px 0}
+body.score-focus-lock .score-pages-header{flex:0 0 auto;margin:0}
+body.score-focus-lock .score-edit-tools{flex:0 0 auto;padding:9px}
+body.score-focus-lock .score-quick-input{flex:0 0 auto;margin:0}
+body.score-focus-lock .score-help{flex:0 0 auto;margin:1px 0 0}
+body.score-focus-lock .score-score-scroll{flex:1 1 0;min-height:0;max-height:none;overflow:auto;border-radius:6px}
+body.score-focus-lock .score-score-scroll #score-score{width:100%;height:auto;min-width:1000px}
+body.score-focus-lock .score-bottom-row{flex:0 0 auto;padding:1px 0}
+body.score-focus-lock .score-chord-result,body.score-focus-lock .score-local-note{display:none}
+.score-quick-input{margin:10px 0;padding:11px 12px;border:1px solid #405457;background:#1b282d;border-radius:10px}
+.score-quick-heading{display:flex;flex-wrap:wrap;gap:7px 16px;align-items:baseline;margin-bottom:9px}.score-quick-heading strong{font-size:13px;color:#edf8f5}.score-quick-heading span,.score-quick-input small{color:#a7bbc0;font-size:11px}
+.score-quick-controls{display:flex;flex-wrap:wrap;align-items:end;gap:8px}.score-quick-controls label{display:flex;flex-direction:column;gap:4px;font-size:10px;color:#a5bac1}
+.score-quick-controls input,.score-quick-controls select{height:37px;padding:5px 10px;border-radius:7px;background:#22333b;color:#eaf4f5;border:1px solid #46606a;min-width:0}
+.score-quick-controls #score-quick-notes{flex:1;min-width:185px}.score-quick-controls #score-quick-bar{width:78px}.score-quick-input small{display:block;margin-top:7px}
+@media(max-width:650px){body.score-focus-lock #score-library{padding:8px!important}.score-quick-controls #score-quick-notes{flex-basis:100%}body.score-focus-lock .score-document-bar{gap:4px}body.score-focus-lock .score-document-actions{width:100%}body.score-focus-lock .score-document-actions button{flex:1}}
