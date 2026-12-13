@@ -14,11 +14,12 @@
 <meta property="og:description" content="Piano, partitur, chord, dan transkripsi musik."/>
 <meta property="og:image" content="https://benmsvgr-ai.github.io/kulikin/assets/kulikin-share.jpg?v=172"/>
 <meta name="twitter:card" content="summary_large_image"/>
-<link href="styles.css?v=2.5.4" rel="stylesheet"/>
+<link href="styles.css?v=2.5.5" rel="stylesheet"/>
 <script defer="" src="audio-bank.js?v=7.0.0"></script>
 <script defer="" src="roll-clarity.js?v=15.0.0"></script>
 <script defer src="concert-piano.js?v=2.5.4"></script>
-<script defer src="app.js?v=2.5.4"></script>
+<script defer src="electric-piano.js?v=2.5.5"></script>
+<script defer src="app.js?v=2.5.5"></script>
 <link href="kulikin-theme.css?v=2.5.4" rel="stylesheet"/>
 <link href="harmony-wheel.css?v=23.0" rel="stylesheet"/>
 <script defer="" src="kulikin-ui.js?v=2.5.4"></script>
@@ -50,7 +51,7 @@
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.5.4</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.5.5</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -233,7 +234,7 @@
 <div class="roll-transpose-copy"><strong>Transpose piano roll</strong><span id="roll-shift-status" aria-live="polite">Nada asli · audio dan MIDI mengikuti perubahan</span></div>
 <div class="roll-transpose-actions"><button type="button" class="outline-btn small" id="roll-shift-down" aria-label="Turunkan piano roll satu semitone">−</button><output id="roll-shift-label" aria-live="polite" aria-label="Transpose piano roll saat ini">0</output><button type="button" class="outline-btn small" id="roll-shift-up" aria-label="Naikkan piano roll satu semitone">+</button><button type="button" class="outline-btn small reset" id="roll-shift-reset">Nada asli</button></div>
 </div>
-<div class="fall-controls"><label class="midi-volume-control" for="roll-volume"><span>♫ Volume piano</span><input id="roll-volume" type="range" min="50" max="300" step="10" value="240" aria-label="Volume piano roll"/><strong id="roll-volume-value" aria-live="polite">240%</strong></label><label class="fall-speed-label" for="fall-speed">Kecepatan <select id="fall-speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></label><span id="fall-current-time">00:00 / 00:16</span><button id="roll-edit-toggle" class="outline-btn small" type="button" aria-expanded="false">✎ Editor nada</button></div>
+<div class="fall-controls"><label class="roll-sound-control" for="roll-sound"><span>Sound</span><select id="roll-sound" aria-label="Pilih suara Piano Roll"><option value="grand">Grand Piano</option><option value="electric">Electric Piano (Rhodes)</option></select></label><label class="midi-volume-control" for="roll-volume"><span>♫ Volume piano</span><input id="roll-volume" type="range" min="50" max="300" step="10" value="240" aria-label="Volume piano roll"/><strong id="roll-volume-value" aria-live="polite">240%</strong></label><label class="fall-speed-label" for="fall-speed">Kecepatan <select id="fall-speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></label><span id="fall-current-time">00:00 / 00:16</span><button id="roll-edit-toggle" class="outline-btn small" type="button" aria-expanded="false">✎ Editor nada</button></div>
 <div class="fall-progress-row"><input id="fall-seek" type="range" min="0" max="16" step="0.05" value="0" aria-label="Geser posisi lagu"/></div>
 <div class="piano-range-row roll-range-row"><span class="piano-range-label">88 TUTS · A0–C8 · SEJAJAR DENGAN BALOK NADA</span></div><div class="roll-live-bar" id="roll-live-bar"><div class="roll-live-left"><strong>PIANO ROLL</strong><span class="roll-live-hint">Mainkan not yang jatuh ke tuts</span></div><div class="roll-live-actions" id="roll-live-actions"><button class="outline-btn small" id="roll-toggle-fullscreen" type="button" aria-pressed="false">⛶ Layar penuh</button></div></div>
 <div class="fall-scroller" id="fall-scroller"><div class="fall-stage" id="fall-stage"><canvas id="fall-canvas" height="380" width="1352" aria-label="Piano roll: balok nada turun menuju tuts mengikuti waktu"></canvas><div class="fall-keys" id="fall-keys" role="group" aria-label="Keyboard piano roll"></div><div class="fall-counter" id="fall-counter" aria-live="off">Siap dimainkan</div></div></div>

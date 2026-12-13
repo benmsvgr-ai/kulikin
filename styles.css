@@ -518,3 +518,8 @@ body:has(#page-lick.active) .toolbar{display:none!important}
  .fall-controls .midi-volume-control input[type=range]{width:90px;max-width:23vw}
  .fall-controls .midi-volume-control span{font-size:10px}
 }
+
+/* v2.5.5 — two straightforward Piano Roll sounds, without more panels. */
+.fall-controls .roll-sound-control{display:flex;align-items:center;gap:8px;color:#b7e6e1;font-size:11px;font-weight:700;white-space:nowrap}
+.fall-controls .roll-sound-control select{background:#192b30;color:#e9f8f3;border:1px solid #486360;border-radius:8px;font-size:11px;font-weight:600;padding:7px 8px;min-height:33px;max-width:235px;cursor:pointer}
+@media(max-width:670px){.fall-controls .roll-sound-control{width:100%;justify-content:flex-start}.fall-controls .roll-sound-control select{max-width:min(230px,67vw)}}
