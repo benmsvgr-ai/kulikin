@@ -14,7 +14,36 @@ const QUALITY={
  maj9:{label:'Major 9',symbol:'maj9',ints:[0,4,7,11,14],formula:'1 · 3 · 5 · 7 · 9'},m9:{label:'Minor 9',symbol:'m9',ints:[0,3,7,10,14],formula:'1 · ♭3 · 5 · ♭7 · 9'},
  '7b9':{label:'7 ♭9',symbol:'7(♭9)',ints:[0,4,7,10,13],formula:'1 · 3 · 5 · ♭7 · ♭9'},'7b9b13':{label:'7 ♭9 ♭13',symbol:'7(♭9,♭13)',ints:[0,4,7,10,13,20],formula:'1 · 3 · 5 · ♭7 · ♭9 · ♭13'},
  '7#9':{label:'7 #9',symbol:'7(#9)',ints:[0,4,7,10,15],formula:'1 · 3 · 5 · ♭7 · ♯9'},'6':{label:'Major 6',symbol:'6',ints:[0,4,7,9],formula:'1 · 3 · 5 · 6'},
- m6:{label:'Minor 6',symbol:'m6',ints:[0,3,7,9],formula:'1 · ♭3 · 5 · 6'},'7b13':{label:'7 ♭13',symbol:'7(♭13)',ints:[0,4,7,10,20],formula:'1 · 3 · 5 · ♭7 · ♭13'}
+ m6:{label:'Minor 6',symbol:'m6',ints:[0,3,7,9],formula:'1 · ♭3 · 5 · 6'},'7b13':{label:'7 ♭13',symbol:'7(♭13)',ints:[0,4,7,10,20],formula:'1 · 3 · 5 · ♭7 · ♭13'},
+ // Expanded playable chord dictionary — shared by Piano Studio and Chord Orbit.
+ '5':{label:'Power chord',symbol:'5',ints:[0,7],formula:'1 · 5'},
+ aug:{label:'Augmented',symbol:'aug',ints:[0,4,8],formula:'1 · 3 · ♯5'},
+ madd9:{label:'Minor add9',symbol:'m(add9)',ints:[0,3,7,14],formula:'1 · ♭3 · 5 · 9'},
+ '6/9':{label:'Major 6/9',symbol:'6/9',ints:[0,4,7,9,14],formula:'1 · 3 · 5 · 6 · 9'},
+ 'm6/9':{label:'Minor 6/9',symbol:'m6/9',ints:[0,3,7,9,14],formula:'1 · ♭3 · 5 · 6 · 9'},
+ mMaj7:{label:'Minor major 7',symbol:'m(maj7)',ints:[0,3,7,11],formula:'1 · ♭3 · 5 · 7'},
+ aug7:{label:'Augmented 7',symbol:'7(♯5)',ints:[0,4,8,10],formula:'1 · 3 · ♯5 · ♭7'},
+ 'maj7#5':{label:'Major 7 ♯5',symbol:'maj7(♯5)',ints:[0,4,8,11],formula:'1 · 3 · ♯5 · 7'},
+ '7sus4':{label:'7 sus4',symbol:'7sus4',ints:[0,5,7,10],formula:'1 · 4 · 5 · ♭7'},
+ '7sus2':{label:'7 sus2',symbol:'7sus2',ints:[0,2,7,10],formula:'1 · 2 · 5 · ♭7'},
+ '7b5':{label:'7 ♭5',symbol:'7(♭5)',ints:[0,4,6,10],formula:'1 · 3 · ♭5 · ♭7'},
+ '7#5':{label:'7 ♯5',symbol:'7(♯5)',ints:[0,4,8,10],formula:'1 · 3 · ♯5 · ♭7'},
+ '11':{label:'Dominant 11',symbol:'11',ints:[0,4,7,10,14,17],formula:'1 · 3 · 5 · ♭7 · 9 · 11'},
+ maj11:{label:'Major 11',symbol:'maj11',ints:[0,4,7,11,14,17],formula:'1 · 3 · 5 · 7 · 9 · 11'},
+ m11:{label:'Minor 11',symbol:'m11',ints:[0,3,7,10,14,17],formula:'1 · ♭3 · 5 · ♭7 · 9 · 11'},
+ '13':{label:'Dominant 13',symbol:'13',ints:[0,4,7,10,14,17,21],formula:'1 · 3 · 5 · ♭7 · 9 · 11 · 13'},
+ maj13:{label:'Major 13',symbol:'maj13',ints:[0,4,7,11,14,17,21],formula:'1 · 3 · 5 · 7 · 9 · 11 · 13'},
+ m13:{label:'Minor 13',symbol:'m13',ints:[0,3,7,10,14,17,21],formula:'1 · ♭3 · 5 · ♭7 · 9 · 11 · 13'},
+ '9sus4':{label:'9 sus4',symbol:'9sus4',ints:[0,5,7,10,14],formula:'1 · 4 · 5 · ♭7 · 9'},
+ '7#11':{label:'7 ♯11',symbol:'7(♯11)',ints:[0,4,7,10,18],formula:'1 · 3 · 5 · ♭7 · ♯11'},
+ 'maj7#11':{label:'Major 7 ♯11',symbol:'maj7(♯11)',ints:[0,4,7,11,18],formula:'1 · 3 · 5 · 7 · ♯11'},
+ '7alt':{label:'Altered dominant',symbol:'7alt',ints:[0,4,6,10,13,15,20],formula:'1 · 3 · ♭5 · ♭7 · ♭9 · ♯9 · ♭13'},
+ '7#9#5':{label:'7 ♯9 ♯5',symbol:'7(♯9,♯5)',ints:[0,4,8,10,15],formula:'1 · 3 · ♯5 · ♭7 · ♯9'},
+ '7b9#11':{label:'7 ♭9 ♯11',symbol:'7(♭9,♯11)',ints:[0,4,7,10,13,18],formula:'1 · 3 · 5 · ♭7 · ♭9 · ♯11'},
+ '13b9':{label:'13 ♭9',symbol:'13(♭9)',ints:[0,4,7,10,13,21],formula:'1 · 3 · 5 · ♭7 · ♭9 · 13'},
+ '13#11':{label:'13 ♯11',symbol:'13(♯11)',ints:[0,4,7,10,14,18,21],formula:'1 · 3 · 5 · ♭7 · 9 · ♯11 · 13'},
+ 'm9b5':{label:'Minor 9 ♭5',symbol:'m9(♭5)',ints:[0,3,6,10,14],formula:'1 · ♭3 · ♭5 · ♭7 · 9'},
+ 'sus4b9':{label:'Sus4 ♭9',symbol:'7sus4(♭9)',ints:[0,5,7,10,13],formula:'1 · 4 · 5 · ♭7 · ♭9'}
 };
 const SCALES={
  major:{label:'Major (Ionian)',steps:[0,2,4,5,7,9,11],desc:'Terang, stabil, dan akrab di telinga.'},
@@ -429,7 +458,7 @@ function updateRollTransposeUI(){
  const explanation=shift===0?'Nada asli':(shift>0?`Naik ${shift} semitone`:`Turun ${Math.abs(shift)} semitone`);
  $('#roll-shift-status').textContent=explanation+' · suara, tampilan, dan MIDI ekspor ikut berubah'+(hidden?` · ${hidden} not di luar 88 tuts`:'');
 }
-let rollPracticeMode=true, rollPreparedNotes=[];
+let rollPracticeMode=false, rollPreparedNotes=[]; // Source MIDI durations are the default, no hidden practice shortening.
 const rollState={notes:[],seconds:16,playing:false,timers:[],raf:0,playStarted:0,playBase:0,playhead:-2.8,rate:1,objectURL:null,sourceBuffer:null,filename:'',worker:null,sourcePCM:null,sourceRate:11025,midiTempoMap:null,midiDivision:480,midiBpm:110};
 const ROLL_H=20,ROLL_LOW=21,ROLL_HIGH=108;
 let FALL_W=26,FALL_B=17,FALL_WIDTH=1352,FALL_H=460,FALL_LOW=21,FALL_HIGH=108,FALL_LOOKAHEAD=3.15;
@@ -1128,7 +1157,10 @@ async function exportRollVideo(){
  if(!rollState.notes.length){toast('Belum ada nada. Impor MIDI, analisis audio, atau klik Contoh dulu.');return;}
  const msg=$('#roll-video-message'),link=$('#roll-video-download'),button=$('#roll-video-export');
  const wrap=$('#mp4-progress-wrap'),bar=$('#roll-video-progress'),pct=$('#roll-video-progress-text');
- const usable=preparedNotes().map(n=>({...n,midi:rollPitch(n)})).filter(n=>n.midi>=21&&n.midi<=108&&n.start>=0&&n.duration>0);
+ // A video must depict the original detected notes, never the optional
+ // practice-shortened copy. Only the hand colors are inferred for display.
+ const exportNotes=window.KulikinRollTools?.prepareNotes(rollState.notes,{practice:false})||rollState.notes;
+ const usable=exportNotes.map(n=>({...n,midi:rollPitch(n)})).filter(n=>n.midi>=21&&n.midi<=108&&n.start>=0&&n.duration>0);
  if(!usable.length){toast('Nada setelah transpose berada di luar jangkauan 88 tuts.');return;}
  videoExportInProgress=true;button.disabled=true;link.hidden=true;wrap.hidden=false;bar.value=0;pct.textContent='0%';
  msg.textContent='Menghubungi mesin lokal...';
@@ -1378,7 +1410,134 @@ function initAiStudio(){
  $('#ai-gen-method').addEventListener('change',()=>{const ai=$('#ai-gen-method').value==='ollama';$('#ai-ollama-model').disabled=!ai;$('#ai-gen-message').textContent=ai?'Ollama harus berjalan di komputer. Model menghasilkan kreasi baru, bukan not asli.':'Variasi otomatis berbasis aturan musik, tidak memakai model AI.';});
 }
 
-function init(){restoreLocal();initControls();createKeyboard();wireEvents();renderStudio();renderCircle();if(hadSavedJourney)renderJourney();else setPreset('1452');renderLearning();renderCheatSheet();initTranscription();initAiStudio();sampleIndicator('Grand Piano · tekan tuts atau Tes suara');}
+
+// Chord Orbit: one-root interactive harmonic explorer inside the existing Piano Studio.
+// Uses the shared QUALITY dictionary and original sample-based tone() engine.
+const ORBIT_GROUPS={
+ basic:{label:'Dasar',items:['maj','m','dim','aug','5','sus2','sus4','6','m6','add9','madd9','6/9']},
+ seven:{label:'Seventh',items:['7','maj7','m7','mMaj7','m7b5','dim7','aug7','maj7#5','7sus4','7sus2','7b5','7#5']},
+ extended:{label:'9 · 11 · 13',items:['9','maj9','m9','11','maj11','m11','13','maj13','m13','9sus4','m6/9','maj7#11']},
+ fusion:{label:'Fusion / altered',items:['7b9','7#9','7b13','7b9b13','7#11','7alt','7#9#5','7b9#11','13b9','13#11','m9b5','sus4b9']}
+};
+const ORBIT_ROOTS=[['C',0],['C#',1],['Db',1],['D',2],['D#',3],['Eb',3],['E',4],['F',5],['F#',6],['Gb',6],['G',7],['G#',8],['Ab',8],['A',9],['A#',10],['Bb',10],['B',11]];
+const ORBIT_PALETTE=['#ff78ad','#e3bd73','#66d9d1','#859cfb','#ac95ef','#81d8a6','#f1a37f'];
+const ORBIT_NATURAL={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const ORBIT_LETTERS=['C','D','E','F','G','A','B'];
+const ORBIT_FEELS={basic:'Dengar bagaimana tiga sampai lima nada mengubah warna dasar chord.',seven:'Nada ketujuh memberi arah dan karakter baru pada chord.',extended:'Warna 9, 11, dan 13 untuk voicing yang lebih kaya.',fusion:'Tegangan dan resolusi untuk fusion, gospel, dan progresi modern.'};
+let orbitView={root:0,spelling:'C',group:'basic',quality:'maj',inversion:0,playTimeout:0};
+function orbitGroupFor(quality){return Object.keys(ORBIT_GROUPS).find(k=>ORBIT_GROUPS[k].items.includes(quality))||'basic';}
+function orbitRootLabel(root){return ORBIT_ROOTS.find(x=>x[1]===root)?.[0]||noteName(root);}
+function orbitDegree(intLabel){return Math.max(1,Number((intLabel.match(/\d+/)||[])[0]||1));}
+function orbitSpell(root,spelling,interval,degree){
+ const from=ORBIT_LETTERS.indexOf(spelling[0]);if(from<0)return noteName(root+interval);
+ const letter=ORBIT_LETTERS[mod(from+orbitDegree(degree)-1,7)];const natural=ORBIT_NATURAL[letter];
+ const deviation=mod(root+interval-natural);const suffix=deviation===0?'':deviation===1?'#':deviation===11?'b':deviation===2?'x':deviation===10?'bb':'';
+ return letter+suffix;
+}
+function orbitChordData(){
+ const q=QUALITY[orbitView.quality]||QUALITY.maj;
+ const degree=q.formula.split(' · ');
+ const base=48+orbitView.root;
+ const tones=q.ints.map((v,i)=>({midi:base+v,label:orbitSpell(orbitView.root,orbitView.spelling,v,degree[i]||'1'),degree:degree[i]||'1',color:ORBIT_PALETTE[i%ORBIT_PALETTE.length]}));
+ const shift=mod(orbitView.inversion,Math.max(1,tones.length));
+ const rotated=tones.slice(shift).concat(tones.slice(0,shift));
+ let previous=-Infinity;
+ const sorted=rotated.map(t=>{let midi=t.midi;while(midi<=previous)midi+=12;previous=midi;return {...t,midi};});
+ return {tones,voicing:sorted,formula:degree.join(' · '),quality:q,title:orbitView.spelling+q.symbol};
+}
+function orbitBuildKeyboard(startMidi=48){
+ const shell=$('#orbit-keys');if(!shell)return;
+ const keyboardStart=Math.floor(startMidi/12)*12;
+ let nWhite=0;const white=[],black=[];const width=100/21;
+ for(let midi=keyboardStart;midi<keyboardStart+36;midi++){
+  const pc=mod(midi),isBlack=[1,3,6,8,10].includes(pc),left=isBlack?nWhite*width-width*.34:nWhite*width;
+  const label=shortName(midi);const type=isBlack?'black':'white';
+  const markup=`<button class="orbit-key ${type}" data-orbit-midi="${midi}" style="left:${left}%;width:${isBlack?width*.68:width}%" aria-label="Mainkan nada ${label}" title="${label}" type="button"><span class="orbit-key-caption"></span><small class="orbit-key-degree"></small></button>`;
+  if(isBlack)black.push(markup);else{white.push(markup);nWhite++;}
+ }
+ shell.innerHTML=white.join('')+black.join('');
+}
+function orbitPaintKeyboard(tones){
+ const byMidi=new Map(tones.map(x=>[x.midi,x]));
+ $$('#orbit-keys [data-orbit-midi]').forEach(key=>{
+  const n=byMidi.get(Number(key.dataset.orbitMidi));key.classList.toggle('lit',Boolean(n));key.style.setProperty('--hit-color',n?n.color:'transparent');
+  key.querySelector('.orbit-key-caption').textContent=n?n.label:'';key.querySelector('.orbit-key-degree').textContent=n?n.degree:'';
+ });
+}
+function renderChordOrbit(){
+ const wrap=$('#chord-orbit');if(!wrap)return;
+ const data=orbitChordData(),items=ORBIT_GROUPS[orbitView.group].items;
+ $('#orbit-root').value=orbitView.spelling;
+ $$('#orbit-groups [data-orbit-group]').forEach(b=>{const on=b.dataset.orbitGroup===orbitView.group;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});
+ const wheel=$('#orbit-wheel');const angleStart=-90;
+ wheel.innerHTML=items.map((key,i)=>{
+  const deg=angleStart+i*360/items.length,rad=deg*Math.PI/180,px=(50+40*Math.cos(rad)).toFixed(3),py=(50+40*Math.sin(rad)).toFixed(3);
+  const q=QUALITY[key],selected=key===orbitView.quality;
+  const sub=q.symbol||'maj';
+  return `<button type="button" data-orbit-quality="${key}" class="orbit-node ${selected?'selected':''}" style="left:${px}%;top:${py}%;--node-color:${ORBIT_PALETTE[i%ORBIT_PALETTE.length]}" aria-pressed="${selected}" title="${q.label}" aria-label="Chord ${orbitView.spelling}${q.symbol}, ${q.label}">${sub}</button>`;
+ }).join('');
+ $('#orbit-center-chord').textContent=data.title;
+ $('#orbit-center-group').textContent=ORBIT_GROUPS[orbitView.group].label;
+ $('#orbit-current').textContent=data.title;
+ $('#orbit-quality-name').textContent=data.quality.label;
+ $('#orbit-formula').textContent=data.formula;
+ $('#orbit-description').textContent=ORBIT_FEELS[orbitView.group];
+ const inverter=$('#orbit-inversion');
+ orbitView.inversion=mod(orbitView.inversion,data.tones.length);
+ inverter.innerHTML=Array.from({length:data.tones.length},(_,i)=>`<option value="${i}">${i===0?'Posisi dasar':'Inversi '+i}</option>`).join('');
+ inverter.value=String(orbitView.inversion);
+ const notes=data.voicing.map(n=>`${n.label}${Math.floor(n.midi/12)-1}`);
+ $('#orbit-note-list').innerHTML=data.voicing.map(n=>`<span class="orbit-tone-pill" style="--pill:${n.color}"><strong>${n.label}${Math.floor(n.midi/12)-1}</strong><small>${n.degree}</small></span>`).join('');
+ $('#orbit-note-live').textContent=notes.join(' · ');
+ const lowest=Math.min(...data.voicing.map(n=>n.midi));
+ const keyboardFrom=Math.floor(lowest/12)*12;
+ if($('#orbit-keys').dataset.from!==String(keyboardFrom)){
+  orbitBuildKeyboard(keyboardFrom);$('#orbit-keys').dataset.from=String(keyboardFrom);
+ }
+ orbitPaintKeyboard(data.voicing);
+ try{localStorage.setItem('kulikin-orbit-v1',JSON.stringify(orbitView));}catch(_){/* private mode */}
+}
+function orbitPlay(arpeggio=false){
+ if(!state.sound){toast('Nyalakan suara piano di bagian atas untuk mendengarkan chord.');return;}
+ const ctx=audioContext();if(!ctx)return;
+ const voices=orbitChordData().voicing;
+ const now=ctx.currentTime+.05;
+ const spacing=arpeggio?.17:.018;
+ voices.forEach((n,i)=>{
+  const midi=n.midi,delay=i*spacing;
+  tone(midi,now+delay,arpeggio?1.2:1.65,arpeggio?.21:.16);
+  setTimeout(()=>{const key=$(`#orbit-keys [data-orbit-midi="${midi}"]`);if(!key)return;key.classList.add('sounding');setTimeout(()=>key.classList.remove('sounding'),190);},Math.round((delay+.05)*1000));
+ });
+}
+function initChordOrbit(){
+ if(!$('#chord-orbit'))return;
+ try{const pref=JSON.parse(localStorage.getItem('kulikin-orbit-v1')||'{}');
+  if(pref&&typeof pref==='object'){
+   if(ORBIT_ROOTS.some(r=>r[0]===pref.spelling)){orbitView.spelling=pref.spelling;orbitView.root=ORBIT_ROOTS.find(r=>r[0]===pref.spelling)[1];}
+   if(pref.group in ORBIT_GROUPS)orbitView.group=pref.group;
+   if(QUALITY[pref.quality]){orbitView.quality=pref.quality;orbitView.group=orbitGroupFor(pref.quality);}
+   if(Number.isInteger(pref.inversion))orbitView.inversion=Math.max(0,pref.inversion);
+  }
+ }catch(_){/* ignore */}
+ $('#orbit-root').innerHTML=ORBIT_ROOTS.map(r=>`<option value="${r[0]}">${r[0]}</option>`).join('');
+ $('#orbit-groups').innerHTML=Object.entries(ORBIT_GROUPS).map(([k,v])=>`<button type="button" data-orbit-group="${k}" aria-pressed="false">${v.label}</button>`).join('');
+ renderChordOrbit();
+ $('#orbit-root').addEventListener('change',e=>{const r=ORBIT_ROOTS.find(x=>x[0]===e.target.value);if(!r)return;orbitView.spelling=r[0];orbitView.root=r[1];renderChordOrbit();orbitPlay();});
+ $('#orbit-groups').addEventListener('click',e=>{const b=e.target.closest('[data-orbit-group]');if(!b)return;orbitView.group=b.dataset.orbitGroup;orbitView.quality=ORBIT_GROUPS[orbitView.group].items[0];orbitView.inversion=0;renderChordOrbit();orbitPlay();});
+ $('#orbit-wheel').addEventListener('click',e=>{const b=e.target.closest('[data-orbit-quality]');if(!b)return;orbitView.quality=b.dataset.orbitQuality;orbitView.inversion=0;renderChordOrbit();orbitPlay();});
+ $('#orbit-inversion').addEventListener('change',e=>{orbitView.inversion=Number(e.target.value);renderChordOrbit();orbitPlay();});
+ $('#orbit-play').addEventListener('click',()=>orbitPlay());
+ $('#orbit-arpeggio').addEventListener('click',()=>orbitPlay(true));
+ $('#orbit-keys').addEventListener('click',e=>{const b=e.target.closest('[data-orbit-midi]');if(!b||!state.sound)return;const midi=Number(b.dataset.orbitMidi);tone(midi,null,.85,.25);b.classList.add('sounding');setTimeout(()=>b.classList.remove('sounding'),180);});
+ $('#orbit-use-studio').addEventListener('click',()=>{
+  state.root=orbitView.root;state.quality=orbitView.quality;state.bass=-1;
+  $('#root-note').value=state.root;$('#chord-quality').value=state.quality;$('#bass-note').value='-1';
+  renderStudio();renderLearning();toast('Chord '+orbitChordData().title+' dipasang di Piano Studio.');
+ });
+ $('#orbit-to-path').addEventListener('click',()=>{state.progression.push(chordObj(orbitView.root,orbitView.quality));switchPage('paths');toast('Chord '+orbitChordData().title+' masuk ke Jalur Chord.');});
+}
+
+function init(){restoreLocal();initControls();createKeyboard();initChordOrbit();wireEvents();renderStudio();renderCircle();if(hadSavedJourney)renderJourney();else setPreset('1452');renderLearning();renderCheatSheet();initTranscription();initAiStudio();sampleIndicator('Grand Piano · tekan tuts atau Tes suara');}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 // KULIKIN v12 - selectable stems. Does not alter the original piano engine.
