@@ -190,10 +190,10 @@ body.sidebar-collapsed .content{width:100%}
 @media(max-width:650px){.ai-range{flex-direction:column;align-items:stretch}.ai-range select{width:100%;max-width:none}}
 
 /* v8 MIDI loudness — compact, always available with the piano roll. */
-.roll-controls .midi-volume-control{display:flex;gap:8px;align-items:center;color:#b2e7e0;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid rgba(89,225,208,.22);background:rgba(16,56,64,.45);padding:6px 9px;border-radius:9px}
-.roll-controls .midi-volume-control input[type=range]{width:118px;max-width:22vw;accent-color:#67e3d1;cursor:pointer}
-.roll-controls .midi-volume-control strong{font-size:11px;color:#98fff0;font-variant-numeric:tabular-nums;min-width:38px;text-align:right}
-@media(max-width:670px){.roll-controls .midi-volume-control{width:100%;justify-content:space-between}.roll-controls .midi-volume-control input[type=range]{width:min(200px,45vw);max-width:unset}}
+.fall-controls .midi-volume-control{display:flex;gap:8px;align-items:center;color:#b2e7e0;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid rgba(89,225,208,.22);background:rgba(16,56,64,.45);padding:6px 9px;border-radius:9px}
+.fall-controls .midi-volume-control input[type=range]{width:118px;max-width:22vw;accent-color:#67e3d1;cursor:pointer}
+.fall-controls .midi-volume-control strong{font-size:11px;color:#98fff0;font-variant-numeric:tabular-nums;min-width:38px;text-align:right}
+@media(max-width:670px){.fall-controls .midi-volume-control{width:100%;justify-content:space-between}.fall-controls .midi-volume-control input[type=range]{width:min(200px,45vw);max-width:unset}}
 
 /* v10 — pilihan instrumen, ringkas dan menyatu dengan form */
 .instrument-focus-panel{border:1px solid rgba(103,227,215,.23);border-radius:13px;padding:17px 18px;background:linear-gradient(115deg,rgba(22,52,72,.75),rgba(13,26,48,.75));margin:15px 0 13px}
@@ -509,3 +509,12 @@ body:has(#page-lick.active) .toolbar{display:none!important}
 #page-transcribe .source-player{margin:14px 0}
 #page-transcribe .tab-capture{margin-top:12px}
 #page-transcribe .page-caption>div:first-child p{max-width:700px}
+
+/* v2.5.4: single, always-visible Piano Roll volume control (including fullscreen). */
+.fall-controls .midi-volume-control{margin-right:auto;min-height:32px;padding:3px 9px;flex:0 0 auto}
+.fall-controls .midi-volume-control input[type=range]{width:clamp(85px,9vw,140px);max-width:unset}
+@media(max-width:670px){
+ .fall-controls .midi-volume-control{width:auto;max-width:100%;gap:5px;min-height:30px}
+ .fall-controls .midi-volume-control input[type=range]{width:90px;max-width:23vw}
+ .fall-controls .midi-volume-control span{font-size:10px}
+}

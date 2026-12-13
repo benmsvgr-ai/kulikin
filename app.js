@@ -373,8 +373,17 @@ function renderCheatSheet(){
 // TRANSKRIPSI LOKAL: MIDI import, single-pitch estimate, note editor.
 // Audio tab hanya melalui getDisplayMedia dengan persetujuan pengguna; tidak membaca iframe lintas-origin.
 // ------------------------------------------------------------
-let midiVolumePercent=200;
+let midiVolumePercent=240;
 function midiPreviewGain(){return midiVolumePercent/100;}
+// Gain for Piano Roll preview only. The sample instruments clamp note velocity,
+// so boosting note velocity alone did not actually raise playback volume.
+function rollOutputGain(){return Math.min(4.1,1.35*midiPreviewGain());}
+function updateRollOutputGain(){
+ if(!rollVoiceBus)return;
+ const now=rollVoiceBus.context.currentTime;
+ rollVoiceBus.gain.cancelScheduledValues(now);
+ rollVoiceBus.gain.setTargetAtTime(rollOutputGain(),now,.025);
+}
 function midiExportVelocity(){return Math.max(1,Math.min(127,Math.round(60+25*midiPreviewGain())));}
 let rollTranspose=0; // Semitone offset for piano roll only; imported/analyzed notes remain unchanged.
 const rollPitch=note=>note.midi+rollTranspose;
@@ -530,13 +539,13 @@ function addRollNote(midi,start,duration=null,source='manual'){
 }
 // Music runs from the Web Audio clock; no 10,000 individual setTimeout callbacks.
 // A short look-ahead prevents stutters when painting the large falling-note canvas.
-let rollVoiceBus=null,rollScheduleTimer=0,rollPlayRequest=0;
+let rollVoiceBus=null,rollVoiceLimiter=null,rollScheduleTimer=0,rollPlayRequest=0;
 function silenceRollAudio(){
  if(!rollVoiceBus)return;
- const bus=rollVoiceBus;rollVoiceBus=null;
+ const bus=rollVoiceBus,limiter=rollVoiceLimiter;rollVoiceBus=null;rollVoiceLimiter=null;
  const t=bus.context.currentTime;
  try{bus.gain.cancelScheduledValues(t);bus.gain.setValueAtTime(Math.max(.0001,bus.gain.value),t);bus.gain.exponentialRampToValueAtTime(.0001,t+.045);}catch(_){}
- setTimeout(()=>{try{bus.disconnect()}catch(_){}},300);
+ setTimeout(()=>{try{bus.disconnect()}catch(_){}try{limiter?.disconnect()}catch(_){}},300);
 }
 function stopRoll(){
  ++rollPlayRequest;
@@ -567,7 +576,17 @@ async function playRoll(){
  const audioStart=ctx.currentTime+.06;
  rollState.playStarted=performance.now()+60;
  window.KULIKIN_BACKING?.playRoll(begin,rate);
- rollVoiceBus=ctx.createGain();rollVoiceBus.gain.value=1;rollVoiceBus.connect(master);
+ rollVoiceBus=ctx.createGain();
+ rollVoiceBus.gain.value=rollOutputGain();
+ // Dedicated peak control on the Piano Roll bus protects full chords from clipping.
+ // The main Piano Studio, Bank Lick and drum/bass buses are untouched.
+ rollVoiceLimiter=ctx.createDynamicsCompressor();
+ rollVoiceLimiter.threshold.value=-10;
+ rollVoiceLimiter.knee.value=8;
+ rollVoiceLimiter.ratio.value=10;
+ rollVoiceLimiter.attack.value=.003;
+ rollVoiceLimiter.release.value=.17;
+ rollVoiceBus.connect(rollVoiceLimiter);rollVoiceLimiter.connect(master);
  const destination=rollVoiceBus,concertAtStart=!!window.KULIKIN_CONCERT?.ready;
  const events=preparedNotes().filter(n=>n.start+n.duration>begin && n.start<=end).sort((a,b)=>a.start-b.start);
  let cursor=0;
@@ -581,7 +600,7 @@ async function playRoll(){
    ++cursor;
    const remaining=n.start+n.duration-startAt;
    if(remaining<=.005)continue;
-   const volume=.28*midiPreviewGain()*Math.max(.55,Math.min(1.25,(Number(n.velocity)||85)/85));
+   const volume=.32*Math.max(.55,Math.min(1.25,(Number(n.velocity)||85)/85));
    sampledTone(rollPitch(n),Math.max(ctx.currentTime+.006,when),Math.max(.08,remaining/rate),volume,destination,concertAtStart);
   }
  };
@@ -1094,10 +1113,10 @@ function initTranscription(){
  $('#transcribe-workflow').addEventListener('click',e=>{const b=e.target.closest('[data-workflow]');if(b)openTranscribeTab(b.dataset.workflow)});
  $('#roll-practice-mode').addEventListener('change',e=>{const running=rollState.playing;if(running)stopRoll();rollPracticeMode=e.target.checked;renderRoll();if(running)playRoll();});
  $('#roll-snap-grid').addEventListener('change',e=>{toast(e.target.checked?'Editor: snap aktif (1/4 ketuk).':'Editor: timing bebas mengikuti rekaman.');});
- try{const v=Number(localStorage.getItem('chord-atlas-midi-volume'));if(v>=50&&v<=250)midiVolumePercent=v;}catch(_){/* local storage may be disabled */}
+ try{const v=Number(localStorage.getItem('chord-atlas-midi-volume'));if(v>=50&&v<=300)midiVolumePercent=v;}catch(_){/* local storage may be disabled */}
  const volumeInput=$('#roll-volume'),volumeLabel=$('#roll-volume-value');
  volumeInput.value=String(midiVolumePercent);volumeLabel.textContent=midiVolumePercent+'%';
- volumeInput.addEventListener('input',e=>{midiVolumePercent=Math.max(50,Math.min(250,Number(e.target.value)||200));volumeLabel.textContent=midiVolumePercent+'%';try{localStorage.setItem('chord-atlas-midi-volume',String(midiVolumePercent));}catch(_){/* private mode */}});
+ volumeInput.addEventListener('input',e=>{midiVolumePercent=Math.max(50,Math.min(300,Number(e.target.value)||240));volumeLabel.textContent=midiVolumePercent+'%';updateRollOutputGain();try{localStorage.setItem('chord-atlas-midi-volume',String(midiVolumePercent));}catch(_){/* private mode */}});
  // Default eksplisit: seluruh jalur MIDI, AI Piano Solo, profil Ketat untuk Basic Pitch lokal.
  // Pilihan instrumen dan metode analisis independen, tidak saling menimpa.
  $('#instrument-focus').value='piano';
