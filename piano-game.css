@@ -1,4 +1,4 @@
-/* Piano Game v2.7.0: integrated into Transkripsi Lagu / Piano Roll */
+/* Piano Game v2.7.2: integrated into Transkripsi Lagu / Piano Roll */
 .piano-game-mode-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 16px;padding:5px;border:1px solid #36565b;border-radius:12px;background:#122429}
 .piano-game-tab{border:1px solid transparent;background:transparent;color:#9dbdc5;border-radius:9px;padding:10px 17px;font-size:12px;font-weight:750;cursor:pointer;white-space:nowrap}
 .piano-game-tab:hover{background:#1c3840;color:#e4fffa}
@@ -50,3 +50,39 @@ body.roll-fullscreen .roll-panel.piano-game-active .roll-live-bar{flex-shrink:0}
 @media(max-width:850px){.piano-game-scorebar{grid-template-columns:repeat(4,minmax(0,1fr))}.piano-game-scorebar .piano-game-judgement{grid-column:span 4;min-height:38px;padding:7px}.piano-game-scorebar strong{font-size:18px}.piano-game-tab-hint{width:100%;margin:0 5px}.piano-game-header{align-items:flex-start}.piano-game-connection{justify-content:flex-start}}
 @media(max-width:580px){.piano-game-panel{padding:9px}.piano-game-scorebar{gap:4px}.piano-game-scorebar>div{padding:7px 5px;min-height:48px}.piano-game-scorebar span{font-size:8px;letter-spacing:0}.piano-game-scorebar strong{font-size:16px}.piano-game-controls{gap:6px}.piano-game-controls label{flex:1;justify-content:space-between}.piano-game-controls select{padding:7px 6px}.piano-game-header h3{font-size:18px}.piano-game-keys{height:78px;flex-basis:78px}#piano-game-canvas{height:360px}.piano-game-track-heading{font-size:10px;flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.piano-game-white,.piano-game-black{transition:none!important}}
+
+/* v2.7.2 — One game arena, one keyboard. Theme fullscreen used to force the
+ * legacy piano roll back into view with display:flex!important. */
+.roll-panel.piano-game-active #fall-scroller,
+body.roll-fullscreen .roll-panel.piano-game-active #fall-scroller,
+body.roll-fullscreen .roll-panel.piano-game-active .fall-scroller {display:none!important;flex:none!important;visibility:hidden!important}
+.roll-panel.piano-game-active #roll-play,
+.roll-panel.piano-game-active #roll-stop {display:none!important}
+.roll-panel.piano-game-active .section-heading{display:none!important}
+.roll-panel.piano-game-active .piano-game-tab-hint{display:none}
+.roll-panel.piano-game-active .piano-game-mode-tabs{margin:3px 0 7px;padding:3px}
+.roll-panel.piano-game-active .piano-game-panel{background:#101c23;gap:8px}
+.piano-game-tempo{border:1px solid #3a6368;border-radius:9px;background:#142d34;color:#e7fff9;padding:7px 12px;display:flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap}
+.piano-game-tempo strong{font-size:18px;color:#8bf5d0;font-variant-numeric:tabular-nums}
+.piano-game-tempo small{color:#a6c2c7;font-size:10px;margin-left:5px}
+.piano-game-controls .piano-game-metronome{border:1px solid #38595e;border-radius:8px;padding:6px 9px;white-space:nowrap}
+.piano-game-metronome input{accent-color:#60d8bb;cursor:pointer}
+body.roll-fullscreen .roll-panel.piano-game-active{gap:5px!important;padding:9px clamp(9px,1.1vw,18px)!important}
+body.roll-fullscreen .roll-panel.piano-game-active .section-heading{display:none!important}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-panel{padding:9px 11px!important;gap:5px!important}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-header h3{font-size:16px;margin:0 0 2px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-header p{font-size:10px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-kicker{display:none}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-scorebar>div{min-height:43px;padding:6px 12px;gap:3px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-scorebar strong{font-size:19px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-scorebar .piano-game-judgement{font-size:13px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-controls button{min-height:30px;padding:5px 10px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-controls select{padding:6px 8px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-track-heading{min-height:16px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-scroller{flex:1 1 0!important;display:flex!important;min-height:0!important;overflow:hidden!important}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-stage{flex:1 1 0!important;min-height:0!important;height:100%!important}
+body.roll-fullscreen .roll-panel.piano-game-active #piano-game-canvas{display:block!important;flex:1 1 0!important;height:0!important;min-height:0!important}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-keys{height:clamp(92px,13dvh,132px)!important;flex:0 0 clamp(92px,13dvh,132px)!important}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-tip{font-size:10px;min-height:12px}
+@media(max-height:700px){body.roll-fullscreen .roll-panel.piano-game-active .piano-game-header p{display:none}body.roll-fullscreen .roll-panel.piano-game-active .piano-game-scorebar>div{min-height:36px}body.roll-fullscreen .roll-panel.piano-game-active .piano-game-keys{height:85px!important;flex-basis:85px!important}}
+@media(max-width:760px){.piano-game-controls .piano-game-tempo{order:-1}.piano-game-tempo small{display:none}.piano-game-scorebar{grid-template-columns:repeat(2,minmax(0,1fr))}.piano-game-scorebar .piano-game-judgement{grid-column:1/-1}}
