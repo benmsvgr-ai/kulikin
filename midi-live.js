@@ -1,4 +1,4 @@
-/* KULIKIN USB MIDI LIVE v2.7.1. Web MIDI => sample voices; no backend or polling.
+/* KULIKIN USB MIDI LIVE v2.7.5. Web MIDI => sample voices; no backend or polling.
    The MIDI event callback creates and starts an AudioBufferSource immediately.
    No transcription, quantization, or animation is in the sound path. */
 (()=>{'use strict';
@@ -10,6 +10,8 @@
  const hint=$('#midi-live-hint'),recordBtn=$('#midi-live-record');
  const exportBtn=$('#midi-live-export'),rollBtn=$('#midi-live-to-roll');
  const volumeSlider=$('#midi-live-volume'),volumeLabel=$('#midi-live-volume-value');
+ const bpmInput=$('#midi-live-bpm'),pauseBtn=$('#midi-live-pause'),clockEl=$('#midi-live-clock'),clickInput=$('#midi-live-click');
+ const punchPanel=$('#midi-live-punch'),punchRange=$('#midi-live-punch-range'),punchSec=$('#midi-live-punch-seconds'),resumeBtn=$('#midi-live-resume');
  const bridge=()=>window.KULIKIN_LIVE_AUDIO;
  let access=null,input=null,ctx=null,destination=null,connected=false;
  // MIDI controller has its own audio output path. The Studio mix was attenuating
@@ -58,7 +60,88 @@
  }
  renderVolume();
  volumeSlider?.addEventListener('input',()=>setLiveVolume(volumeSlider.value));
- let visualFrame=0, recording=false,recordStarted=0,recordEvents=[],recordNotes=[],recordHeld=new Map();
+ let visualFrame=0,recording=false,recordEvents=[],recordNotes=[],recordHeld=new Map();
+ let recState='idle',recordOrigin=0,recordDuration=0,recordPauseAt=0,recordBpm=100,recordTimer=0,recordBeatIndex=0,recordNextBeatPerf=0,recordStartPerf=0;
+ const bpmKey='kulikin-midi-rec-bpm-v275';
+ try {const old=Number(localStorage.getItem(bpmKey));if(old>=40&&old<=240)recordBpm=old;}catch(_){ }
+ bpmInput.value=String(recordBpm);
+ const bpmValue=()=>Math.max(40,Math.min(240,Math.round(Number(bpmInput.value)||100)));
+ const recSeconds=sec=>{const s=Math.floor(Math.max(0,sec)),t=String(s%60).padStart(2,'0'),d=Math.floor((Math.max(0,sec)-s)*10);return Math.floor(s/60).toString().padStart(2,'0')+':'+t+'.'+d;};
+ function recPosition(){return recState==='recording'?Math.max(0,(performance.now()-recordOrigin)/1000):recordPauseAt;}
+ function recMetronome(when,accent){if(!ctx||ctx.state!=='running')return;
+  try {const t=Math.max(ctx.currentTime+.005,ctx.currentTime+(when-performance.now())/1000),osc=ctx.createOscillator(),env=ctx.createGain();
+   osc.type='sine';osc.frequency.setValueAtTime(accent?1000:720,t);
+   env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(accent?.16:.085,t+.003);env.gain.exponentialRampToValueAtTime(.0001,t+.060);
+   osc.connect(env);env.connect(ctx.destination);osc.start(t);osc.stop(t+.07);osc.onended=()=>{try{osc.disconnect();env.disconnect();}catch(_){}};
+  }catch(_){ }
+ }
+ function setRecUI(){
+  recording=(recState==='recording');
+  recordBtn.textContent=recState==='idle'?'● Rekam':recState==='countin'?'■ Batal / Selesai':'■ Selesai';
+  recordBtn.classList.toggle('is-recording',recState!=='idle');
+  pauseBtn.disabled=recState!=='recording';bpmInput.disabled=recState!=='idle';
+  punchPanel.hidden=recState!=='paused';
+  const hasNotes=recordNotes.length>0;
+  exportBtn.disabled=!hasNotes||recState==='recording'||recState==='countin';
+  rollBtn.disabled=!hasNotes||recState==='recording'||recState==='countin';
+  clockEl.textContent=recState==='countin'?'Masuk '+Math.min(4,Math.max(1,Math.ceil((recordStartPerf-performance.now())/(60000/recordBpm)))):recSeconds(recPosition());
+ }
+ function flushRecording(sec){
+  for(const [key,n] of recordHeld){recordNotes.push({...n,duration:Math.max(.025,sec-n.start)});recordHeld.delete(key);}
+  recordDuration=Math.max(recordDuration,sec);
+ }
+ function trimAt(sec){
+  recordNotes=recordNotes.filter(n=>n.start<sec-.0001).map(n=>({...n,duration:Math.max(.025,Math.min(n.duration,sec-n.start))}));
+  // Preserve pedal events before the punch point; note-on/off data is regenerated from notes at export.
+  recordEvents=recordEvents.filter(e=>e.sec<sec-.0001&&(e.bytes[0]&0xF0)===0xB0);
+  for(let channel=0;channel<16;channel++){const cc=recordEvents.filter(e=>(e.bytes[0]&0xF0)===0xB0&&(e.bytes[0]&15)===channel&&e.bytes[1]===64).at(-1);
+   if(cc&&cc.bytes[2]>=64)recordEvents.push({sec,bytes:[0xB0|channel,64,0]});}
+  recordDuration=sec;
+ }
+ function scheduleRecordClock(){
+  if(recState==='countin'&&performance.now()>=recordStartPerf){recState='recording';hint.textContent='Sedang merekam pada '+recordBpm+' BPM. Tekan Jeda kalau mau mengulang bagian tertentu.';setRecUI();}
+  if(recState==='countin'||recState==='recording'){
+   const beatMillis=60000/recordBpm,deadline=performance.now()+100;
+   while(recordNextBeatPerf<=deadline){
+    if(clickInput.checked)recMetronome(recordNextBeatPerf,recordBeatIndex%4===0);
+    recordBeatIndex++;recordNextBeatPerf+=beatMillis;
+    if(recordBeatIndex>50000)break;
+   }
+  }
+  if(recState==='recording')recordDuration=Math.max(recordDuration,recPosition());
+  setRecUI();
+ }
+ function stopRecClock(){if(recordTimer){clearInterval(recordTimer);recordTimer=0;}}
+ function beginCountin(fromSec){
+  recState='countin';recordPauseAt=fromSec;
+  recordStartPerf=performance.now()+60000/recordBpm*4+75;
+  recordOrigin=recordStartPerf-fromSec*1000;
+  recordNextBeatPerf=recordStartPerf-60000/recordBpm*4;
+  recordBeatIndex=0;
+  stopRecClock();recordTimer=setInterval(scheduleRecordClock,40);
+  hint.textContent='Hitungan masuk 4 ketuk, lalu rekam pada '+recordBpm+' BPM.';
+  setRecUI();scheduleRecordClock();
+ }
+ function pauseRecording(){
+  if(recState!=='recording')return;
+  const sec=recPosition();flushRecording(sec);recordPauseAt=sec;recState='paused';stopRecClock();
+  for(let channel=0;channel<16;channel++){if(sustain[channel])recordEvents.push({sec,bytes:[0xB0|channel,64,0]});}
+  punchRange.max=String(Math.max(.1,Math.ceil(recordDuration*10)/10));punchSec.max=punchRange.max;
+  punchRange.value=String(Number(sec.toFixed(1)));punchSec.value=String(Number(sec.toFixed(1)));
+  hint.textContent='Jeda pada '+recSeconds(sec)+'. Geser titik rekam ulang kalau mau memperbaiki bagian sebelumnya.';
+  setRecUI();
+ }
+ function resumeRecording(){
+  if(recState!=='paused')return;
+  const sec=Math.max(0,Math.min(recordDuration,Number(punchSec.value)||0));
+  trimAt(sec);recordPauseAt=sec;beginCountin(sec);
+ }
+ function changePunch(value){
+  const val=Math.max(0,Math.min(recordDuration,Number(value)||0));
+  punchRange.value=String(val);punchSec.value=String(val);recordPauseAt=val;
+  clockEl.textContent=recSeconds(val);
+ }
+
  const active=new Map(),sustain=new Uint8Array(16),visualHeld=new Map();
  const MAX_VOICES=48;
  const gameSubscribers=new Set();
@@ -140,8 +223,8 @@
   sustain[channel]=down?1:0;
  }
  function recordEvent(command,channel,data1,data2){
-  if(!recording)return;
-  const sec=Math.max(0,(midiTime()-recordStarted)/1000);
+  if(recState!=='recording')return;
+  const sec=Math.max(0,(midiTime()-recordOrigin)/1000);
   recordEvents.push({sec,bytes:[command|channel,data1,data2]});
   const key=channel+':'+data1;
   if(command===0x90&&data2>0){
@@ -228,44 +311,43 @@
   finally{btn.disabled=false;}
  }
  function stopRecording(){
-  if(!recording)return;
-  const sec=Math.max(0,(midiTime()-recordStarted)/1000);
-  recordHeld.forEach(n=>{n.duration=Math.max(.025,sec-n.start);recordNotes.push(n);recordEvents.push({sec,bytes:[0x80|n.channel,n.midi,0]});});recordHeld.clear();
-  recording=false;recordBtn.textContent='● Rekam';recordBtn.classList.remove('is-recording');
-  exportBtn.disabled=recordEvents.length===0;rollBtn.disabled=recordNotes.length===0;
-  hint.textContent=recordNotes.length+' not tersimpan. Bisa dikirim ke Piano Roll atau unduh MIDI.';
+  if(recState==='idle')return;
+  if(recState==='recording'){const sec=recPosition();flushRecording(sec);recordPauseAt=sec;}
+  if(recState==='countin')recordPauseAt=Math.max(recordPauseAt,recordDuration);
+  stopRecClock();recState='idle';setRecUI();
+  hint.textContent=recordNotes.length+' not tersimpan · '+recSeconds(recordDuration)+' · '+recordBpm+' BPM. Bisa dikirim ke Piano Roll atau unduh MIDI.';
  }
  function toggleRecording(){
-  if(recording){stopRecording();return;}
+  if(recState!=='idle'){stopRecording();return;}
   if(!connected){message('Hubungkan controller sebelum merekam.',true);return;}
-  recording=true;recordStarted=midiTime();recordEvents=[];recordNotes=[];recordHeld.clear();
-  exportBtn.disabled=true;rollBtn.disabled=true;
-  recordBtn.textContent='■ Selesai';recordBtn.classList.add('is-recording');
-  hint.textContent='Merekam permainan asli tanpa quantize. Tekan Selesai untuk menyimpan.';
+  recordBpm=bpmValue();bpmInput.value=String(recordBpm);
+  try{localStorage.setItem(bpmKey,String(recordBpm));}catch(_){}
+  recordEvents=[];recordNotes=[];recordHeld.clear();recordDuration=0;recordPauseAt=0;
+  beginCountin(0);
  }
  function varLen(n){const a=[n&127];while((n>>=7)>0)a.unshift((n&127)|128);return a;}
  function u32(n){return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];}
  function exportMidi(){
-  if(recording)stopRecording();if(!recordEvents.length)return;
-  const ppq=480,ticksPerSecond=960;
-  const ev=[{t:0,priority:0,bytes:[0xff,0x51,3,0x07,0xA1,0x20]}];
-  for(const item of recordEvents){
-   ev.push({t:Math.round(item.sec*ticksPerSecond),priority:(item.bytes[0]&0xF0)===0x80?0:1,bytes:item.bytes});
+  if(recState!=='idle')stopRecording();if(!recordNotes.length)return;
+  const ppq=480,bpm=Math.max(40,Math.min(240,recordBpm)),ticksPerSecond=ppq*bpm/60;
+  const us=Math.round(60000000/bpm),ev=[{t:0,priority:0,bytes:[0xff,0x51,3,(us>>16)&255,(us>>8)&255,us&255]},{t:0,priority:0,bytes:[0xff,0x58,4,4,2,24,8]}];
+  for(const note of recordNotes){
+   const channel=note.channel||0,start=Math.max(0,Math.round(note.start*ticksPerSecond));
+   const finish=Math.max(start+1,Math.round((note.start+note.duration)*ticksPerSecond));
+   ev.push({t:start,priority:2,bytes:[0x90|channel,note.midi,note.velocity||90]});
+   ev.push({t:finish,priority:1,bytes:[0x80|channel,note.midi,0]});
   }
-  const endTick=Math.max(...ev.map(e=>e.t));
-  // Prevent hanging notes when a recording is stopped with a key still held.
-  for(const note of recordHeld.values())ev.push({t:endTick,priority:0,bytes:[0x80|note.channel,note.midi,0]});
+  for(const event of recordEvents){if((event.bytes[0]&0xf0)===0xb0)ev.push({t:Math.round(event.sec*ticksPerSecond),priority:0,bytes:event.bytes});}
   ev.sort((a,b)=>a.t-b.t||a.priority-b.priority);
-  const track=[];let prev=0;
-  for(const event of ev){track.push(...varLen(Math.max(0,event.t-prev)),...event.bytes);prev=event.t;}
+  const track=[];let prev=0;for(const event of ev){track.push(...varLen(Math.max(0,event.t-prev)),...event.bytes);prev=event.t;}
   track.push(0,0xff,0x2f,0);
   const header=[...('MThd').split('').map(c=>c.charCodeAt(0)),...u32(6),0,0,0,1,ppq>>8,ppq&255];
   const trackHeader=[...('MTrk').split('').map(c=>c.charCodeAt(0)),...u32(track.length)];
   const file=new Blob([new Uint8Array([...header,...trackHeader,...track])],{type:'audio/midi'});
-  const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download='KULIKIN_MIDI_Live.mid';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);
+  const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download='KULIKIN_Rekaman_'+bpm+'BPM.mid';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);
  }
  function disconnect(){
-  if(recording)stopRecording();allNotesOff();
+  if(recState!=='idle')stopRecording();allNotesOff();
   if(input)input.onmidimessage=null;input=null;connected=false;
   if(access)access.onstatechange=null;access=null;
   btn.classList.remove('midi-connected');btn.textContent='⌁ Hubungkan MIDI';
@@ -273,20 +355,26 @@
  }
  btn.addEventListener('click',()=>{if(connected)show();else connect();});
  deviceSelect.addEventListener('change',()=>selectDevice(deviceSelect.value));
+ setRecUI();
  $('#midi-live-record').addEventListener('click',toggleRecording);
+ pauseBtn.addEventListener('click',pauseRecording);
+ resumeBtn.addEventListener('click',resumeRecording);
+ punchRange.addEventListener('input',()=>changePunch(punchRange.value));
+ punchSec.addEventListener('input',()=>changePunch(punchSec.value));
+ bpmInput.addEventListener('change',()=>{if(recState==='idle'){recordBpm=bpmValue();bpmInput.value=String(recordBpm);try{localStorage.setItem(bpmKey,String(recordBpm));}catch(_){}}});
  $('#midi-live-export').addEventListener('click',exportMidi);
  $('#midi-live-to-roll').addEventListener('click',()=>{
-  if(recording)stopRecording();
-  if(!window.KULIKIN_LIVE_TO_ROLL?.(recordNotes))message('Belum ada not untuk Piano Roll.',true);
+  if(recState!=='idle')stopRecording();
+  if(!window.KULIKIN_LIVE_TO_ROLL?.(recordNotes,{bpm:recordBpm}))message('Belum ada not untuk Piano Roll.',true);
  });
  $('#midi-live-panic').addEventListener('click',()=>{allNotesOff();hint.textContent='Semua suara dihentikan.';});
  $('#midi-live-disconnect').addEventListener('click',disconnect);
- window.addEventListener('pagehide',()=>{allNotesOff();if(input)input.onmidimessage=null;});
+ window.addEventListener('pagehide',()=>{stopRecClock();allNotesOff();if(input)input.onmidimessage=null;});
  // Useful for automated testing with an injected Web MIDI device (not part of the public UI).
  window.KULIKIN_MIDI_LIVE_API={
   get connected(){return connected;},get deviceName(){return input?.name||'';},
   connect:async()=>{if(connected)return true;await connect();return connected;},
   subscribe:(handler)=>{if(typeof handler!=='function')return ()=>{};gameSubscribers.add(handler);return ()=>gameSubscribers.delete(handler);}
  };
- window.KULIKIN_MIDI_LIVE_DEBUG={get connected(){return connected;},get activeVoices(){return active.size;},get recordedNotes(){return recordNotes.length;},get recording(){return recording;},get volumePercent(){return liveVolume;},get dedicatedBus(){return Boolean(liveBus);}};
+ window.KULIKIN_MIDI_LIVE_DEBUG={get connected(){return connected;},get activeVoices(){return active.size;},get recordedNotes(){return recordNotes.length;},get recording(){return recState==='recording';},get recordState(){return recState;},get recordDuration(){return recordDuration;},get recordBpm(){return recordBpm;},get notes(){return recordNotes.map(n=>({...n}));},get volumePercent(){return liveVolume;},get dedicatedBus(){return Boolean(liveBus);}};
 })();

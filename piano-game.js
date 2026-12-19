@@ -1,4 +1,4 @@
-/* KULIKIN Piano Game v2.7.4 — practice MIDI with real-time USB MIDI input.
+/* KULIKIN Piano Game v2.7.5 — practice MIDI with real-time USB MIDI input.
  * The source MIDI is read-only. All judgements are onset+pitch based,
  * so slowing playback never quantizes or modifies note timings. */
 (()=>{'use strict';
@@ -17,7 +17,7 @@
  const current={active:false,playing:false,paused:false,finished:false,raf:0,speed:1,notes:[],rangeStart:0,rangeEnd:0,
   anchorSong:0,anchorMS:0,holdSong:0,score:0,combo:0,bestCombo:0,hits:0,misses:0,wrong:0,feedback:'',feedbackUntil:0,
   first:false,name:'',songDuration:0,signature:'',flash:null,
-  bpm:120,tempoMap:[],hasMidiTempo:false,division:480,meter:{numerator:4,denominator:4},beats:[],beatEvents:[],nextBeatIndex:0,countInBeatSec:.5};
+  bpm:120,tempoMap:[],hasMidiTempo:false,division:480,meter:{numerator:4,denominator:4},beats:[],beatEvents:[],nextBeatIndex:0,countInBeatSec:.5,effects:[],pulseUntil:0};
  let inputSubscription=null,observer=null,width=1100,height=450,dpr=1,keyUnit=20,metroCtx=null;
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  const timeText=t=>{t=Math.floor(Math.max(0,t));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
@@ -73,6 +73,7 @@
   const total=current.hits+current.misses+current.wrong;
   $('#piano-game-accuracy').textContent=total?Math.round(100*current.hits/total)+'%':'—';
   $('#piano-game-results').textContent=current.hits+' / '+current.misses+' / '+current.wrong;
+  panel.dataset.streak=String(current.combo>=8);
  }
  function feedback(text,kind='neutral',ms=820){
   current.feedback=text;current.feedbackUntil=performance.now()+ms;
@@ -145,7 +146,7 @@
   const [a,b]=segment();current.rangeStart=a;current.rangeEnd=b;
   if(b-a<.2){message.textContent='Bagian terlalu pendek.';return;}
   current.notes.forEach(n=>n.status='pending');current.score=0;current.combo=0;current.bestCombo=0;current.hits=0;current.misses=0;current.wrong=0;
-  current.finished=false;current.paused=false;current.playing=true;current.speed=Number(speedInput.value)||1;
+  current.effects=[];current.finished=false;current.paused=false;current.playing=true;current.speed=Number(speedInput.value)||1;
   // Four MIDI beats of count-in, stretched by the chosen practice speed.
   current.countInBeatSec=60/tempoAt(a);current.anchorSong=a-4*current.countInBeatSec;
   current.anchorMS=performance.now();current.holdSong=current.anchorSong;planBeats();ensureMetro();tempoText(a);
@@ -175,10 +176,10 @@
    const base=perfect?100:good?70:40,bonus=Math.floor(current.combo/10)*5;
    const points=base+bonus;current.score+=points;
    feedback((perfect?'PERFECT':good?'GREAT':'GOOD')+' +'+points,perfect?'perfect':good?'good':'okay');
-   flash(midi,'correct');
+   addImpact(midi,perfect?'perfect':'good',ms);flash(midi,'correct');
   }else{
    current.wrong++;current.combo=0;current.score=Math.max(0,current.score-20);
-   feedback('SALAH TUTS −20','bad');flash(midi,'wrong');
+   feedback('SALAH TUTS −20','bad');addImpact(midi,'bad',ms);flash(midi,'wrong');
   }
   updateScore();draw(ms);
  }
@@ -213,6 +214,16 @@
   ctx.fillText(text,left+badgeW/2,top+badgeH/2+.5);
   ctx.restore();
  }
+ function addImpact(midi,grade,ms){
+  const p=midipos(midi),cx=p.x+p.w/2;
+  current.pulseUntil=ms+380;
+  const color=grade==='bad'?'#ff8c87':grade==='perfect'?'#92ffda':'#a4dfff';
+  for(let i=0;i<7;i++){
+   const a=Math.PI*2*(i/7)+((i%3)*.22),speed=26+(i%4)*16;
+   current.effects.push({x:cx,y:height-6,vx:Math.cos(a)*speed,vy:-Math.abs(Math.sin(a))*speed-10,when:ms,end:ms+480,color});
+  }
+  if(current.effects.length>60)current.effects.splice(0,current.effects.length-60);
+ }
  function initKeys(){if(keys.children.length)return;
   for(const m of white){const p=midipos(m),k=document.createElement('button');k.className='piano-game-white';k.type='button';k.dataset.gameMidi=m;k.title=midiName(m);k.style.left=(p.x/52/keyUnit*100)+'%';k.style.width=(1/52*100)+'%';if(m%12===0)k.textContent=midiName(m);keys.append(k);}
   for(const m of black){const p=midipos(m),k=document.createElement('button');k.className='piano-game-black';k.type='button';k.dataset.gameMidi=m;k.title=midiName(m);k.style.left=(p.x/(52*keyUnit)*100)+'%';k.style.width=(p.w/(52*keyUnit)*100)+'%';keys.append(k);}
@@ -227,8 +238,15 @@
   if(!current.active)return;const ctx=canvas.getContext('2d');if(!ctx)return;
   const w=width,h=height,head=nowSong(ms),speed=Math.max(.1,current.speed),pixelsPerRealSec=h/3.3;
   ctx.clearRect(0,0,w,h);
-  const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#0d1826');bg.addColorStop(.55,'#142731');bg.addColorStop(1,'#081a23');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-  for(let i=0;i<52;i++){const x=i*keyUnit;ctx.fillStyle=i%2?'#ffffff04':'#36d4df06';ctx.fillRect(x,0,keyUnit,h);ctx.strokeStyle='#a8b7c514';ctx.beginPath();ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,h);ctx.stroke();}
+  const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#0a1928');bg.addColorStop(.5,'#112a36');bg.addColorStop(1,'#061c27');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  const ambience=ctx.createRadialGradient(w*.48,h*.88,10,w*.48,h*.88,w*.52);ambience.addColorStop(0,'#35dcba17');ambience.addColorStop(1,'#18374d00');ctx.fillStyle=ambience;ctx.fillRect(0,0,w,h);
+  for(let i=0;i<52;i++){const x=i*keyUnit;ctx.fillStyle=i%2?'#ffffff03':'#42dcd909';ctx.fillRect(x,0,keyUnit,h);ctx.strokeStyle='#a8b7c513';ctx.beginPath();ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,h);ctx.stroke();}
+  const hitGuide=ctx.createLinearGradient(0,h-160,0,h);hitGuide.addColorStop(0,'#55dab300');hitGuide.addColorStop(1,'#59ffce15');ctx.fillStyle=hitGuide;ctx.fillRect(0,h-160,w,160);
+  // Quiet register hints keep left-hand and right-hand lanes legible without a second keyboard.
+  const split=midipos(60).x;
+  ctx.save();ctx.setLineDash([5,8]);ctx.strokeStyle='#83c8c42c';ctx.beginPath();ctx.moveTo(split,0);ctx.lineTo(split,h);ctx.stroke();ctx.setLineDash([]);
+  ctx.font='750 10px system-ui';ctx.textBaseline='top';ctx.fillStyle='#86cffa7a';ctx.textAlign='left';ctx.fillText('◀ TANGAN KIRI',12,12);
+  ctx.textAlign='right';ctx.fillStyle='#ffcd9a8d';ctx.fillText('TANGAN KANAN ▶',w-12,12);ctx.restore();
   // Grid follows the original MIDI beat positions, even when BPM changes mid-song.
   for(const beat of current.beats){if(beat.sec<head-1*speed)continue;if(beat.sec>head+3.4*speed)break;
    const y=h-((beat.sec-head)/speed)*pixelsPerRealSec;if(y<0||y>h)continue;
@@ -254,10 +272,17 @@
    // The note name lives at its lower tip, never detached by the hit line.
    drawBarLabel(ctx,n,x,barTop,nw,barHeight,z,barLabels);
   }
+  current.effects=current.effects.filter(f=>f.end>ms);
+  for(const fx of current.effects){const life=(ms-fx.when)/1000,opacity=Math.max(0,1-(ms-fx.when)/480);ctx.globalAlpha=opacity*.85;ctx.fillStyle=fx.color;
+   ctx.beginPath();ctx.arc(fx.x+fx.vx*life,fx.y+fx.vy*life+30*life*life,Math.max(.5,2.6*(1-life)),0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=1;
   ctx.shadowColor='#58f2d6';ctx.shadowBlur=18;ctx.fillStyle='#6affdf';ctx.fillRect(0,h-4,w,4);ctx.shadowBlur=0;
   const counting=current.playing&&head<current.rangeStart;
   const counter=$('#piano-game-countdown');counter.hidden=!counting;
   if(counting)counter.textContent=String(Math.max(1,Math.min(4,Math.ceil((current.rangeStart-head)/current.countInBeatSec))));
+  const progressed=clamp((Math.max(current.rangeStart,head)-current.rangeStart)/Math.max(.01,current.rangeEnd-current.rangeStart),0,1);
+  const fill=$('#piano-game-progress-fill'),percent=$('#piano-game-progress-percent');
+  if(fill)fill.style.width=Math.round(progressed*100)+'%';if(percent)percent.textContent=Math.round(progressed*100)+'%';
   $('#piano-game-position').textContent=timeText(clamp(head,current.rangeStart,current.rangeEnd))+' / '+timeText(current.rangeEnd)+' · Kecepatan '+Math.round(speed*100)+'%';
   const upcoming=current.notes.filter(n=>n.status==='pending'&&n.start>=Math.max(current.rangeStart,head-.05*speed)&&n.start<current.rangeEnd).slice(0,6);
   $('#piano-game-next').textContent='Tekan: '+(upcoming.length?upcoming.map(n=>midiName(n.midi)).join(' · '):'—');

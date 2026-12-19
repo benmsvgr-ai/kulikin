@@ -29,3 +29,23 @@
 .midi-live-volume output{color:#9ef4d0;font-variant-numeric:tabular-nums;min-width:40px;text-align:right}
 .midi-live-volume input[type=range]{width:120px;max-width:100%;height:5px;accent-color:#69dfbb;cursor:pointer}
 @media(max-width:600px){.midi-live-volume{width:100%}.midi-live-volume input[type=range]{flex:1;width:auto;min-width:130px}}
+
+/* v2.7.5 — MIDI recorder: BPM, metronome, punch-in edit. */
+.midi-live-recorder{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 9px;border:1px solid #567278;background:linear-gradient(120deg,#152b35,#10222a);border-radius:10px}
+.midi-live-recorder>label{display:flex;align-items:center;gap:7px;color:#c7e4e3;font-size:11px;font-weight:650;white-space:nowrap}
+.midi-live-bpm-control{display:inline-flex;align-items:center;gap:3px;color:#89ead9;font-size:10px}
+#midi-live-bpm{width:57px;background:#091924;border:1px solid #4a7b7e;border-radius:6px;padding:6px 4px;color:#edfff9;font:750 13px system-ui;text-align:center;box-sizing:border-box}
+#midi-live-bpm:disabled{opacity:.7}
+.midi-live-recorder .outline-btn.small{min-height:31px}
+.midi-live-clock{color:#c9f3e8;font-weight:750;font-size:13px;min-width:56px;font-variant-numeric:tabular-nums;text-align:center}
+.midi-live-click input{accent-color:#60d6b8;cursor:pointer}
+.midi-live-punch[hidden]{display:none!important}
+.midi-live-punch{width:100%;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px;border:1px solid #568b8b;border-radius:11px;background:linear-gradient(110deg,#18353b,#122930)}
+.midi-live-punch-top{min-width:160px;display:flex;flex-direction:column;gap:4px;color:#effffa}
+.midi-live-punch-top strong{font-size:12px}
+.midi-live-punch-top span{font-size:10px;color:#b9d4d2}
+#midi-live-punch-range{flex:1;min-width:135px;accent-color:#65dcc5;cursor:pointer}
+.midi-live-punch>label{display:flex;align-items:center;gap:6px;color:#c7e8df;font-size:11px}
+#midi-live-punch-seconds{width:65px;padding:7px;background:#0b1d27;color:#fff;border:1px solid #587c82;border-radius:7px;font-size:12px}
+.midi-live-recorder .is-recording{background:#b83d5b!important;border-color:#eb8494!important;color:#fff!important;box-shadow:0 0 0 3px #ea65731d}
+@media(max-width:680px){.midi-live-recorder{width:100%}.midi-live-punch-top{flex-basis:100%}.midi-live-punch>label{order:2}}

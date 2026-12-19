@@ -86,3 +86,39 @@ body.roll-fullscreen .roll-panel.piano-game-active .piano-game-keys{height:clamp
 body.roll-fullscreen .roll-panel.piano-game-active .piano-game-tip{font-size:10px;min-height:12px}
 @media(max-height:700px){body.roll-fullscreen .roll-panel.piano-game-active .piano-game-header p{display:none}body.roll-fullscreen .roll-panel.piano-game-active .piano-game-scorebar>div{min-height:36px}body.roll-fullscreen .roll-panel.piano-game-active .piano-game-keys{height:85px!important;flex-basis:85px!important}}
 @media(max-width:760px){.piano-game-controls .piano-game-tempo{order:-1}.piano-game-tempo small{display:none}.piano-game-scorebar{grid-template-columns:repeat(2,minmax(0,1fr))}.piano-game-scorebar .piano-game-judgement{grid-column:1/-1}}
+
+/* v2.7.5 — refreshed performance stage, subtle arcade accents, no additional keyboard. */
+.roll-panel.piano-game-active .piano-game-panel{background:
+ radial-gradient(ellipse 80% 65% at 97% 0%,rgba(35,170,160,.13),transparent 78%),
+ linear-gradient(135deg,#142731 0%,#0c1b29 53%,#101f2a 100%);border:1px solid #3b6267!important;box-shadow:inset 0 1px 0 #ffffff11,0 15px 38px #010c1428}
+.piano-game-header{padding:8px 7px 4px;border-bottom:1px solid #5b989126}
+.piano-game-header h3{font-weight:850;font-size:23px;letter-spacing:-.9px;color:#eafff9}
+.piano-game-arcade-accent{font-size:10px;letter-spacing:2px;padding:4px 6px;margin-left:4px;display:inline-block;vertical-align:middle;border-radius:5px;background:#57c6b824;color:#7cf4cf;border:1px solid #61dbc14b}
+.piano-game-scorebar>div{background:linear-gradient(132deg,#132c39,#0d2530);border-color:#46666c;position:relative;overflow:hidden}
+.piano-game-scorebar>div:first-child{background:linear-gradient(130deg,#1e3b3d,#102e32);border-color:#429b91}
+.piano-game-scorebar>div:first-child strong{color:#9cffe0;font-size:27px;letter-spacing:-.6px}
+.piano-game-scorebar>div:nth-child(2) strong{color:#f2d69b}
+.piano-game-scorebar>div:nth-child(3) strong{color:#bcddff}
+.piano-game-scorebar>div:not(:last-child)::before{content:"";position:absolute;inset:0 auto 0 0;width:2px;background:linear-gradient(#66edd7,transparent);opacity:.6}
+.piano-game-scorebar .piano-game-judgement{background:linear-gradient(132deg,#193d3c,#164042);box-shadow:inset 0 0 17px #63deca13}
+.piano-game-judgement[data-grade="perfect"]{background:linear-gradient(120deg,#185441,#206a52);text-shadow:0 0 16px #63ffd8}
+.piano-game-judgement[data-grade="good"]{background:linear-gradient(120deg,#174257,#1d4c69)}
+.piano-game-judgement[data-grade="bad"]{background:linear-gradient(120deg,#522f3a,#2c252d)}
+.piano-game-controls{padding:3px 2px}
+.piano-game-controls #piano-game-start{box-shadow:0 2px 12px #50d6a22d}
+.piano-game-progress{display:flex;align-items:center;gap:9px;min-height:7px;padding:0 3px}
+.piano-game-progress-track{flex:1;height:5px;border-radius:99px;background:#24404c;box-shadow:inset 0 0 8px #071a22;border:1px solid #4f727936;overflow:hidden}
+#piano-game-progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#42b6cc,#72f4ba 55%,#f4d994);border-radius:inherit;box-shadow:0 0 10px #63e5cb}
+#piano-game-progress-percent{min-width:31px;text-align:right;color:#9ccdc8;font-size:10px;font-weight:750;font-variant-numeric:tabular-nums}
+.piano-game-scroller{border:1px solid #538080;box-shadow:inset 0 0 35px #040f19,0 7px 25px #030d182a;position:relative}
+.piano-game-scroller::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,#69dfc270,transparent);z-index:1;pointer-events:none}
+.piano-game-track-heading{color:#bddad9}
+.piano-game-keys{border-top:4px solid #7affd6;box-shadow:0 -5px 18px #34dcb736}
+.piano-game-tip{color:#91b7b8}
+body.roll-fullscreen .piano-game-scorebar>div{border-radius:9px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-progress{flex:0 0 auto}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-panel{gap:5px!important}
+@media(max-width:700px){.piano-game-header h3{font-size:19px}.piano-game-scorebar>div:first-child strong{font-size:22px}}
+@media(prefers-reduced-motion:reduce){#piano-game-progress-fill{transition:none!important}}
+.piano-game-panel[data-streak="true"] .piano-game-scorebar>div:nth-child(2){border-color:#e5c07b;background:linear-gradient(125deg,#483d29,#193139)}
+.piano-game-panel[data-streak="true"] .piano-game-scorebar>div:nth-child(2) strong{text-shadow:0 0 14px #ffd186a8}

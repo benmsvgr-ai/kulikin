@@ -504,14 +504,15 @@ function updateRollTransposeUI(){
 let rollPracticeMode=false, rollPreparedNotes=[]; // Source MIDI durations are the default, no hidden practice shortening.
 const rollState={notes:[],seconds:16,playing:false,timers:[],raf:0,playStarted:0,playBase:0,playhead:-2.8,rate:1,objectURL:null,sourceBuffer:null,filename:'',worker:null,sourcePCM:null,sourceRate:11025,midiTempoMap:null,midiDivision:480,midiBpm:110,midiMeter:{numerator:4,denominator:4}};
 // Import a live MIDI take without quantizing or altering the timestamps.
-window.KULIKIN_LIVE_TO_ROLL=(events)=>{
+window.KULIKIN_LIVE_TO_ROLL=(events, options={})=>{
  const notes=(Array.isArray(events)?events:[]).filter(n=>Number.isInteger(n.midi)&&n.midi>=21&&n.midi<=108&&Number.isFinite(n.start)&&Number.isFinite(n.duration)&&n.duration>0)
   .map(n=>({midi:n.midi,start:Math.max(0,n.start),duration:Math.max(.025,n.duration),velocity:n.velocity||80,source:'midi-live'}))
   .sort((a,b)=>a.start-b.start||a.midi-b.midi);
  if(!notes.length)return false;
- stopRoll();rollState.notes=notes;rollState.midiAll=null;rollState.midiTempoMap=null;
- rollState.sourceBuffer=null;rollState.sourcePCM=null;rollState.midiBpm=120;rollState.midiDivision=480;rollState.midiMeter={numerator:4,denominator:4};
- $('#midi-track-info').hidden=true;$('#roll-bpm').value='120';
+ const liveBpm=Math.max(40,Math.min(240,Math.round(Number(options.bpm)||120)));
+ stopRoll();rollState.notes=notes;rollState.midiAll=null;rollState.midiTempoMap=[{tick:0,sec:0,us:Math.round(60000000/liveBpm),bpm:liveBpm}];
+ rollState.sourceBuffer=null;rollState.sourcePCM=null;rollState.midiBpm=liveBpm;rollState.midiDivision=480;rollState.midiMeter={numerator:4,denominator:4};
+ $('#midi-track-info').hidden=true;$('#roll-bpm').value=String(liveBpm);
  rollState.seconds=Math.max(16,notes.reduce((v,n)=>Math.max(v,n.start+n.duration),0)+2);rollState.playhead=-2.8;rollState.filename='KULIKIN_Live_MIDI';
  window.KulikinUI?.source('USB MIDI Live','MIDI');
  renderRoll();
