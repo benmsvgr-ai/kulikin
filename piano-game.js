@@ -1,4 +1,4 @@
-/* KULIKIN Piano Game v2.7.2 — practice MIDI with real-time USB MIDI input.
+/* KULIKIN Piano Game v2.7.4 — practice MIDI with real-time USB MIDI input.
  * The source MIDI is read-only. All judgements are onset+pitch based,
  * so slowing playback never quantizes or modifies note timings. */
 (()=>{'use strict';
@@ -187,30 +187,31 @@
   setTimeout(()=>key.classList.remove('game-correct','game-wrong'),170);
  }
 
- function drawPill(ctx,x,y,w,h,fill,stroke,text,textColor='#eafcff'){
-  ctx.save();
-  ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.lineWidth=1;
-  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,Math.min(8,h/2));else ctx.rect(x,y,w,h);
+ // Each note owns its own label, attached to the LOWER END of the falling bar.
+ // The previous helper made detached badges above the keyboard; do not use it.
+ function drawBarLabel(ctx, n, x, y, barW, barH, lower, used){
+  const text=midiName(n.midi);
+  const baseSize=width<650?9:11;
+  ctx.save();ctx.font='800 '+baseSize+'px system-ui, sans-serif';
+  const contentW=Math.ceil(ctx.measureText(text).width),badgeW=Math.min(48,Math.max(barW,contentW+7,24)),badgeH=17;
+  const cx=x+barW/2;
+  let left=clamp(cx-badgeW/2,2,width-badgeW-2),top=clamp(lower-badgeH-2,2,height-badgeH-2);
+  // Nearby notes (including chords) may have labels wider than their bar.
+  // Move a colliding label a LITTLE upward, keeping it on the same note.
+  for(let step=0;step<5;step++){
+   if(!used.some(r=>left<r.x+r.w+1&&left+badgeW>r.x-1&&top<r.y+r.h+1&&top+badgeH>r.y-1))break;
+   top=Math.max(2,Math.min(lower-badgeH-2-(step+1)*19,height-badgeH-2));
+  }
+  used.push({x:left,y:top,w:badgeW,h:badgeH});
+  const border=n.status==='hit'?'#9cfbda':n.midi<60?'#76d7ff':'#ffc28f';
+  ctx.fillStyle='rgba(8,23,34,.93)';ctx.strokeStyle=border;ctx.lineWidth=1;
+  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(left,top,badgeW,badgeH,4);else ctx.rect(left,top,badgeW,badgeH);
   ctx.fill();ctx.stroke();
-  ctx.fillStyle=textColor;ctx.font='600 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x+w/2,y+h/2+0.5);
+  ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';
+  const fittedSize=contentW>badgeW-5?Math.max(8,Math.floor(baseSize*(badgeW-5)/contentW)):baseSize;
+  ctx.font='800 '+fittedSize+'px system-ui, sans-serif';
+  ctx.fillText(text,left+badgeW/2,top+badgeH/2+.5);
   ctx.restore();
- }
- function drawHitLabels(ctx,head,speed,h){
-  const candidates=current.notes.filter(n=>n.status==='pending'&&n.start>=Math.max(current.rangeStart,head-.05*speed)&&n.start<current.rangeEnd).slice(0,8);
-  if(!candidates.length)return;
-  const firstBeat=candidates[0].start;
-  const cluster=candidates.filter(n=>Math.abs(n.start-firstBeat)<=Math.max(.02,.18*speed));
-  const lanes=[];
-  for(const n of cluster){
-   const p=midipos(n.midi),cx=p.x+p.w/2,label=midiName(n.midi),w=Math.max(28,Math.min(54,10+label.length*8)),baseY=h-30;
-   let y=baseY,row=0;
-   while(lanes.some(item=>Math.abs(item.cx-cx)<Math.max(item.w,w)*.55&&item.row===row)){row++;y=baseY-(row*20);} 
-   lanes.push({cx,w,row,y,label,black:p.black,midi:n.midi});
-  }
-  for(const item of lanes){
-   const x=clamp(item.cx-item.w/2,4,width-item.w-4),fill=item.black?'rgba(9,23,35,.92)':'rgba(23,52,66,.92)',stroke=item.black?'#6ef5d3':'#9cc8ff';
-   drawPill(ctx,x,item.y,item.w,18,fill,stroke,item.label);
-  }
  }
  function initKeys(){if(keys.children.length)return;
   for(const m of white){const p=midipos(m),k=document.createElement('button');k.className='piano-game-white';k.type='button';k.dataset.gameMidi=m;k.title=midiName(m);k.style.left=(p.x/52/keyUnit*100)+'%';k.style.width=(1/52*100)+'%';if(m%12===0)k.textContent=midiName(m);keys.append(k);}
@@ -233,7 +234,7 @@
    const y=h-((beat.sec-head)/speed)*pixelsPerRealSec;if(y<0||y>h)continue;
    ctx.strokeStyle=beat.accent?'#57cabe66':'#68a0a624';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();
   }
-  const firstVisible=head-8*speed,lastVisible=head+3.5*speed;
+  const firstVisible=head-8*speed,lastVisible=head+3.5*speed,barLabels=[];
   for(const n of current.notes){
    if(n.start<current.rangeStart||n.start>=current.rangeEnd||n.status==='miss')continue;
    if(n.start>lastVisible)break;
@@ -242,15 +243,18 @@
     bottom=h-((n.start-head)/speed)*pixelsPerRealSec,top=bottom-(n.duration/speed)*pixelsPerRealSec;
    if(bottom<0||top>h)continue;
    const y=clamp(top,-4,h+4),z=clamp(bottom,-4,h+4),nheight=z-y;
-   if(nheight<2)continue;
+   if(nheight<=0)continue;
+   // Very short MIDI notes still need room for their name. This changes only
+   // the VISUAL bar length, never the note's onset/duration or game scoring.
+   const barTop=Math.max(0,z-Math.max(31,nheight)),barHeight=z-barTop;
    const shade=n.status==='hit'?['#29edba','#b4ffe2']:n.status==='miss'?['#5b7182','#758a99']:n.midi<60?['#167cbb','#95e1ff']:['#dc7e4a','#ffd19e'];
    const gradient=ctx.createLinearGradient(x,y,x+nw,y);gradient.addColorStop(0,shade[0]);gradient.addColorStop(.5,shade[1]);gradient.addColorStop(1,shade[0]);ctx.fillStyle=gradient;
    ctx.globalAlpha=n.status==='miss'?.35:1;ctx.shadowBlur=n.status==='hit'?12:5;ctx.shadowColor=n.status==='hit'?'#4dffbc90':n.midi<60?'#35b4fe55':'#ff9d5555';
-   ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,nw,nheight,Math.min(5,nheight/2));else ctx.rect(x,y,nw,nheight);ctx.fill();ctx.globalAlpha=1;ctx.shadowBlur=0;
-   if(nheight>26&&nw>18){ctx.fillStyle='#09202c';ctx.font='bold 9px system-ui';ctx.fillText(noteName[n.midi%12],x+3,y+14);}
+   ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,barTop,nw,barHeight,Math.min(5,barHeight/2));else ctx.rect(x,barTop,nw,barHeight);ctx.fill();ctx.globalAlpha=1;ctx.shadowBlur=0;
+   // The note name lives at its lower tip, never detached by the hit line.
+   drawBarLabel(ctx,n,x,barTop,nw,barHeight,z,barLabels);
   }
   ctx.shadowColor='#58f2d6';ctx.shadowBlur=18;ctx.fillStyle='#6affdf';ctx.fillRect(0,h-4,w,4);ctx.shadowBlur=0;
-  drawHitLabels(ctx,head,speed,h);
   const counting=current.playing&&head<current.rangeStart;
   const counter=$('#piano-game-countdown');counter.hidden=!counting;
   if(counting)counter.textContent=String(Math.max(1,Math.min(4,Math.ceil((current.rangeStart-head)/current.countInBeatSec))));
