@@ -92,7 +92,7 @@ function syncSharedRootOptions(){
 function updateRootOptions(){let opt=NOTE_LABELS.map((n,i)=>({value:i,label:n}));setGlobalSelect('#global-key',opt,state.key);setGlobalSelect('#root-note',opt,state.root);setGlobalSelect('#bass-note',[{value:-1,label:'Tanpa slash'},...opt],state.bass);syncSharedRootOptions()}
 function initControls(){updateRootOptions();setGlobalSelect('#global-scale',Object.entries(SCALES).map(([value,a])=>({value,label:a.label})),state.scale);setGlobalSelect('#chord-quality',Object.entries(QUALITY).map(([value,q])=>({value,label:q.label})),state.quality);$('#year').textContent='2026';$('#bpm-value').textContent=$('#bpm').value+' BPM';}
 function currentChord(){return chordObj(state.root,state.quality,state.bass)}
-function audioContext(){if(!state.sound)return null;if(!audio){const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx){toast('Browser ini belum mendukung audio Web Audio.');return null;}audio=new Ctx();master=audio.createDynamicsCompressor();master.threshold.value=-16;master.knee.value=24;master.ratio.value=3;master.attack.value=.006;master.release.value=.3;const gain=audio.createGain();gain.gain.value=.7;master.connect(gain);gain.connect(audio.destination);}if(audio.state==='suspended'){audio.resume().catch(err=>{console.warn('Audio belum dapat dibuka:',err);sampleIndicator('Klik Tes suara untuk mengaktifkan audio');});}return audio}
+function audioContext(){if(!state.sound)return null;if(!audio){const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx){toast('Browser ini belum mendukung audio Web Audio.');return null;}audio=new Ctx({latencyHint:'interactive'});master=audio.createDynamicsCompressor();master.threshold.value=-16;master.knee.value=24;master.ratio.value=3;master.attack.value=.006;master.release.value=.3;const gain=audio.createGain();gain.gain.value=.7;master.connect(gain);gain.connect(audio.destination);}if(audio.state==='suspended'){audio.resume().catch(err=>{console.warn('Audio belum dapat dibuka:',err);sampleIndicator('Klik Tes suara untuk mengaktifkan audio');});}return audio}
 // TimGM6mb sampled grand piano bank: 17 notes, one every minor third.
 // Unlike oscillators these are recordings of a sampled acoustic piano.
 let pianoSamples=new Map(),pianoBankLoading=null,pianoBankReady=false,pianoQueue=[];
@@ -151,6 +151,30 @@ function tone(midi,when=null,duration=.8,volume=.30){
  sampledTone(midi,Math.max(ctx.currentTime+.006,when??ctx.currentTime+.008),duration,volume);
 }
 
+// Browser-only USB MIDI live: direct sample access; no network or timers on note-on.
+// The sampler owns its voices and envelopes; Studio audio remains unchanged.
+window.KULIKIN_LIVE_AUDIO={
+ prepare:async()=>{
+  if(!state.sound)return {ok:false,reason:'Aktifkan OUTPUT AUDIO dahulu.'};
+  const ctx=audioContext();if(!ctx)return {ok:false,reason:'Web Audio tidak didukung.'};
+  try{if(ctx.state!=='running')await ctx.resume();await loadPianoBank();}
+  catch(err){return {ok:false,reason:'Gagal memuat piano: '+err.message};}
+  return {ok:pianoBankReady,reason:pianoBankReady?'':'Sampel piano tidak siap.'};
+ },
+ context:()=>audio,
+ destination:()=>master,
+ getSample:midi=>{
+  const premium=window.KULIKIN_CONCERT?.getNearestSample?.(midi);
+  if(premium)return premium;
+  if(!pianoBankReady||!pianoSamples.size)return null;
+  let base=null,dist=999;
+  for(const k of pianoSamples.keys()){const d=Math.abs(k-midi);if(d<dist){dist=d;base=k;}}
+  return base===null?null:{buffer:pianoSamples.get(base),base,quality:'local'};
+ },
+ isEnabled:()=>state.sound,
+ premiumReady:()=>Boolean(window.KULIKIN_CONCERT?.ready),
+ sampleStatus:()=>pianoBankReady
+};
 function playNote(midi){tone(midi+state.transpose,null,.7,.30);flashKey(midi)}
 window.KULIKIN_SCORE_TONE = (midi, duration=.7) => tone(midi+state.transpose,null,duration,.24);
 // Bank Lick uses the same decoded grand-piano samples as Piano Studio.
@@ -479,6 +503,23 @@ function updateRollTransposeUI(){
 }
 let rollPracticeMode=false, rollPreparedNotes=[]; // Source MIDI durations are the default, no hidden practice shortening.
 const rollState={notes:[],seconds:16,playing:false,timers:[],raf:0,playStarted:0,playBase:0,playhead:-2.8,rate:1,objectURL:null,sourceBuffer:null,filename:'',worker:null,sourcePCM:null,sourceRate:11025,midiTempoMap:null,midiDivision:480,midiBpm:110};
+// Import a live MIDI take without quantizing or altering the timestamps.
+window.KULIKIN_LIVE_TO_ROLL=(events)=>{
+ const notes=(Array.isArray(events)?events:[]).filter(n=>Number.isInteger(n.midi)&&n.midi>=21&&n.midi<=108&&Number.isFinite(n.start)&&Number.isFinite(n.duration)&&n.duration>0)
+  .map(n=>({midi:n.midi,start:Math.max(0,n.start),duration:Math.max(.025,n.duration),velocity:n.velocity||80,source:'midi-live'}))
+  .sort((a,b)=>a.start-b.start||a.midi-b.midi);
+ if(!notes.length)return false;
+ stopRoll();rollState.notes=notes;rollState.midiAll=null;rollState.midiTempoMap=null;
+ rollState.sourceBuffer=null;rollState.sourcePCM=null;rollState.midiBpm=120;rollState.midiDivision=480;
+ $('#midi-track-info').hidden=true;$('#roll-bpm').value='120';
+ rollState.seconds=Math.max(16,notes.reduce((v,n)=>Math.max(v,n.start+n.duration),0)+2);rollState.playhead=-2.8;rollState.filename='KULIKIN_Live_MIDI';
+ window.KulikinUI?.source('USB MIDI Live','MIDI');
+ renderRoll();
+ document.querySelector('[data-page="transcribe"]')?.click();
+ openTranscribeTab('roll',true);
+ return true;
+};
+
 const ROLL_H=20,ROLL_LOW=21,ROLL_HIGH=108;
 let FALL_W=26,FALL_B=17,FALL_WIDTH=1352,FALL_H=460,FALL_LOW=21,FALL_HIGH=108,FALL_LOOKAHEAD=3.15;
 const fallWhites=Array.from({length:FALL_HIGH-FALL_LOW+1},(_,i)=>FALL_LOW+i).filter(n=>![1,3,6,8,10].includes(n%12));

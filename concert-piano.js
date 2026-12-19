@@ -71,5 +71,11 @@
   src.start(start);src.stop(end+.01);
   return true;
  }
- window.KULIKIN_CONCERT={load,play,get ready(){return ready;},get sampleCount(){return buffers.size;},get loading(){return started;}};
+ function getNearestSample(midi){
+  if(!ready||!buffers.size)return null;
+  const keys=[...buffers.keys()],target=Math.max(21,Math.min(108,Number(midi)||60));
+  const base=keys.reduce((a,b)=>Math.abs(b-target)<Math.abs(a-target)?b:a,keys[0]);
+  return {buffer:buffers.get(base),base,quality:'concert'};
+ }
+ window.KULIKIN_CONCERT={load,play,getNearestSample,get ready(){return ready;},get sampleCount(){return buffers.size;},get loading(){return started;}};
 })();
