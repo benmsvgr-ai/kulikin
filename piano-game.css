@@ -1,0 +1,52 @@
+/* Piano Game v2.7.0: integrated into Transkripsi Lagu / Piano Roll */
+.piano-game-mode-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 16px;padding:5px;border:1px solid #36565b;border-radius:12px;background:#122429}
+.piano-game-tab{border:1px solid transparent;background:transparent;color:#9dbdc5;border-radius:9px;padding:10px 17px;font-size:12px;font-weight:750;cursor:pointer;white-space:nowrap}
+.piano-game-tab:hover{background:#1c3840;color:#e4fffa}
+.piano-game-tab.is-current{background:#56cbb9;color:#08272a;box-shadow:0 3px 13px #45bcb027}
+.piano-game-tab-hint{font-size:11px;color:#84acb7;margin-left:auto;padding:0 9px}
+.piano-game-panel[hidden]{display:none!important}
+.piano-game-panel{display:flex;flex-direction:column;gap:10px;padding:15px;border:1px solid #416765;border-radius:14px;background:radial-gradient(circle at 82% 3%,#23404366,transparent 35%),#101c25;box-shadow:inset 0 1px 0 #85ffe00e}
+.piano-game-header{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.piano-game-kicker{font-size:10px;color:#65dfc7;letter-spacing:1.6px;font-weight:800}
+.piano-game-header h3{font-size:21px;color:#f0fff8;line-height:1.15;margin:5px 0 6px;letter-spacing:-.5px}
+.piano-game-header p{font-size:12px;color:#aac4cd;max-width:680px;margin:0;overflow-wrap:anywhere}
+.piano-game-connection{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+#piano-game-device{font-size:11px;color:#9bb8c7}#piano-game-device.is-connected{color:#77e7c3}
+.piano-game-scorebar{display:grid;grid-template-columns:1fr 1fr 1fr 1.2fr minmax(110px,1.5fr);align-items:stretch;gap:8px}
+.piano-game-scorebar>div{background:#0d212b;border:1px solid #314b54;border-radius:10px;display:flex;justify-content:center;flex-direction:column;padding:12px;gap:5px;min-height:60px}
+.piano-game-scorebar span{font-size:10px;font-weight:700;letter-spacing:.75px;color:#9ab4c4}
+.piano-game-scorebar strong{font-size:23px;line-height:1.15;color:#fff;font-variant-numeric:tabular-nums}
+.piano-game-scorebar .piano-game-judgement{font-size:16px;font-weight:850;letter-spacing:.15px;color:#9aeed7;align-items:center;text-align:center;background:linear-gradient(115deg,#12343a,#17313a)}
+.piano-game-judgement[data-grade="perfect"]{color:#a1ffd6}.piano-game-judgement[data-grade="good"]{color:#83eaff}.piano-game-judgement[data-grade="okay"]{color:#ffd08b}.piano-game-judgement[data-grade="bad"]{color:#ff9c98}
+.piano-game-controls{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.piano-game-controls button{min-height:36px}
+.piano-game-controls label{display:flex;align-items:center;gap:7px;color:#9dbcc9;font-size:11px;font-weight:700}
+.piano-game-controls select{background:#182b3c;border:1px solid #426473;color:#e5f8ff;border-radius:9px;padding:9px 10px;font-size:11px;font-weight:600;font-family:inherit;max-width:190px}
+.piano-game-controls button:disabled{opacity:.5;cursor:not-allowed}
+.piano-game-range{display:flex;gap:15px;align-items:center;padding:4px 2px}.piano-game-range[hidden]{display:none!important}
+.piano-game-range label{white-space:nowrap;color:#b0d4dc;font-size:11px}.piano-game-range input{flex:1;accent-color:#5bd8ba}
+.piano-game-track-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#a7c2d0;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.piano-game-scroller{overflow:hidden;border-radius:10px;border:1px solid #416b6e;background:#081520;min-height:0}
+.piano-game-stage{display:flex;flex-direction:column;position:relative;min-height:0;width:100%}
+#piano-game-canvas{width:100%;height:430px;display:block;flex:1;min-height:190px}
+.piano-game-keys{height:110px;flex:0 0 110px;position:relative;background:#050e1a;border-top:3px solid #61ffd9;touch-action:manipulation;user-select:none}
+.piano-game-white,.piano-game-black{position:absolute;top:0;box-sizing:border-box;cursor:pointer;display:flex;justify-content:center;align-items:flex-end;font:700 8px system-ui;padding:0 0 8px}
+.piano-game-white{height:100%;color:#798696;border:1px solid #b9c0ca;border-bottom:5px solid #a4b7c1;border-radius:0 0 3px 3px;background:linear-gradient(90deg,#d7e2ea,#fff 22%,#f3f8ff 80%,#bac6d3)}
+.piano-game-black{height:60%;z-index:3;border:1px solid #020710;border-radius:0 0 3px 3px;background:linear-gradient(90deg,#080e1b,#354054 55%,#050b15);box-shadow:1px 4px 7px #050a12a0}
+.piano-game-white.game-correct,.piano-game-black.game-correct{background:#54ffca;box-shadow:0 0 18px #51ffb0aa}
+.piano-game-white.game-wrong,.piano-game-black.game-wrong{background:#ff7977;box-shadow:0 0 15px #ff7474aa}
+.piano-game-countdown{position:absolute;inset:15% 0 auto;text-align:center;pointer-events:none;font-size:clamp(70px,12vw,125px);line-height:1.2;font-weight:900;color:#b0fff2;text-shadow:0 0 38px #26d6ad88}
+.piano-game-countdown[hidden]{display:none!important}
+.piano-game-tip{margin:0;color:#a4c0c9;font-size:11px;line-height:1.6}
+.piano-game-active .fall-scroller,.piano-game-active .fall-controls,.piano-game-active .fall-progress-row,.piano-game-active .fall-tip,.piano-game-active .roll-range-row,.piano-game-active .roll-clarity-row,.piano-game-active .roll-transpose-strip,.piano-game-active .roll-controls,.piano-game-active .roll-toolbar,.piano-game-active .roll-editor-wrap,.piano-game-active .roll-legend,.piano-game-active .mp4-export-row,.piano-game-active .mp4-progress-wrap{display:none!important}
+.piano-game-active .roll-live-bar{display:flex!important}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-mode-tabs{flex:0 0 auto;margin:0 0 5px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-panel{flex:1;min-height:0;overflow:hidden;padding:9px;gap:5px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-scroller{flex:1;min-height:0;display:flex}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-stage{flex:1;min-height:0;height:100%}
+body.roll-fullscreen .roll-panel.piano-game-active #piano-game-canvas{height:auto;flex:1;min-height:120px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-keys{height:96px;flex-basis:96px}
+body.roll-fullscreen .roll-panel.piano-game-active .roll-live-bar{flex-shrink:0}
+@media(max-width:850px){.piano-game-scorebar{grid-template-columns:repeat(4,minmax(0,1fr))}.piano-game-scorebar .piano-game-judgement{grid-column:span 4;min-height:38px;padding:7px}.piano-game-scorebar strong{font-size:18px}.piano-game-tab-hint{width:100%;margin:0 5px}.piano-game-header{align-items:flex-start}.piano-game-connection{justify-content:flex-start}}
+@media(max-width:580px){.piano-game-panel{padding:9px}.piano-game-scorebar{gap:4px}.piano-game-scorebar>div{padding:7px 5px;min-height:48px}.piano-game-scorebar span{font-size:8px;letter-spacing:0}.piano-game-scorebar strong{font-size:16px}.piano-game-controls{gap:6px}.piano-game-controls label{flex:1;justify-content:space-between}.piano-game-controls select{padding:7px 6px}.piano-game-header h3{font-size:18px}.piano-game-keys{height:78px;flex-basis:78px}#piano-game-canvas{height:360px}.piano-game-track-heading{font-size:10px;flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.piano-game-white,.piano-game-black{transition:none!important}}

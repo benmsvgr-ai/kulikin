@@ -14,6 +14,7 @@
  let visualFrame=0, recording=false,recordStarted=0,recordEvents=[],recordNotes=[],recordHeld=new Map();
  const active=new Map(),sustain=new Uint8Array(16),visualHeld=new Map();
  const MAX_VOICES=48;
+ const gameSubscribers=new Set();
  function message(text,error=false){label.textContent=text;panel.classList.toggle('has-error',error);light.classList.toggle('is-on',connected&&!error);}
  function show(){panel.hidden=false;}
  function bufferLatency(){
@@ -118,6 +119,14 @@
   }else if(command===0xB0){
    if(midi===64){pedal(channel,value);recordEvent(0xB0,channel,64,value);}
    else if(midi===123||midi===120)allNotesOff();
+  }
+  // IMPORTANT: schedule the sound first; score/render only after source.start().
+  // This keeps the game UI out of the low-latency audio-critical path.
+  if(gameSubscribers.size&&(command===0x90||command===0x80)){
+   const pressed=command===0x90&&value>0;
+   const received=Number(event.receivedTime);
+   const timestamp=Number.isFinite(received)&&received>0&&Math.abs(performance.now()-received)<2000?received:performance.now();
+   for(const callback of gameSubscribers){try{callback({midi,pressed,velocity:value,channel,timestamp});}catch(err){console.warn('Piano Game input',err);}}
   }
  }
  function availableInputs(){return access?[...access.inputs.values()].filter(x=>x.state==='connected'):[];}
@@ -225,5 +234,10 @@
  $('#midi-live-disconnect').addEventListener('click',disconnect);
  window.addEventListener('pagehide',()=>{allNotesOff();if(input)input.onmidimessage=null;});
  // Useful for automated testing with an injected Web MIDI device (not part of the public UI).
+ window.KULIKIN_MIDI_LIVE_API={
+  get connected(){return connected;},get deviceName(){return input?.name||'';},
+  connect:async()=>{if(connected)return true;await connect();return connected;},
+  subscribe:(handler)=>{if(typeof handler!=='function')return ()=>{};gameSubscribers.add(handler);return ()=>gameSubscribers.delete(handler);}
+ };
  window.KULIKIN_MIDI_LIVE_DEBUG={get connected(){return connected;},get activeVoices(){return active.size;},get recordedNotes(){return recordNotes.length;},get recording(){return recording;}};
 })();

@@ -20,9 +20,11 @@
 <script defer src="concert-piano.js?v=2.5.7"></script>
 <script defer src="concert-hall.js?v=2.5.7"></script>
 <script defer src="electric-piano.js?v=2.5.5"></script>
-<script defer src="app.js?v=2.6.4"></script>
+<script defer src="app.js?v=2.7.0"></script>
 <link rel="stylesheet" href="midi-live.css?v=2.6.4"/>
-<script defer src="midi-live.js?v=2.6.4"></script>
+<link rel="stylesheet" href="piano-game.css?v=2.7.0"/>
+<script defer src="midi-live.js?v=2.7.0"></script>
+<script defer src="piano-game.js?v=2.7.0"></script>
 <link href="kulikin-theme.css?v=2.5.4" rel="stylesheet"/>
 <link href="harmony-wheel.css?v=23.0" rel="stylesheet"/>
 <script defer="" src="kulikin-ui.js?v=2.5.4"></script>
@@ -54,7 +56,7 @@
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.6.4</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.7.0</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -245,6 +247,11 @@
  <p class="ai-studio-truth"><b>Batasan:</b> Demucs dapat meninggalkan suara instrumen lain di stem piano, terutama lagu band fusion. Basic Pitch memberi not perkiraan. Ollama membuat ide permainan baru, bukan menyalin piano asli secara pasti. Model diunduh saat pertama dipakai dan pemrosesan dikerjakan di komputer lu, bukan di GitHub Pages.</p>
 </article>
 <article class="panel roll-panel" data-workflow-pane="roll"><div class="section-heading"><div><div class="eyebrow tiny">03 / PIANO ROLL BERJALAN</div><h2>Piano Roll Jatuh</h2></div><div class="roll-toolbar"><button class="outline-btn small" id="roll-play">▶ Putar</button><button class="outline-btn small" id="roll-stop">■ Stop</button><button class="outline-btn small" id="roll-demo">Contoh</button><button class="outline-btn small" id="roll-export">↓ MIDI</button><button class="outline-btn small" id="roll-video-export" type="button">↓ Video MP4</button><button class="outline-btn small" id="roll-clear">Hapus</button></div></div>
+<div class="piano-game-mode-tabs" role="group" aria-label="Mode Piano Roll">
+  <button class="piano-game-tab is-current" id="piano-game-tab-roll" type="button" aria-pressed="true">♫ Piano Roll</button>
+  <button class="piano-game-tab" id="piano-game-tab-game" type="button" aria-pressed="false">🎮 Mode Game</button>
+  <span class="piano-game-tab-hint">MIDI apa saja bisa jadi latihan. Main pakai controller USB.</span>
+</div>
 <div class="roll-backing-banner" id="roll-backing-banner" hidden><span>♫ Drum &amp; bass Bank Lick aktif sebagai audio pendamping — tidak masuk grid not.</span><label><input type="checkbox" id="roll-backing-on" checked/> Iringan</label></div>
 <div class="mp4-export-row" id="mp4-export-row"><label for="roll-video-resolution">Kualitas video</label><select id="roll-video-resolution" aria-label="Resolusi MP4"><option value="720p" selected>HD 720p</option><option value="1080p">Full HD 1080p</option></select><span id="roll-video-message" role="status" aria-live="polite">Video dengan animasi, suara piano, dan transpose.</span><a id="roll-video-download" hidden download="KULIKIN_Piano_Roll.mp4">Unduh MP4</a></div><div class="mp4-progress-wrap" id="mp4-progress-wrap" hidden><progress id="roll-video-progress" max="100" value="0"></progress><span id="roll-video-progress-text">0%</span></div><div class="roll-clarity-row" aria-label="Pengaturan tampilan piano roll">
   <div class="roll-clarity-copy"><strong>Warna tangan & perpindahan chord</strong><span>LH biru · RH jingga. Mode latihan merapikan sustain saat berganti not/chord, termasuk suara latihan dan video. MIDI asli tetap disimpan.</span></div>
@@ -260,6 +267,32 @@
 <div class="fall-controls"><label class="roll-sound-control" for="roll-sound"><span>Sound</span><select id="roll-sound" aria-label="Pilih suara Piano Roll"><option value="grand">Grand Piano</option><option value="grand_hall">Grand Piano · Concert Hall</option><option value="electric">Electric Piano (Rhodes)</option></select></label><label class="midi-volume-control" for="roll-volume"><span>♫ Volume piano</span><input id="roll-volume" type="range" min="50" max="300" step="10" value="240" aria-label="Volume piano roll"/><strong id="roll-volume-value" aria-live="polite">240%</strong></label><label class="fall-speed-label" for="fall-speed">Kecepatan <select id="fall-speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></label><span id="fall-current-time">00:00 / 00:16</span><button id="roll-edit-toggle" class="outline-btn small" type="button" aria-expanded="false">✎ Editor nada</button></div>
 <div class="fall-progress-row"><input id="fall-seek" type="range" min="0" max="16" step="0.05" value="0" aria-label="Geser posisi lagu"/></div>
 <div class="piano-range-row roll-range-row"><span class="piano-range-label">88 TUTS · A0–C8 · SEJAJAR DENGAN BALOK NADA</span></div><div class="roll-live-bar" id="roll-live-bar"><div class="roll-live-left"><strong>PIANO ROLL</strong><span class="roll-live-hint">Mainkan not yang jatuh ke tuts</span></div><div class="roll-live-actions" id="roll-live-actions"><button class="outline-btn small" id="roll-toggle-fullscreen" type="button" aria-pressed="false">⛶ Layar penuh</button></div></div>
+<section class="piano-game-panel" id="piano-game-panel" aria-label="Mode game piano" hidden>
+  <div class="piano-game-header">
+    <div><div class="piano-game-kicker">KULIKIN · PIANO GAME</div><h3>Mainkan not yang jatuh</h3><p id="piano-game-source">Impor MIDI atau tekan Contoh di Piano Roll untuk mulai.</p></div>
+    <div class="piano-game-connection"><button class="outline-btn small" id="piano-game-connect" type="button">⌁ Hubungkan MIDI</button><span id="piano-game-device" role="status">MIDI belum terhubung · tuts di layar juga bisa dipakai</span></div>
+  </div>
+  <div class="piano-game-scorebar" aria-live="off">
+    <div><span>SKOR</span><strong id="piano-game-score">0</strong></div>
+    <div><span>COMBO</span><strong id="piano-game-combo">0×</strong></div>
+    <div><span>AKURASI</span><strong id="piano-game-accuracy">—</strong></div>
+    <div><span>TEPAT / MISS / SALAH</span><strong id="piano-game-results">0 / 0 / 0</strong></div>
+    <div class="piano-game-judgement" id="piano-game-judgement" aria-live="polite">Siap latihan</div>
+  </div>
+  <div class="piano-game-controls">
+    <button id="piano-game-start" class="primary-btn" type="button">▶ Mulai game</button>
+    <button id="piano-game-pause" class="outline-btn" type="button" disabled>Ⅱ Jeda</button>
+    <button id="piano-game-reset" class="outline-btn" type="button">↺ Ulang</button>
+    <label for="piano-game-speed">Kecepatan <select id="piano-game-speed"><option value="0.5">50% · Belajar</option><option value="0.75">75% · Latihan</option><option value="1" selected>100% · Asli</option></select></label>
+    <label for="piano-game-area">Bagian <select id="piano-game-area"><option value="all">Seluruh lagu</option><option value="10">10 detik</option></select></label>
+  </div>
+  <div class="piano-game-range" id="piano-game-range" hidden><label for="piano-game-from">Mulai dari <strong id="piano-game-from-label">00:00</strong></label><input id="piano-game-from" type="range" value="0" min="0" max="0" step="1"/></div>
+  <div class="piano-game-track-heading"><span id="piano-game-position">00:00 / 00:00</span><span id="piano-game-next">Not berikutnya: —</span></div>
+  <div class="piano-game-scroller" id="piano-game-scroller">
+    <div class="piano-game-stage" id="piano-game-stage"><canvas id="piano-game-canvas" aria-label="Game piano: mainkan not yang jatuh ke garis hijau"></canvas><div class="piano-game-keys" id="piano-game-keys" role="group" aria-label="Tuts latihan piano game"></div><div class="piano-game-countdown" id="piano-game-countdown" hidden>3</div></div>
+  </div>
+  <p class="piano-game-tip" id="piano-game-message" role="status">Main sesuai nada dan waktu. Salah tuts: skor turun 20. Not kelewat: turun 15. MIDI asli tidak diubah.</p>
+</section>
 <div class="fall-scroller" id="fall-scroller"><div class="fall-stage" id="fall-stage"><canvas id="fall-canvas" height="380" width="1352" aria-label="Piano roll: balok nada turun menuju tuts mengikuti waktu"></canvas><div class="fall-keys" id="fall-keys" role="group" aria-label="Keyboard piano roll"></div><div class="fall-counter" id="fall-counter" aria-live="off">Siap dimainkan</div></div></div>
 <p class="fall-tip">Tekan <b>Contoh</b> untuk mencoba. Balok nada turun dan tuts menyala tepat saat bunyinya masuk. Impor MIDI untuk melihat lagu sendiri.</p>
 <div class="roll-editor-wrap" id="roll-editor-wrap" hidden><div class="editor-header">EDITOR MANUAL <span>Klik grid untuk menambah nada, klik balok untuk menghapus</span></div><div class="roll-scroll" id="roll-scroll"><div aria-label="Editor piano roll interaktif" class="roll-track" id="roll-track"></div></div></div>

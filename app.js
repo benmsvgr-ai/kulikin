@@ -241,7 +241,7 @@ function playChord(c=currentChord(),delaySec=0,duration=1.15){if(!state.sound){t
  if(delaySec===0){setTimeout(()=>flashChord(c),30)} }
 function flashKey(midi){const target=$(`#piano [data-midi="${midi}"]`);if(!target)return;target.classList.add('is-pressed');setTimeout(()=>target.classList.remove('is-pressed'),270)}
 function flashChord(c){const n=midiNotes(c);[...n.left,...n.right].forEach(flashKey)}
-function switchPage(page){if(!PAGES[page])return;state.page=page;$$('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$$('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));const meta=PAGES[page];$('#breadcrumb-name').textContent=meta[0];if($('#page-eyebrow'))$('#page-eyebrow').innerHTML=meta[1];if($('#page-title'))$('#page-title').innerHTML=meta[2];if($('#page-desc'))$('#page-desc').textContent=meta[3];$('#sidebar').classList.remove('is-open');if(page==='circle')renderCircle();if(page==='paths')renderJourney();if(page==='learn')renderLearning();if(page==='cheats')renderCheatSheet();if(page==='transcribe')renderRoll();else if(rollState.playing)stopRoll();window.scrollTo({top:0,behavior:'smooth'});}
+function switchPage(page){if(!PAGES[page])return;if(page!=='transcribe')window.KULIKIN_PIANO_GAME?.leavePage();state.page=page;$$('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$$('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));const meta=PAGES[page];$('#breadcrumb-name').textContent=meta[0];if($('#page-eyebrow'))$('#page-eyebrow').innerHTML=meta[1];if($('#page-title'))$('#page-title').innerHTML=meta[2];if($('#page-desc'))$('#page-desc').textContent=meta[3];$('#sidebar').classList.remove('is-open');if(page==='circle')renderCircle();if(page==='paths')renderJourney();if(page==='learn')renderLearning();if(page==='cheats')renderCheatSheet();if(page==='transcribe')renderRoll();else if(rollState.playing)stopRoll();window.scrollTo({top:0,behavior:'smooth'});}
 function scaleSteps(){return SCALES[state.scale].steps}
 function degreeQuality(scale,index,style='major'){const ints=[0,2,4,6].map(d=>mod(scale[(index+d)%7]-scale[index]+(index+d>=7?12:0)));const third=mod(ints[1]),fifth=mod(ints[2]),seventh=mod(ints[3]);if(style==='jazz'){if(third===4&&fifth===7&&seventh===11)return 'maj7';if(third===3&&fifth===7&&seventh===10)return 'm7';if(third===3&&fifth===6&&seventh===10)return 'm7b5';if(third===4&&seventh===10)return '7';}if(third===4&&fifth===7)return 'maj';if(third===3&&fifth===7)return 'm';if(third===3&&fifth===6)return 'dim';if(third===4&&fifth===8)return 'maj';return 'm'}
 function diatonicChord(degree,style=state.style){const minor=style==='minor';const s=(minor?SCALES.harmonic_minor:SCALES.major).steps;const i=degree-1;let q=degreeQuality(s,i,style==='jazz'?'jazz':style);
@@ -520,6 +520,15 @@ window.KULIKIN_LIVE_TO_ROLL=(events)=>{
  return true;
 };
 
+// Public read-only snapshot for the optional Piano Game. The original notes and
+// tempo map are never changed by game scoring or slower practice playback.
+window.KULIKIN_GAME_BRIDGE={
+ getSong:()=>({notes:rollState.notes.map(n=>({midi:n.midi+rollTranspose,start:n.start,duration:n.duration,velocity:n.velocity||90})).filter(n=>n.midi>=21&&n.midi<=108),
+  duration:Math.max(1,rollState.notes.reduce((v,n)=>Math.max(v,n.start+n.duration),0)),name:rollState.filename||'Lagu dari Piano Roll',transpose:rollTranspose}),
+ stopPianoRoll:()=>stopRoll(),
+ playClick:(midi)=>playRollInstrumentNote(midi,.5,.24),
+ showMIDIImport:()=>$('#source-midi')?.click()
+};
 const ROLL_H=20,ROLL_LOW=21,ROLL_HIGH=108;
 let FALL_W=26,FALL_B=17,FALL_WIDTH=1352,FALL_H=460,FALL_LOW=21,FALL_HIGH=108,FALL_LOOKAHEAD=3.15;
 const fallWhites=Array.from({length:FALL_HIGH-FALL_LOW+1},(_,i)=>FALL_LOW+i).filter(n=>![1,3,6,8,10].includes(n%12));
@@ -639,6 +648,7 @@ function renderRoll(){
  $('#roll-info').textContent=`${rollState.notes.length} nada · ${Math.round(length)} detik · editor tersedia`;
  updateRollTransposeUI();
  setupFallingKeyboard();drawFallingRoll();
+ window.dispatchEvent(new Event('kulikin:roll-notes-changed'));
 }
 function addRollNote(midi,start,duration=null,source='manual'){
  if(!Number.isFinite(midi)||!Number.isFinite(start)||midi<ROLL_LOW||midi>ROLL_HIGH)return;
