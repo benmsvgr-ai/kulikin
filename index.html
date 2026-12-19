@@ -21,9 +21,9 @@
 <script defer src="concert-hall.js?v=2.5.7"></script>
 <script defer src="electric-piano.js?v=2.5.5"></script>
 <script defer src="app.js?v=2.7.0"></script>
-<link rel="stylesheet" href="midi-live.css?v=2.6.4"/>
+<link rel="stylesheet" href="midi-live.css?v=2.7.1"/>
 <link rel="stylesheet" href="piano-game.css?v=2.7.0"/>
-<script defer src="midi-live.js?v=2.7.0"></script>
+<script defer src="midi-live.js?v=2.7.1"></script>
 <script defer src="piano-game.js?v=2.7.0"></script>
 <link href="kulikin-theme.css?v=2.5.4" rel="stylesheet"/>
 <link href="harmony-wheel.css?v=23.0" rel="stylesheet"/>
@@ -56,7 +56,7 @@
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.7.0</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.7.1</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -69,6 +69,10 @@
 <div class="midi-live-panel" id="midi-live-panel" hidden>
   <div class="midi-live-status"><span id="midi-live-light" class="midi-live-light"></span><strong id="midi-live-message" role="status" aria-live="polite">MIDI belum terhubung</strong><span class="midi-live-latency" id="midi-live-latency">—</span></div>
   <label class="midi-live-device-label">Perangkat <select id="midi-live-device" aria-label="Pilih MIDI controller USB"></select></label>
+  <label class="midi-live-volume" for="midi-live-volume">
+    <span>Volume MIDI <output id="midi-live-volume-value" for="midi-live-volume">220%</output></span>
+    <input type="range" id="midi-live-volume" min="60" max="320" step="10" value="220" aria-label="Volume suara USB MIDI controller"/>
+  </label>
   <span class="midi-live-sound">Concert Grand Piano · velocity + sustain</span>
   <div class="midi-live-actions">
     <button class="outline-btn small" id="midi-live-record" type="button">● Rekam</button>

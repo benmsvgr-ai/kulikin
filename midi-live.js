@@ -1,4 +1,4 @@
-/* KULIKIN USB MIDI LIVE v2.6.4. Web MIDI => sample voices; no backend or polling.
+/* KULIKIN USB MIDI LIVE v2.7.1. Web MIDI => sample voices; no backend or polling.
    The MIDI event callback creates and starts an AudioBufferSource immediately.
    No transcription, quantization, or animation is in the sound path. */
 (()=>{'use strict';
@@ -9,8 +9,55 @@
  const latency=$('#midi-live-latency'),light=$('#midi-live-light');
  const hint=$('#midi-live-hint'),recordBtn=$('#midi-live-record');
  const exportBtn=$('#midi-live-export'),rollBtn=$('#midi-live-to-roll');
+ const volumeSlider=$('#midi-live-volume'),volumeLabel=$('#midi-live-volume-value');
  const bridge=()=>window.KULIKIN_LIVE_AUDIO;
  let access=null,input=null,ctx=null,destination=null,connected=false;
+ // MIDI controller has its own audio output path. The Studio mix was attenuating
+ // the live notes twice (voice envelope + the global 0.7 output stage).
+ // Keep the boost outside the note-on callback to preserve responsive playing.
+ const VOLUME_KEY='kulikin-midi-live-volume-v271';
+ let liveBus=null,liveBusCtx=null;
+ let liveVolume=220;
+ try { const saved=Number(localStorage.getItem(VOLUME_KEY));
+  if(Number.isFinite(saved)&&saved>=60&&saved<=320)liveVolume=saved;
+ } catch(_){/* private mode: keep default */}
+ function renderVolume(){
+  if(volumeSlider)volumeSlider.value=String(liveVolume);
+  if(volumeLabel)volumeLabel.textContent=liveVolume+'%';
+ }
+ function setLiveVolume(value){
+  liveVolume=Math.max(60,Math.min(320,Math.round(Number(value)||220)));
+  renderVolume();
+  try { localStorage.setItem(VOLUME_KEY,String(liveVolume)); } catch(_){}
+  if(liveBusCtx&&liveBus){
+   const time=liveBusCtx.currentTime;
+   liveBus.gain.cancelScheduledValues(time);
+   liveBus.gain.setTargetAtTime(liveVolume/100,time,.012);
+  }
+ }
+ function liveDestination(context,standardDestination){
+  if(liveBusCtx===context&&liveBus)return liveBus;
+  // Use a *separate* MIDI mix, so increasing this volume does not change
+  // Piano Roll, Bank Lick, and the app's other sound levels.
+  if(!context?.destination||!context.createDynamicsCompressor)return standardDestination;
+  try {
+   const boost=context.createGain();
+   const limiter=context.createDynamicsCompressor();
+   const output=context.createGain();
+   boost.gain.value=liveVolume/100;
+   limiter.threshold.value=-13;
+   limiter.knee.value=8;
+   limiter.ratio.value=12;
+   limiter.attack.value=.003;
+   limiter.release.value=.18;
+   output.gain.value=.94;
+   boost.connect(limiter);limiter.connect(output);output.connect(context.destination);
+   liveBus=boost;liveBusCtx=context;
+   return boost;
+  }catch(err){console.warn('MIDI live dedicated audio output unavailable; using original path.',err);return standardDestination;}
+ }
+ renderVolume();
+ volumeSlider?.addEventListener('input',()=>setLiveVolume(volumeSlider.value));
  let visualFrame=0, recording=false,recordStarted=0,recordEvents=[],recordNotes=[],recordHeld=new Map();
  const active=new Map(),sustain=new Uint8Array(16),visualHeld=new Map();
  const MAX_VOICES=48;
@@ -162,12 +209,14 @@
    const midiPromise=navigator.requestMIDIAccess({sysex:false});
    const [result,midiAccess]=await Promise.all([preparePromise,midiPromise]);
    if(!result.ok)throw Error(result.reason||'Piano belum siap.');
-   ctx=bridge().context();destination=bridge().destination();
-   if(!ctx||!destination)throw Error('Audio belum aktif.');
+   ctx=bridge().context();
+   const standardDestination=bridge().destination();
+   if(!ctx||!standardDestination)throw Error('Audio belum aktif.');
+   destination=liveDestination(ctx,standardDestination);
    access=midiAccess;access.onstatechange=refreshDevices;
    refreshDevices();bufferLatency();
    if(connected){
-    hint.textContent='Tuts langsung berbunyi. Pedal sustain (CC64) & velocity aktif. Audio interface mengikuti output Windows.';
+    hint.textContent='Volume MIDI Live terpisah dari Piano Roll. Pedal sustain (CC64) & velocity aktif. Audio interface mengikuti output Windows.';
     if(!bridge().premiumReady()){
      message('Terhubung · menunggu sampel Yamaha C5 (piano lokal sudah aktif)');
      window.KULIKIN_CONCERT?.load(ctx).then(ok=>{
@@ -239,5 +288,5 @@
   connect:async()=>{if(connected)return true;await connect();return connected;},
   subscribe:(handler)=>{if(typeof handler!=='function')return ()=>{};gameSubscribers.add(handler);return ()=>gameSubscribers.delete(handler);}
  };
- window.KULIKIN_MIDI_LIVE_DEBUG={get connected(){return connected;},get activeVoices(){return active.size;},get recordedNotes(){return recordNotes.length;},get recording(){return recording;}};
+ window.KULIKIN_MIDI_LIVE_DEBUG={get connected(){return connected;},get activeVoices(){return active.size;},get recordedNotes(){return recordNotes.length;},get recording(){return recording;},get volumePercent(){return liveVolume;},get dedicatedBus(){return Boolean(liveBus);}};
 })();
