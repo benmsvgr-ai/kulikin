@@ -362,7 +362,20 @@
  }
  function draw(ms=performance.now()){
   if(!current.active)return;const ctx=canvas.getContext('2d');if(!ctx)return;
-  const w=width,h=height,head=nowSong(ms),speed=Math.max(.1,current.speed),pixelsPerRealSec=h/3.3;
+  const w=width,h=height,head=nowSong(ms),speed=Math.max(.1,current.speed);
+  const fullScreen=document.body.classList.contains('roll-fullscreen');
+  let weightedVisible=0,nearHeadCount=0;
+  for(const n of current.notes){
+   if(n.start<current.rangeStart||n.start>=current.rangeEnd)continue;
+   if(n.start>head+2.1*speed)break;
+   if(n.start+n.duration<head-.12*speed)continue;
+   weightedVisible+=isPracticeNote(n)?1:.45;
+   if(n.start<=head+.75*speed&&n.start+n.duration>=head-.2*speed)nearHeadCount++;
+  }
+  const denseMode=weightedVisible>20||nearHeadCount>9;
+  const visibleSeconds=fullScreen?(denseMode?1.95:2.22):(denseMode?2.24:2.72);
+  const pixelsPerRealSec=h/visibleSeconds;
+  const minBarPx=denseMode?20:28;
   ctx.clearRect(0,0,w,h);
   const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#0a1928');bg.addColorStop(.5,'#112a36');bg.addColorStop(1,'#061c27');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   const ambience=ctx.createRadialGradient(w*.48,h*.88,10,w*.48,h*.88,w*.52);ambience.addColorStop(0,'#35dcba17');ambience.addColorStop(1,'#18374d00');ctx.fillStyle=ambience;ctx.fillRect(0,0,w,h);
@@ -383,17 +396,18 @@
    if(n.start<current.rangeStart||n.start>=current.rangeEnd||n.status==='miss')continue;
    if(n.start>lastVisible)break;
    if(n.start+n.duration<firstVisible)continue;
-   const p=midipos(n.midi),x=p.x+2,nw=Math.max(3,p.w-4),
+   const passive=!current.demo&&!isPracticeNote(n);
+   const p=midipos(n.midi),inset=passive?6:2,x=p.x+inset,nw=Math.max(passive?2:3,p.w-inset*2),
     bottom=h-((n.start-head)/speed)*pixelsPerRealSec,top=bottom-(n.duration/speed)*pixelsPerRealSec;
    if(bottom<0||top>h)continue;
    const y=clamp(top,-4,h+4),z=clamp(bottom,-4,h+4),nheight=z-y;
    if(nheight<=0)continue;
-   // Very short MIDI notes still need room for their name. This changes only
-   // the VISUAL bar length, never the note's onset/duration or game scoring.
-   const barTop=Math.max(0,z-Math.max(31,nheight)),barHeight=z-barTop;
+   // Dense expert passages need slimmer bars so the note names stay readable.
+   const visualMin=passive?Math.max(12,minBarPx-8):minBarPx;
+   const barTop=Math.max(0,z-Math.max(visualMin,nheight)),barHeight=z-barTop;
    const shade=n.status==='hit'?['#29edba','#b4ffe2']:n.status==='miss'?['#5b7182','#758a99']:noteHand(n)==='L'?['#167cbb','#95e1ff']:['#dc7e4a','#ffd19e'];
    const gradient=ctx.createLinearGradient(x,y,x+nw,y);gradient.addColorStop(0,shade[0]);gradient.addColorStop(.5,shade[1]);gradient.addColorStop(1,shade[0]);ctx.fillStyle=gradient;
-   ctx.globalAlpha=!current.demo&&!isPracticeNote(n)?.30:n.status==='miss'?.35:1;ctx.shadowBlur=n.status==='hit'?12:5;ctx.shadowColor=n.status==='hit'?'#4dffbc90':noteHand(n)==='L'?'#35b4fe55':'#ff9d5555';
+   ctx.globalAlpha=passive?.18:n.status==='miss'?.35:1;ctx.shadowBlur=n.status==='hit'?12:(passive?2:5);ctx.shadowColor=n.status==='hit'?'#4dffbc90':noteHand(n)==='L'?'#35b4fe55':'#ff9d5555';
    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,barTop,nw,barHeight,Math.min(5,barHeight/2));else ctx.rect(x,barTop,nw,barHeight);ctx.fill();ctx.globalAlpha=1;ctx.shadowBlur=0;
    // The note name lives at its lower tip, never detached by the hit line.
    if(current.demo||isPracticeNote(n))drawBarLabel(ctx,n,x,barTop,nw,barHeight,z,barLabels);

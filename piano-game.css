@@ -135,3 +135,19 @@ body.roll-fullscreen .roll-panel.piano-game-active .piano-game-panel{gap:5px!imp
 .piano-game-demo-volume input{width:105px;accent-color:#64d7c8;cursor:pointer}
 .piano-game-demo-volume output{min-width:33px;text-align:right;color:#9debd8;font-size:11px;font-variant-numeric:tabular-nums}
 @media(max-width:580px){.piano-game-demo-volume input{width:90px}}
+
+
+/* v2.8.8 — denser expert layout + taller fullscreen stage */
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-header,
+body.roll-fullscreen .roll-panel.piano-game-active #piano-academy,
+body.roll-fullscreen .roll-panel.piano-game-active .academy-playing,
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-tip{display:none!important}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-panel{padding:8px 10px 10px!important}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-scorebar{margin-top:1px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-controls{padding-top:0}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-track-heading{min-height:14px;font-size:10px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-scroller{min-height:0!important;flex:1 1 auto!important}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-stage{min-height:0!important}
+body.roll-fullscreen .roll-panel.piano-game-active #piano-game-canvas{height:0!important;min-height:0!important}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-keys{height:clamp(82px,11dvh,116px)!important;flex:0 0 clamp(82px,11dvh,116px)!important}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-progress{padding:0 2px}
