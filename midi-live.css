@@ -49,3 +49,29 @@
 #midi-live-punch-seconds{width:65px;padding:7px;background:#0b1d27;color:#fff;border:1px solid #587c82;border-radius:7px;font-size:12px}
 .midi-live-recorder .is-recording{background:#b83d5b!important;border-color:#eb8494!important;color:#fff!important;box-shadow:0 0 0 3px #ea65731d}
 @media(max-width:680px){.midi-live-recorder{width:100%}.midi-live-punch-top{flex-basis:100%}.midi-live-punch>label{order:2}}
+
+/* v2.7.6 · optional external EZkeys/VST output through a Windows virtual MIDI port. */
+.midi-live-route{display:flex;align-items:center;gap:7px;flex-wrap:wrap;max-width:100%}
+.midi-live-route label{display:flex;gap:6px;align-items:center;font-size:11px;color:#c1e9e2;white-space:nowrap}
+.midi-live-route select{max-width:220px;min-width:145px;background:#102530;color:#dffff4;border:1px solid #3b6e70;border-radius:7px;padding:7px;font-size:11px}
+.midi-live-route label[hidden],.midi-live-volume[hidden],.midi-live-route [hidden]{display:none!important}
+.midi-live-out-hint{color:#9ecfba;font-size:10px;max-width:200px}
+@media(max-width:640px){.midi-live-route{width:100%}.midi-live-route label{width:100%;justify-content:space-between}.midi-live-route select{width:55%}}
+
+/* v2.7.7 — preview recording before non-destructive punch-in */
+.midi-live-preview-timebar{flex:1 1 260px;min-width:220px;display:flex;flex-direction:column;gap:4px}
+.midi-live-preview-timebar input[type=range]{width:100%;accent-color:#69efcb;cursor:pointer;margin:0}
+.midi-live-preview-times{display:flex;justify-content:space-between;color:#b4e8df;font:600 11px system-ui;font-variant-numeric:tabular-nums}
+.midi-live-punch .midi-live-preview-play{background:linear-gradient(105deg,#1e6d68,#257f77)!important;color:#eafff9!important;border-color:#68d5c1!important;min-width:127px}
+.midi-live-punch .midi-live-preview-play.is-playing{background:#533e39!important;border-color:#d4a782!important}
+.midi-live-punch .midi-live-resume-btn{background:linear-gradient(110deg,#3d8b75,#49ac8e)!important;color:#071e1a!important;font-weight:750}
+.midi-live-preview-seek{white-space:nowrap}
+.midi-live-punch #midi-live-punch-seconds{width:67px}
+@media(max-width:680px){.midi-live-preview-timebar{order:1;flex-basis:100%}.midi-live-punch .midi-live-preview-play{order:2}.midi-live-punch #midi-live-preview-back{order:3}.midi-live-preview-seek{order:4}.midi-live-resume-btn{order:5}}
+
+/* Keep recording playback straightforward: time range then action buttons. */
+.midi-live-punch{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.midi-live-preview-timebar{flex:1 1 auto;width:100%;min-width:0}
+.midi-live-preview-buttons{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.midi-live-preview-seek{margin-left:auto}
+@media(max-width:680px){.midi-live-preview-buttons{width:100%}.midi-live-preview-seek{margin-left:0}.midi-live-resume-btn{flex:1}}
