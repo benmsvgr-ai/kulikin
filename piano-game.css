@@ -122,3 +122,10 @@ body.roll-fullscreen .roll-panel.piano-game-active .piano-game-panel{gap:5px!imp
 @media(prefers-reduced-motion:reduce){#piano-game-progress-fill{transition:none!important}}
 .piano-game-panel[data-streak="true"] .piano-game-scorebar>div:nth-child(2){border-color:#e5c07b;background:linear-gradient(125deg,#483d29,#193139)}
 .piano-game-panel[data-streak="true"] .piano-game-scorebar>div:nth-child(2) strong{text-shadow:0 0 14px #ffd186a8}
+
+/* v2.8.3: compact listening and metronome controls */
+#piano-game-demo{border-color:#5b998e;background:#183b45;color:#d8fff4;font-weight:750}
+#piano-game-demo:disabled{opacity:.7}
+.piano-game-metro-control{display:flex;gap:6px;align-items:center;white-space:nowrap;max-width:245px}
+#piano-game-metro-volume{width:80px;min-width:45px;accent-color:#5be0c6}
+#piano-game-metro-label{font-size:11px;min-width:32px;color:#bdfde6}

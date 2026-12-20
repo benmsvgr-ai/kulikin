@@ -532,6 +532,7 @@ window.KULIKIN_GAME_BRIDGE={
   meter:rollState.midiMeter||{numerator:4,denominator:4}}),
  stopPianoRoll:()=>stopRoll(),
  playClick:(midi)=>playRollInstrumentNote(midi,.5,.24),
+ playDemoNote:(midi,duration,velocity)=>playRollInstrumentNote(midi,Math.min(4,Math.max(.08,duration||.5)),Math.max(.1,Math.min(.3,(velocity||80)/127*.32))),
  showMIDIImport:()=>$('#source-midi')?.click()
 };
 const ROLL_H=20,ROLL_LOW=21,ROLL_HIGH=108;

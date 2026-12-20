@@ -1,7 +1,7 @@
-/* KULIKIN Classical Academy v2.8.0
+/* KULIKIN Classical Academy v2.8.3
  * Public-domain themes re-notated here as ORIGINAL SHORT TRAINING EXCERPTS.
- * Newly composed string accompaniment: synthesized locally, no audio files.
- * Piano melody is NEVER auto-played: only MIDI controller/onscreen keys sound it.
+ * Original arranged orchestral backing MP3 files: rendered from open string soundfont.
+ * Piano melody is played automatically ONLY during the explicit Dengar Contoh mode.
  */
 (()=>{'use strict';
  const $=s=>document.querySelector(s);
@@ -34,9 +34,17 @@
   {id:'prelude',tier:'ADVANCED',title:'Prelude in C',composer:'J. S. Bach · fragmen arpeggio',bpm:108,meter:[4,4],melody:bach,guide:'Arpeggio tangan kanan: 1–2–3–5, bergantian melebar ke oktaf tinggi. Jari tetap dekat tuts dan jangan tergesa.',chords:[[0,8,'C3 G3 E4'],[8,8,'G2 D3 B3'],[16,8,'A2 E3 C4']],difficulty:'05'},
   {id:'turkish',tier:'EXPERT',title:'Rondo alla Turca',composer:'W. A. Mozart · latihan tema',bpm:136,meter:[2,4],melody:turkish,guide:'Latihan kromatis cepat dan pergantian posisi. Mulai 50%, ulang 10 detik, naikkan ke 75%, baru 100%.',chords:[[0,4,'A2 E3 C4'],[4,4,'E3 B3 G#4'],[8,4,'A2 E3 C4'],[12,4,'E3 B3 G#4']],difficulty:'06'}
  ];
+ const counts={warmup:4,ode:4,minuet:4,elise:4,prelude:6,turkish:8};
  const stages=specs.map(s=>{
-  const notes=motif(s.melody,0,s.bpm);const end=notes.reduce((v,n)=>Math.max(v,n.start+n.duration),0);
-  return {...s,notes,strings:pad(s.bpm,s.chords),duration:end+.8};
+  // Repeat public-domain study excerpts for longer, predictable practice.
+  // These are repeated studies, NOT a claim of full published piano works.
+  const base=motif(s.melody,0,s.bpm);
+  const beats=s.melody.split(/\s+/).reduce((sum,part)=>sum+(Number(part.split(':')[1])||1),0);
+  const length=beats*60/s.bpm;
+  const repeats=counts[s.id]||4;
+  const notes=[];
+  for(let i=0;i<repeats;i++)for(const n of base)notes.push({...n,start:n.start+i*length});
+  return {...s,notes,repeats,duration:length*repeats+.10,backing:'assets/classical-strings/'+s.id+'.mp3'};
  });
  let selected=null;
  function selectedSnapshot(){if(!selected)return null;return {stageId:selected.id,name:'Kelas '+selected.tier+' · '+selected.title,notes:selected.notes,duration:selected.duration,bpm:selected.bpm,meter:{numerator:selected.meter[0],denominator:selected.meter[1]},tempoMap:[],division:480,transpose:0};}
@@ -45,35 +53,44 @@
    const title=document.createElement('strong');title.textContent=st.title;
    const artist=document.createElement('small');artist.textContent=st.composer;
    const meta=document.createElement('span');meta.className='academy-stage-meta';meta.textContent=st.meter.join('/')+' · '+st.bpm+' BPM';
-   b.append(lv,title,artist,meta);b.addEventListener('click',()=>{selected=st;renderStages();guide.textContent=st.guide;window.KULIKIN_PIANO_GAME?.loadStage?.();});grid.append(b);
+   b.append(lv,title,artist,meta);b.addEventListener('click',()=>{stopStrings();selected=st;prepareBacking(st);renderStages();guide.textContent=st.guide+' · '+Math.round(st.duration)+' detik, '+st.repeats+' kali putaran.';window.KULIKIN_PIANO_GAME?.loadStage?.();});grid.append(b);
  }}
- function clearSelection(){selected=null;renderStages();guide.textContent='MIDI milik lu aktif. Pilih kelas kalau ingin latihan bertahap.';fingers.hidden=true;window.KULIKIN_PIANO_GAME?.loadStage?.();}
+ function clearSelection(){stopStrings();selected=null;renderStages();guide.textContent='MIDI milik lu aktif. Pilih kelas kalau ingin latihan bertahap.';fingers.hidden=true;window.KULIKIN_PIANO_GAME?.loadStage?.();}
  $('#academy-own-midi')?.addEventListener('click',clearSelection);
  $('#academy-toggle')?.addEventListener('click',()=>{const content=$('#academy-content');const willHide=!content.hidden;content.hidden=willHide;$('#academy-toggle').textContent=willHide?'Lihat kelas':'Sembunyikan kelas';$('#academy-toggle').setAttribute('aria-expanded',String(!willHide));});
- let ctx=null,index=0,playing=false,activeVoices=[];
- function ensureCtx(){try{if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ctx=new C({latencyHint:'playback'});}if(ctx.state==='suspended')ctx.resume().catch(()=>{});return ctx;}catch(_){return null;}}
- function stopStrings(){playing=false;index=0;if(!ctx)return;const t=ctx.currentTime;for(const voice of activeVoices){try{voice.gain.gain.cancelScheduledValues(t);voice.gain.gain.setTargetAtTime(.00001,t,.045);voice.a.stop(t+.22);voice.b.stop(t+.22);}catch(_){}}activeVoices=[];}
- function startStrings(from=0){stopStrings();if(!selected||!stringsCheck.checked)return;playing=true;index=selected.strings.findIndex(e=>e.sec+e.duration>from);if(index<0)index=selected.strings.length;ensureCtx();}
- function voice(midi,start,duration,volume){if(!ctx)return;const time=Math.max(ctx.currentTime+.008,start),end=time+Math.max(.17,duration),frequency=440*Math.pow(2,(midi-69)/12);
-  try{const a=ctx.createOscillator(),b=ctx.createOscillator(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
-   a.type='sawtooth';b.type='triangle';a.frequency.setValueAtTime(frequency,time);b.frequency.setValueAtTime(frequency,time);a.detune.value=-5;b.detune.value=5;
-   filter.type='lowpass';filter.frequency.value=1800;filter.Q.value=.4;
-   gain.gain.setValueAtTime(.00001,time);gain.gain.linearRampToValueAtTime(volume,time+.15);gain.gain.setTargetAtTime(volume*.78,time+.2,.3);
-   gain.gain.setTargetAtTime(.00001,Math.max(time+.18,end-.3),.14);
-   a.connect(filter);b.connect(filter);filter.connect(gain);gain.connect(ctx.destination);
-   a.start(time);b.start(time);a.stop(end+.55);b.stop(end+.55);
-   const v={a,b,gain};activeVoices.push(v);a.onended=()=>{try{a.disconnect();b.disconnect();filter.disconnect();gain.disconnect();}catch(_){}const i=activeVoices.indexOf(v);if(i>=0)activeVoices.splice(i,1);};
-  }catch(err){console.warn('Iringan string tidak tersedia',err);}
+ let backingAudio=null,backingStage='',playing=false,waitingToStart=false,backingError=false;
+ function prepareBacking(stage){
+  if(!stage)return null;
+  if(!backingAudio){backingAudio=new Audio();backingAudio.preload='auto';backingAudio.setAttribute('playsinline','');}
+  if(backingStage!==stage.id){backingAudio.pause();backingAudio.src=stage.backing;backingStage=stage.id;backingAudio.load();}
+  backingAudio.preservesPitch=true;
+  return backingAudio;
  }
- function tickStrings(song,speed){if(!playing||!selected||!stringsCheck.checked||!ctx)return;const look=.32*Math.max(.1,speed);
-  while(index<selected.strings.length&&selected.strings[index].sec<=song+look){const e=selected.strings[index++];if(e.sec+e.duration<=song)continue;const wait=Math.max(.008,(e.sec-song)/speed),duration=Math.max(.2,(e.sec+e.duration-Math.max(song,e.sec))/speed);
-   for(let i=0;i<e.notes.length;i++)voice(e.notes[i],ctx.currentTime+wait,duration,.0125/(1+i*.33));
+ function stopStrings(){playing=false;waitingToStart=false;if(backingAudio){backingAudio.pause();backingAudio.muted=false;}}
+ function startStrings(from=0){
+  stopStrings();if(!selected||!stringsCheck.checked)return;
+  const a=prepareBacking(selected);if(!a)return;
+  playing=true;waitingToStart=true;backingError=false;
+  a.playbackRate=Math.max(.5,Math.min(1.5,Number($('#piano-game-speed')?.value)||1));
+  try{a.currentTime=Math.max(0,from);}catch(_){}
+ }
+ function tickStrings(song,speed){
+  if(!playing||!selected||!stringsCheck.checked||!backingAudio)return;
+  const a=backingAudio;
+  if(song<0)return; // Never play backing during 4-beat count-in.
+  const rate=Math.max(.5,Math.min(1.5,Number(speed)||1));
+  if(Math.abs(a.playbackRate-rate)>.0001)a.playbackRate=rate;
+  if(waitingToStart){waitingToStart=false;try{a.currentTime=Math.max(0,song);}catch(_){}
+   a.volume=.72;a.play().catch(err=>{backingError=true;console.warn('MP3 iringan belum bisa dimainkan',err);const el=$('#piano-game-message');if(el)el.textContent='Iringan belum berbunyi. Klik Mulai Game lagi atau cek output audio Chrome.';});
   }
+  if(a.paused||a.seeking||!Number.isFinite(a.duration))return;
+  const error=Math.abs(a.currentTime-song);
+  if(error>.24&&song<a.duration-.1){try{a.currentTime=Math.max(0,song);}catch(_){}}
  }
  function updateFinger(song){if(!selected){fingers.hidden=true;return;}const next=selected.notes.find(n=>n.start>=song-.05&&n.start<song+10);if(!next){fingers.hidden=true;return;}
   fingers.hidden=false;const hand=next.hand==='L'?'KIRI':'KANAN';fingers.textContent='Jari '+next.finger+' · '+fmtMidi(next.midi)+' · '+hand+'   |   1 ibu jari · 2 telunjuk · 3 tengah · 4 manis · 5 kelingking';
  }
- stringsCheck?.addEventListener('change',()=>{if(!stringsCheck.checked)stopStrings();});
+ stringsCheck?.addEventListener('change',()=>{if(!stringsCheck.checked)stopStrings();else if(selected)prepareBacking(selected);});
  renderStages();
- window.KULIKIN_CLASSICAL_ACADEMY={stages,selectedSnapshot,get selected(){return selected;},clearSelection,startStrings,stopStrings,tickStrings,updateFinger,debug:{get playing(){return playing;},get index(){return index;}}};
+ window.KULIKIN_CLASSICAL_ACADEMY={stages,selectedSnapshot,get selected(){return selected;},clearSelection,startStrings,stopStrings,tickStrings,updateFinger,debug:{get playing(){return playing;},get loading(){return waitingToStart;},get backingError(){return backingError;},get file(){return backingAudio?.currentSrc||'';}}};
 })();
