@@ -1,14 +1,44 @@
 {
+  "warmup": {
+    "durationSec": 16.4,
+    "repeats": 1,
+    "description": "Single short excerpt, not a complete work",
+    "audio": "Orchestral string arrangement rendered from TimGM6mb SoundFont (not live orchestra)",
+    "source": "Original KULIKIN exercise"
+  },
+  "ode": {
+    "durationSec": 44.59,
+    "repeats": 1,
+    "description": "Complete familiar 16-bar hymn theme, no loop",
+    "audio": "Orchestral string arrangement rendered from TimGM6mb SoundFont (not live orchestra)",
+    "source": "Public-domain Mutopia four-voice score, transposed and orchestrated for KULIKIN"
+  },
+  "minuet": {
+    "durationSec": 18.83,
+    "repeats": 1,
+    "description": "Single short excerpt, not a complete work",
+    "audio": "Orchestral string arrangement rendered from TimGM6mb SoundFont (not live orchestra)",
+    "source": "Original KULIKIN exercise"
+  },
+  "elise": {
+    "durationSec": 12.49,
+    "repeats": 1,
+    "description": "Single short excerpt, not a complete work",
+    "audio": "Orchestral string arrangement rendered from TimGM6mb SoundFont (not live orchestra)",
+    "source": "Original KULIKIN exercise"
+  },
   "prelude": {
-    "loops": 1,
-    "duration": 15.133,
-    "beatsPerLoop": 24.0,
-    "source": "TimGM6mb.sf2 (GPL-2.0)"
+    "durationSec": 13.95,
+    "repeats": 1,
+    "description": "Single short excerpt, not a complete work",
+    "audio": "Orchestral string arrangement rendered from TimGM6mb SoundFont (not live orchestra)",
+    "source": "Original KULIKIN exercise"
   },
   "turkish": {
-    "loops": 1,
-    "duration": 9.962,
-    "beatsPerLoop": 18.5,
-    "source": "TimGM6mb.sf2 (GPL-2.0)"
+    "durationSec": 8.78,
+    "repeats": 1,
+    "description": "Single short excerpt, not a complete work",
+    "audio": "Orchestral string arrangement rendered from TimGM6mb SoundFont (not live orchestra)",
+    "source": "Original KULIKIN exercise"
   }
 }
