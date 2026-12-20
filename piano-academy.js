@@ -1,4 +1,4 @@
-/* KULIKIN Classical Academy v2.8.4
+/* KULIKIN Classical Academy v2.8.5
  * Ode to Joy now uses a complete 16-bar public-domain hymn tune from Mutopia.
  * The remaining stages are clearly labeled short excerpts, not repeated loops.
  * Orchestral backing MP3 files are rendered from an open SoundFont (not live orchestra).
@@ -7,6 +7,8 @@
 (()=>{'use strict';
  const $=s=>document.querySelector(s);
  const host=$('#piano-academy'),grid=$('#academy-stages'),guide=$('#academy-guide'),fingers=$('#academy-finger'),stringsCheck=$('#academy-string-on');
+ const facts=$('#academy-piece-facts'),filter=$('#academy-filter'),handControls=$('#academy-hand-controls');
+ let handMode='both';
  if(!host||!grid)return;
  const pitchClasses={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
  const pitch=s=>{const m=/^([A-G](?:#|b)?)(-?\d)$/.exec(s);if(!m)throw Error('Nama not salah: '+s);return (Number(m[2])+1)*12+pitchClasses[m[1]];};
@@ -36,32 +38,77 @@
   {id:'turkish',tier:'EXPERT',title:'Rondo alla Turca',composer:'W. A. Mozart · latihan tema',bpm:136,meter:[2,4],melody:turkish,guide:'Latihan kromatis cepat dan pergantian posisi. Mulai 50%, ulang 10 detik, naikkan ke 75%, baru 100%.',chords:[[0,4,'A2 E3 C4'],[4,4,'E3 B3 G#4'],[8,4,'A2 E3 C4'],[12,4,'E3 B3 G#4']],difficulty:'06'}
  ];
  const fullScores=window.KULIKIN_CLASSICAL_FULL_SCORES||{};
- const stages=specs.map(s=>{
-  // ONE score, ONE pass: never repeat a four-bar extract to fake a full work.
-  const source=fullScores[s.id];
-  const notes=source ? source.notes.map(n=>({...n})) : motif(s.melody,0,s.bpm);
-  const bpm=source?.bpm||s.bpm;
-  const meter=source?.meter||s.meter;
+ const provided=window.KULIKIN_CLASSICAL_MIDI_LIBRARY||[];
+ const providedById=new Map(provided.map(s=>[s.id,s]));
+ const oldStages=specs.map(s=>{
+  const uploaded=providedById.get(s.id),source=fullScores[s.id];
+  if(uploaded)return {...s,...uploaded,meter:uploaded.meter,notes:uploaded.notes,repeats:1,
+   complete:true,sourceKind:'upload',backing:null,guide:uploaded.guide};
+  const notes=source?source.notes.map(n=>({...n})):motif(s.melody,0,s.bpm);
+  const bpm=source?.bpm||s.bpm,meter=source?.meter||s.meter;
   const duration=notes.length?Math.max(...notes.map(n=>n.start+n.duration))+.30:0;
-  const complete=!!source;
-  return {...s,title:source?.title||s.title,composer:complete?'L. van Beethoven · tema utuh, bukan seluruh Simfoni No. 9':s.composer,
-   bpm,meter,notes,repeats:1,complete,duration,backing:'assets/classical-strings/'+s.id+'.mp3?v=2.8.4'};
+  return {...s,title:source?.title||s.title,composer:source?'L. van Beethoven · tema klasik':s.composer,
+   bpm,meter,notes,repeats:1,complete:!!source,sourceKind:source?'score':'excerpt',duration,
+   backing:'assets/classical-strings/'+s.id+'.mp3?v=2.8.4',handsReliable:false};
  });
+ // All newly supplied files are used as full MIDI scores; never loop excerpts
+ // to inflate the duration. Two explicit hands come from the source tracks.
+ const extras=provided.filter(s=>!specs.some(x=>x.id===s.id)).map(s=>({
+  ...s,difficulty:'MIDI',complete:true,sourceKind:'upload',backing:null,repeats:1,handsReliable:true
+ }));
+ const order={PEMANASAN:0,BASIC:1,EASY:2,INTERMEDIATE:3,ADVANCED:4,EXPERT:5};
+ const stages=[...oldStages,...extras].sort((a,b)=>((order[a.tier]??6)-(order[b.tier]??6))||(a.sourceKind==='upload'?-1:1));
  let selected=null;
- function selectedSnapshot(){if(!selected)return null;return {stageId:selected.id,name:'Kelas '+selected.tier+' · '+selected.title,notes:selected.notes,duration:selected.duration,bpm:selected.bpm,meter:{numerator:selected.meter[0],denominator:selected.meter[1]},tempoMap:[],division:480,transpose:0};}
- function renderStages(){grid.innerHTML='';for(const st of stages){const b=document.createElement('button');b.type='button';b.className='academy-stage'+(selected?.id===st.id?' is-selected':'');b.dataset.stage=st.id;
-   const lv=document.createElement('span');lv.className='academy-tier';lv.textContent=st.difficulty+' · '+st.tier;
+ function selectedSnapshot(){if(!selected)return null;return {stageId:selected.id,name:'Kelas '+selected.tier+' · '+selected.title,notes:selected.notes,
+  duration:selected.duration,bpm:selected.bpm,meter:{numerator:selected.meter[0],denominator:selected.meter[1]},
+  tempoMap:selected.tempoMap||[],division:selected.division||480,transpose:0,handsReliable:!!selected.handsReliable};}
+ const timeText=s=>{const sec=Math.max(0,Math.round(s||0));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');};
+ function updateDetails(){
+  if(!selected){if(facts)facts.textContent='Pilih lagu untuk melihat jumlah not, BPM, birama dan panduan latihan.';return;}
+  if(facts)facts.textContent=selected.tier+' · '+timeText(selected.duration)+' · '+selected.notes.length+' not · '+Math.round(selected.bpm)+' BPM · '+selected.meter.join('/')+(selected.sourceKind==='upload'?' · MIDI yang lu unggah':'');
+  const handDetail=selected.handsReliable?'Track tangan kiri dan kanan dibaca dari MIDI asli.':'Untuk materi lama, pembagian tangan belum lengkap.';
+  guide.textContent=selected.guide+' '+handDetail+' · Pilih tangan kanan atau kiri untuk latihan terpisah. Tangan lainnya dimainkan otomatis sebagai piano pendamping.';
+ }
+ function refreshHandButtons(){
+  if(!handControls)return;
+  handControls.querySelectorAll('[data-academy-hand]').forEach(b=>{
+   const active=b.dataset.academyHand===handMode;b.classList.toggle('is-selected',active);
+   b.setAttribute('aria-pressed',String(active));
+  });
+ }
+ function selectHand(hand){
+  if(!['both','R','L'].includes(hand)||hand===handMode)return;
+  handMode=hand;refreshHandButtons();
+  window.KULIKIN_PIANO_GAME?.loadStage?.();
+  const el=$('#piano-game-message');if(el)el.textContent=hand==='both'?'Dua tangan aktif. Semua not dinilai.':hand==='R'?'Latih tangan kanan: KULIKIN memainkan jalur kiri sebagai pendamping.':'Latih tangan kiri: KULIKIN memainkan jalur kanan sebagai pendamping.';
+ }
+ handControls?.querySelectorAll('[data-academy-hand]').forEach(btn=>btn.addEventListener('click',()=>selectHand(btn.dataset.academyHand)));
+ refreshHandButtons();
+ function renderStages(){
+  grid.innerHTML='';const pick=filter?.value||'all';
+  for(const st of stages){if(pick!=='all'&&st.tier!==pick)continue;
+   const b=document.createElement('button');b.type='button';b.className='academy-stage'+(selected?.id===st.id?' is-selected':'');b.dataset.stage=st.id;
+   const lv=document.createElement('span');lv.className='academy-tier';lv.textContent=st.tier+(st.sourceKind==='upload'?' · MIDI UTUH':' · MATERI');
    const title=document.createElement('strong');title.textContent=st.title;
    const artist=document.createElement('small');artist.textContent=st.composer;
-   const meta=document.createElement('span');meta.className='academy-stage-meta';meta.textContent=st.meter.join('/')+' · '+st.bpm+' BPM';
-   b.append(lv,title,artist,meta);b.addEventListener('click',()=>{stopStrings();selected=st;prepareBacking(st);renderStages();guide.textContent=st.guide+' · '+Math.round(st.duration)+' detik, '+(st.complete?'tema 16 birama utuh, tanpa loop.':'cuplikan sekali jalan, tanpa loop. Untuk versi karya lebih panjang gunakan impor MIDI lengkap.');window.KULIKIN_PIANO_GAME?.loadStage?.();});grid.append(b);
- }}
- function clearSelection(){stopStrings();selected=null;renderStages();guide.textContent='MIDI milik lu aktif. Pilih kelas kalau ingin latihan bertahap.';fingers.hidden=true;window.KULIKIN_PIANO_GAME?.loadStage?.();}
+   const meta=document.createElement('span');meta.className='academy-stage-meta';meta.textContent=timeText(st.duration)+' · '+Math.round(st.bpm)+' BPM · '+st.notes.length+' not';
+   b.append(lv,title,artist,meta);
+   b.addEventListener('click',()=>{stopStrings();selected=st;renderStages();updateDetails();
+     stringsCheck.checked=!!st.backing&&stringsCheck.checked;stringsCheck.disabled=!st.backing;
+     stringsCheck.closest('label')?.classList.toggle('academy-disabled',!st.backing);
+     if(st.backing)prepareBacking(st);else{backingStage='';if(backingAudio){backingAudio.pause();backingAudio.removeAttribute('src');}}
+     window.KULIKIN_PIANO_GAME?.loadStage?.();
+   });grid.append(b);
+  }
+ }
+ filter?.addEventListener('change',renderStages);
+ function clearSelection(){stopStrings();selected=null;stringsCheck.disabled=false;stringsCheck.closest('label')?.classList.remove('academy-disabled');
+  renderStages();updateDetails();fingers.hidden=true;window.KULIKIN_PIANO_GAME?.loadStage?.();}
  $('#academy-own-midi')?.addEventListener('click',clearSelection);
  $('#academy-toggle')?.addEventListener('click',()=>{const content=$('#academy-content');const willHide=!content.hidden;content.hidden=willHide;$('#academy-toggle').textContent=willHide?'Lihat kelas':'Sembunyikan kelas';$('#academy-toggle').setAttribute('aria-expanded',String(!willHide));});
  let backingAudio=null,backingStage='',playing=false,waitingToStart=false,backingError=false;
  function prepareBacking(stage){
-  if(!stage)return null;
+  if(!stage||!stage.backing)return null;
   if(!backingAudio){backingAudio=new Audio();backingAudio.preload='auto';backingAudio.setAttribute('playsinline','');}
   if(backingStage!==stage.id){backingAudio.pause();backingAudio.src=stage.backing;backingStage=stage.id;backingAudio.load();}
   backingAudio.preservesPitch=true;
@@ -88,10 +135,11 @@
   const error=Math.abs(a.currentTime-song);
   if(error>.24&&song<a.duration-.1){try{a.currentTime=Math.max(0,song);}catch(_){}}
  }
- function updateFinger(song){if(!selected){fingers.hidden=true;return;}const next=selected.notes.find(n=>n.start>=song-.05&&n.start<song+10);if(!next){fingers.hidden=true;return;}
-  fingers.hidden=false;const hand=next.hand==='L'?'KIRI':'KANAN';fingers.textContent='Jari '+next.finger+' · '+fmtMidi(next.midi)+' · '+hand+'   |   1 ibu jari · 2 telunjuk · 3 tengah · 4 manis · 5 kelingking';
+ function updateFinger(song){if(!selected){fingers.hidden=true;return;}const next=selected.notes.find(n=>n.start>=song-.05&&n.start<song+10&&(handMode==='both'||n.hand===handMode));if(!next){fingers.hidden=true;return;}
+  fingers.hidden=false;const hand=next.hand==='L'?'KIRI':'KANAN';
+  fingers.textContent=Number.isInteger(next.finger)?'Jari '+next.finger+' · '+fmtMidi(next.midi)+' · '+hand+'   |   1 ibu jari · 2 telunjuk · 3 tengah · 4 manis · 5 kelingking':fmtMidi(next.midi)+' · '+hand+' · Jari bebas sesuai posisi tangan';
  }
  stringsCheck?.addEventListener('change',()=>{if(!stringsCheck.checked)stopStrings();else if(selected)prepareBacking(selected);});
- renderStages();
- window.KULIKIN_CLASSICAL_ACADEMY={stages,selectedSnapshot,get selected(){return selected;},clearSelection,startStrings,stopStrings,tickStrings,updateFinger,debug:{get playing(){return playing;},get loading(){return waitingToStart;},get backingError(){return backingError;},get file(){return backingAudio?.currentSrc||'';}}};
+ renderStages();updateDetails();
+ window.KULIKIN_CLASSICAL_ACADEMY={stages,selectedSnapshot,get selected(){return selected;},get handMode(){return handMode;},clearSelection,startStrings,stopStrings,tickStrings,updateFinger,debug:{get playing(){return playing;},get loading(){return waitingToStart;},get backingError(){return backingError;},get file(){return backingAudio?.currentSrc||'';}}};
 })();

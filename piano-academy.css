@@ -30,3 +30,27 @@ body.roll-fullscreen .roll-panel.piano-game-active .piano-game-panel.academy-in-
 #midi-live-meter{border-radius:7px;border:1px solid #43646d;color:#eafff8;background:#112632;padding:6px 9px;min-width:76px}
 @media(max-width:990px){.academy-stages{grid-template-columns:repeat(2,minmax(0,1fr))}body.roll-fullscreen .roll-panel.piano-game-active .academy-stages{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.academy-stages,body.roll-fullscreen .roll-panel.piano-game-active .academy-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.academy-heading strong{font-size:12px}.academy-stage{padding:7px;min-height:76px}.academy-lesson{gap:7px}.academy-guide{min-width:100%}}
+
+/* 2.8.5 · Pianovera-inspired clarity: compact music library, two-hand practice.
+   Independent styling; no external site assets or code used. */
+.academy-catalog-head{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#b2d6d5;font-size:11px;flex-wrap:wrap;margin:4px 0 8px}
+.academy-catalog-head label{display:flex;align-items:center;gap:8px;color:#bce7dc;font-weight:650}
+.academy-catalog-head select{color:#f0fff8;background:#16323f;border:1px solid #4d7777;border-radius:9px;padding:6px 11px;font:inherit;max-width:170px}
+.academy-stages{max-height:248px;overflow:auto;scrollbar-width:thin;scrollbar-color:#4a7e81 transparent;padding:2px 3px 5px 1px}
+.academy-stage{min-height:79px;border-radius:12px;background:linear-gradient(140deg,#162b38 0%,#1b3541 100%);box-shadow:inset 0 1px 0 #ffffff0d}
+.academy-stage.is-selected{border-color:#70edcd;background:linear-gradient(145deg,#234847,#153c42)}
+.academy-stage:hover{transform:translateY(-1px)}
+.academy-tier{font-size:10px;color:#9de6d5}
+.academy-stage-meta{color:#d9e3b8}
+.academy-hand-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:9px 0 6px;padding:10px 11px;border:1px solid #3e6774;border-radius:12px;background:#0d2533}
+.academy-hand-controls>span{font-size:12px;font-weight:800;color:#e5f9f5;margin-right:7px}
+.academy-hand-controls button{border-radius:9px;border:1px solid #365f6c;background:#1a3745;color:#d3e5e9;padding:7px 11px;cursor:pointer;font-weight:750;font-size:12px}
+.academy-hand-controls button.is-selected{background:#1d635c;border-color:#8ef5d2;color:#fff;box-shadow:0 0 0 1px #80e4ca40}
+.academy-hand-controls small{color:#b4d5cd;font-size:10px;flex:1;min-width:210px}
+.academy-piece-facts{border-top:1px solid #ffffff16;padding:9px 1px 5px;color:#cceadd;font-size:12px;line-height:1.4}
+.academy-disabled{opacity:.5;cursor:not-allowed}
+.piano-game-panel.academy-in-play .academy-stages,.piano-game-panel.academy-in-play .academy-catalog-head{display:none}
+.piano-game-panel.academy-in-play .academy-hand-controls{margin:0;padding:4px 6px}
+.piano-game-panel.academy-in-play .academy-hand-controls small{display:none}
+.piano-game-panel.academy-in-play .academy-piece-facts{display:none}
+@media(max-width:620px){.academy-stages{max-height:210px}.academy-hand-controls>span{width:100%}.academy-hand-controls small{flex-basis:100%;min-width:0}.academy-catalog-head{align-items:flex-start}}

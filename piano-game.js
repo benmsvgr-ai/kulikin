@@ -1,4 +1,4 @@
-/* KULIKIN Piano Game v2.8.3 — practice MIDI with real-time USB MIDI input.
+/* KULIKIN Piano Game v2.8.5 — practice MIDI with real-time USB MIDI input.
  * The source MIDI is read-only. All judgements are onset+pitch based,
  * so slowing playback never quantizes or modifies note timings. */
 (()=>{'use strict';
@@ -17,7 +17,7 @@
  const current={active:false,playing:false,paused:false,finished:false,raf:0,speed:1,notes:[],rangeStart:0,rangeEnd:0,
   anchorSong:0,anchorMS:0,holdSong:0,score:0,combo:0,bestCombo:0,hits:0,misses:0,wrong:0,feedback:'',feedbackUntil:0,
   first:false,name:'',songDuration:0,signature:'',flash:null,demo:false,nextDemoIndex:0,
-  bpm:120,tempoMap:[],hasMidiTempo:false,division:480,meter:{numerator:4,denominator:4},beats:[],beatEvents:[],nextBeatIndex:0,countInBeatSec:.5,effects:[],pulseUntil:0};
+  bpm:120,tempoMap:[],hasMidiTempo:false,division:480,meter:{numerator:4,denominator:4},beats:[],beatEvents:[],nextBeatIndex:0,countInBeatSec:.5,effects:[],pulseUntil:0,nextCompIndex:0};
  let inputSubscription=null,observer=null,width=1100,height=450,dpr=1,keyUnit=20,metroCtx=null;
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  const timeText=t=>{t=Math.floor(Math.max(0,t));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
@@ -26,6 +26,9 @@
  const songBridge=()=>window.KULIKIN_GAME_BRIDGE;
  const midiAPI=()=>window.KULIKIN_MIDI_LIVE_API;
  const academy=()=>window.KULIKIN_CLASSICAL_ACADEMY;
+ const practiceHand=()=>academy()?.handMode||'both';
+ const noteHand=n=>n.hand==='L'||n.hand==='R'?n.hand:(n.midi<60?'L':'R');
+ const isPracticeNote=n=>practiceHand()==='both'||noteHand(n)===practiceHand();
  function nowSong(ms=performance.now()){return current.playing?current.anchorSong+(ms-current.anchorMS)/1000*current.speed:current.holdSong;}
  // Imported tempo changes are kept in musical time. Slow mode stretches time only.
  function tempoAt(second){let bpm=current.bpm;for(const point of current.tempoMap){if(point.sec>second+.000001)break;bpm=point.bpm;}return Number.isFinite(bpm)&&bpm>0?bpm:120;}
@@ -53,16 +56,20 @@
  function ensureMetro(){try{if(!metroCtx){const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return null;metroCtx=new AudioCtx({latencyHint:'interactive'});}if(metroCtx.state==='suspended')metroCtx.resume().catch(()=>{});return metroCtx;}catch(_){return null;}}
  function clickBeat(event,when){
   const audio=ensureMetro();if(!audio)return;
-  const vol=Math.max(0,Math.min(2,Number(metroVolume?.value)||150))/100;
-  if(!vol)return;
-  const t=Math.max(audio.currentTime+.005,when);
-  const osc=audio.createOscillator(),gain=audio.createGain();
-  osc.type='square';osc.frequency.setValueAtTime(event.accent?1580:1050,t);
-  const amp=(event.accent?.42:.29)*vol;
-  gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(amp,t+.0015);
-  gain.gain.exponentialRampToValueAtTime(.001,t+.055);
-  osc.connect(gain);gain.connect(audio.destination);
-  osc.start(t);osc.stop(t+.067);osc.onended=()=>{try{osc.disconnect();gain.disconnect();}catch(_){}};
+  const percent=Math.max(0,Math.min(300,Number(metroVolume?.value)||230));
+  if(!percent)return;
+  const t=Math.max(audio.currentTime+.005,when),power=percent/230;
+  // Two short transients: a woody body and a bright click. This goes straight
+  // to the audio output; no extra buffering/lookahead on the MIDI live path.
+  for(const [type,freq,gainAmount,duration] of [['square',event.accent?1650:1160,.54,.046],['sine',event.accent?790:640,.39,.073]]){
+   const osc=audio.createOscillator(),gain=audio.createGain();
+   osc.type=type;osc.frequency.setValueAtTime(freq,t);
+   const peak=Math.min(.8,gainAmount*power);
+   gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(peak,t+.002);
+   gain.gain.exponentialRampToValueAtTime(.001,t+duration);
+   osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+duration+.012);
+   osc.onended=()=>{try{osc.disconnect();gain.disconnect();}catch(_){}};
+  }
  }
  function planBeats(){
   const four=current.countInBeatSec,pre=[-4,-3,-2,-1].map((n,i)=>({sec:current.rangeStart+n*four,accent:i===0}));
@@ -108,7 +115,7 @@
  function loadNotes(){const snap=academy()?.selectedSnapshot()||songBridge()?.getSong();
   if(!snap){current.notes=[];current.songDuration=0;return;}
   const notes=(snap.notes||[]).filter(n=>Number.isInteger(n.midi)&&n.midi>=21&&n.midi<=108&&Number.isFinite(n.start)&&Number.isFinite(n.duration)&&n.duration>0)
-   .map((n,i)=>({...n,index:i,status:'pending'})).sort((a,b)=>a.start-b.start||a.midi-b.midi);
+   .map((n,i)=>({...n,hand:noteHand(n),index:i,status:'pending'})).sort((a,b)=>a.start-b.start||a.midi-b.midi);
   current.notes=notes;current.songDuration=Math.max(1,Number(snap.duration)||1);
   current.name=snap.name||'MIDI di Piano Roll';current.signature=current.name+'|'+notes.length+'|'+current.songDuration+'|'+(snap.transpose||0);
   current.bpm=Number.isFinite(snap.bpm)&&snap.bpm>0?snap.bpm:120;
@@ -147,9 +154,21 @@
      songBridge()?.playDemoNote?.(n.midi,n.duration/current.speed,n.velocity);
    }
   }else{
+   // One-hand exercise: the opposite hand is played automatically from the
+   // user's original MIDI tracks, not judged and never added to the score.
+   if(practiceHand()!=='both'){
+    while(current.nextCompIndex<current.notes.length){
+     const n=current.notes[current.nextCompIndex];if(n.start>song+.014*current.speed)break;
+     current.nextCompIndex++;
+     if(n.start>=current.rangeStart&&n.start<current.rangeEnd&&n.start>=song-.12*current.speed&&!isPracticeNote(n)){
+      songBridge()?.playDemoNote?.(n.midi,n.duration/current.speed,n.velocity);
+      n.status='auto';
+     }
+    }
+   }
    for(const n of current.notes){
     if(n.start>=current.rangeEnd)break;
-    if(n.start<current.rangeStart)continue;
+    if(n.start<current.rangeStart||!isPracticeNote(n))continue;
     if(n.status==='pending'&&song-n.start>threshold){n.status='miss';current.misses++;current.score=Math.max(0,current.score-15);current.combo=0;feedback('MISS −15','bad',420);updateScore();}
    }
   }
@@ -173,8 +192,9 @@
   if(current.playing)return;
   const [a,b]=segment();current.rangeStart=a;current.rangeEnd=b;
   if(b-a<.2){message.textContent='Bagian terlalu pendek.';return;}
+  if(!demo&&!current.notes.some(n=>n.start>=a&&n.start<b&&isPracticeNote(n))){message.textContent='Tidak ada not untuk tangan yang dipilih. Pilih Dua Tangan atau lagu MIDI lain.';return;}
   current.notes.forEach(n=>n.status='pending');current.score=0;current.combo=0;current.bestCombo=0;current.hits=0;current.misses=0;current.wrong=0;
-  current.effects=[];current.demo=demo;current.nextDemoIndex=0;current.finished=false;current.paused=false;current.playing=true;current.speed=Number(speedInput.value)||1;
+  current.effects=[];current.demo=demo;current.nextDemoIndex=0;current.nextCompIndex=0;current.finished=false;current.paused=false;current.playing=true;current.speed=Number(speedInput.value)||1;
   // Four MIDI beats of count-in, stretched by the chosen practice speed.
   current.countInBeatSec=60/tempoAt(a)*(4/Math.max(1,current.meter.denominator||4));current.anchorSong=a-4*current.countInBeatSec;
   current.anchorMS=performance.now();current.holdSong=current.anchorSong;planBeats();ensureMetro();tempoText(a);
@@ -188,16 +208,23 @@
  function togglePause(){if(current.playing){academy()?.stopStrings();panel.classList.remove('academy-in-play');current.holdSong=nowSong();current.playing=false;current.paused=true;if(current.raf)cancelAnimationFrame(current.raf);current.raf=0;
     pauseButton.textContent='Ⅱ Jeda';pauseButton.disabled=true;startButton.textContent='▶ Lanjut';startButton.disabled=false;message.textContent='Jeda. Tekan Lanjut untuk meneruskan dari posisi ini.';draw();return;}
   if(current.paused){current.playing=true;current.paused=false;academy()?.startStrings(current.holdSong);panel.classList.add('academy-in-play');current.anchorSong=current.holdSong;current.anchorMS=performance.now();
+   current.nextCompIndex=current.notes.findIndex(n=>n.start>=current.holdSong-.005);if(current.nextCompIndex<0)current.nextCompIndex=current.notes.length;
    current.nextBeatIndex=current.beatEvents.findIndex(e=>e.sec>=current.holdSong-.005);if(current.nextBeatIndex<0)current.nextBeatIndex=current.beatEvents.length;
    pauseButton.disabled=false;pauseButton.textContent='Ⅱ Jeda';startButton.textContent='● Berjalan';startButton.disabled=true;current.raf=requestAnimationFrame(tick);}
  }
  function judge(midi,ms=performance.now()){
   if(!current.active||!current.playing||current.demo||!Number.isInteger(midi)||midi<21||midi>108)return;
   const song=nowSong(ms),windowSec=judgementWindow*current.speed;
+  // Ignore keys belonging solely to the auto-accompaniment hand, but never
+  // ignore a coincident note that the player is supposed to perform.
+  if(practiceHand()!=='both'){
+   const candidates=current.notes.filter(n=>n.midi===midi&&Math.abs(n.start-song)<=windowSec&&n.start>=current.rangeStart&&n.start<current.rangeEnd);
+   if(candidates.some(n=>!isPracticeNote(n))&&!candidates.some(n=>isPracticeNote(n)&&n.status==='pending'))return;
+  }
   let match=null,best=Infinity;
   for(const n of current.notes){
    if(n.start>song+windowSec)break;
-   if(n.status!=='pending'||n.midi!==midi||n.start<current.rangeStart||n.start>=current.rangeEnd)continue;
+   if(n.status!=='pending'||!isPracticeNote(n)||n.midi!==midi||n.start<current.rangeStart||n.start>=current.rangeEnd)continue;
    const distance=Math.abs(song-n.start)/current.speed;
    if(distance<=judgementWindow&&distance<best){match=n;best=distance;}
   }
@@ -295,12 +322,12 @@
    // Very short MIDI notes still need room for their name. This changes only
    // the VISUAL bar length, never the note's onset/duration or game scoring.
    const barTop=Math.max(0,z-Math.max(31,nheight)),barHeight=z-barTop;
-   const shade=n.status==='hit'?['#29edba','#b4ffe2']:n.status==='miss'?['#5b7182','#758a99']:n.midi<60?['#167cbb','#95e1ff']:['#dc7e4a','#ffd19e'];
+   const shade=n.status==='hit'?['#29edba','#b4ffe2']:n.status==='miss'?['#5b7182','#758a99']:noteHand(n)==='L'?['#167cbb','#95e1ff']:['#dc7e4a','#ffd19e'];
    const gradient=ctx.createLinearGradient(x,y,x+nw,y);gradient.addColorStop(0,shade[0]);gradient.addColorStop(.5,shade[1]);gradient.addColorStop(1,shade[0]);ctx.fillStyle=gradient;
-   ctx.globalAlpha=n.status==='miss'?.35:1;ctx.shadowBlur=n.status==='hit'?12:5;ctx.shadowColor=n.status==='hit'?'#4dffbc90':n.midi<60?'#35b4fe55':'#ff9d5555';
+   ctx.globalAlpha=!current.demo&&!isPracticeNote(n)?.30:n.status==='miss'?.35:1;ctx.shadowBlur=n.status==='hit'?12:5;ctx.shadowColor=n.status==='hit'?'#4dffbc90':noteHand(n)==='L'?'#35b4fe55':'#ff9d5555';
    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,barTop,nw,barHeight,Math.min(5,barHeight/2));else ctx.rect(x,barTop,nw,barHeight);ctx.fill();ctx.globalAlpha=1;ctx.shadowBlur=0;
    // The note name lives at its lower tip, never detached by the hit line.
-   drawBarLabel(ctx,n,x,barTop,nw,barHeight,z,barLabels);
+   if(current.demo||isPracticeNote(n))drawBarLabel(ctx,n,x,barTop,nw,barHeight,z,barLabels);
   }
   current.effects=current.effects.filter(f=>f.end>ms);
   for(const fx of current.effects){const life=(ms-fx.when)/1000,opacity=Math.max(0,1-(ms-fx.when)/480);ctx.globalAlpha=opacity*.85;ctx.fillStyle=fx.color;
@@ -314,7 +341,7 @@
   const fill=$('#piano-game-progress-fill'),percent=$('#piano-game-progress-percent');
   if(fill)fill.style.width=Math.round(progressed*100)+'%';if(percent)percent.textContent=Math.round(progressed*100)+'%';
   $('#piano-game-position').textContent=timeText(clamp(head,current.rangeStart,current.rangeEnd))+' / '+timeText(current.rangeEnd)+' · Kecepatan '+Math.round(speed*100)+'%';
-  const upcoming=current.notes.filter(n=>n.status==='pending'&&n.start>=Math.max(current.rangeStart,head-.05*speed)&&n.start<current.rangeEnd).slice(0,6);
+  const upcoming=current.notes.filter(n=>n.status==='pending'&&(current.demo||isPracticeNote(n))&&n.start>=Math.max(current.rangeStart,head-.05*speed)&&n.start<current.rangeEnd).slice(0,6);
   $('#piano-game-next').textContent='Tekan: '+(upcoming.length?upcoming.map(n=>midiName(n.midi)).join(' · '):'—');
   if(ms>current.feedbackUntil&&current.playing){const el=$('#piano-game-judgement');el.textContent='♪ Ikuti not';el.dataset.grade='neutral';current.feedbackUntil=Infinity;}
   refreshConnection();
@@ -338,7 +365,8 @@
  startButton.addEventListener('click',()=>current.paused?togglePause():start());pauseButton.addEventListener('click',togglePause);
  demoButton?.addEventListener('click',()=>{if(current.playing||current.paused)stop('Beralih ke Dengar Contoh.');start({demo:true});});
  metroVolume?.addEventListener('input',()=>{$('#piano-game-metro-label').textContent=metroVolume.value+'%';try{localStorage.setItem('kulikin-game-metro-volume',metroVolume.value);}catch(_){}});
- try{if(metroVolume){const v=Number(localStorage.getItem('kulikin-game-metro-volume'));if(v>=20&&v<=200)metroVolume.value=String(v);$('#piano-game-metro-label').textContent=metroVolume.value+'%';}}catch(_){}
+ try{if(metroVolume){const v=Number(localStorage.getItem('kulikin-game-metro-volume'));if(v>=20&&v<=300)metroVolume.value=String(v);$('#piano-game-metro-label').textContent=metroVolume.value+'%';}}catch(_){}
+ $('#piano-game-metro-test')?.addEventListener('click',()=>{const audio=ensureMetro();if(!audio){message.textContent='Audio browser belum aktif.';return;}const t=audio.currentTime+.04;clickBeat({accent:true},t);clickBeat({accent:false},t+.5);message.textContent='Tes ketukan: cek volume browser / output audio interface kalau belum terdengar.';});
  $('#piano-game-reset').addEventListener('click',()=>{if(current.active){stop('Diulang. Tekan Mulai game saat siap.');loadNotes();const [a,b]=segment();current.rangeStart=a;current.rangeEnd=b;current.holdSong=a;draw();}});
  speedInput.addEventListener('change',()=>{current.speed=Number(speedInput.value)||1;if(current.playing||current.paused)stop('Kecepatan diubah ke '+Math.round(current.speed*100)+'%. Tekan Mulai game untuk mengulang.');tempoText();draw();});
  areaInput.addEventListener('change',()=>{refreshFrom();if(current.playing||current.paused)stop('Bagian latihan diubah. Tekan Mulai game.');const [a,b]=segment();current.rangeStart=a;current.rangeEnd=b;current.holdSong=a;draw();});
