@@ -85,3 +85,6 @@
 @media(max-width:760px){.midi-live-click-volume{width:100%}#midi-live-click-volume{width:140px}}
 /* Do not let a retained CSS layout override the disabled EZkeys selector. */
 .midi-live-route[hidden]{display:none!important}
+
+/* v2.8.2: latency info, no animated widgets in audio callback */
+.midi-live-latency-high{color:#f9b975!important;font-weight:650}

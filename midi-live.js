@@ -1,4 +1,4 @@
-/* KULIKIN USB MIDI LIVE v2.8.1. Web MIDI => sample voices; no backend or polling.
+/* KULIKIN USB MIDI LIVE v2.8.2. Web MIDI => sample voices; no backend or polling.
    The MIDI event callback creates and starts an AudioBufferSource immediately.
    No transcription, quantization, or animation is in the sound path. */
 (()=>{'use strict';
@@ -18,6 +18,17 @@
  const soundText=$('.midi-live-sound'),volumeArea=$('.midi-live-volume');
  const bridge=()=>window.KULIKIN_LIVE_AUDIO;
  let access=null,input=null,ctx=null,destination=null,connected=false;
+ // The shared Studio context handles recording, playback and click. Notes from the
+ // USB controller can use an independently requested low-latency context when it
+ // actually reports a smaller output buffer. Never force a second context if not better.
+ let liveCtx=null;
+ function reportedLatency(c){
+  if(!c)return NaN;
+  const base=Number(c.baseLatency),out=Number(c.outputLatency);
+  if(!Number.isFinite(base)||base<0)return NaN;
+  return base+(Number.isFinite(out)&&out>0?out:0);
+ }
+
  // The optional Windows EZkeys route is disabled in this stability release.
  // Always use KULIKIN samples, including after reloading a browser that had EZkeys selected.
  let outputMode='internal',externalOutput=null;
@@ -48,24 +59,25 @@
  }
  function liveDestination(context,standardDestination){
   if(liveBusCtx===context&&liveBus)return liveBus;
-  // Use a *separate* MIDI mix, so increasing this volume does not change
-  // Piano Roll, Bank Lick, and the app's other sound levels.
-  if(!context?.destination||!context.createDynamicsCompressor)return standardDestination;
-  try {
-   const boost=context.createGain();
-   const limiter=context.createDynamicsCompressor();
-   const output=context.createGain();
+  // No look-ahead compressor on the MIDI performance path: compressors insert
+  // a few ms of attack/look-ahead. A precomputed *zero-lookahead* soft limiter
+  // protects high live volumes without postponing the initial piano attack.
+  if(!context?.destination||!context.createWaveShaper)return standardDestination;
+  try{
+   const boost=context.createGain(),limiter=context.createWaveShaper(),output=context.createGain();
+   const curve=new Float32Array(2049);
+   const norm=Math.tanh(1.55);
+   for(let i=0;i<curve.length;i++){
+    const x=i/(curve.length-1)*2-1;
+    curve[i]=Math.tanh(1.55*x)/norm*.94;
+   }
+   limiter.curve=curve;limiter.oversample='none';
    boost.gain.value=liveVolume/100;
-   limiter.threshold.value=-13;
-   limiter.knee.value=8;
-   limiter.ratio.value=12;
-   limiter.attack.value=.003;
-   limiter.release.value=.18;
    output.gain.value=.94;
    boost.connect(limiter);limiter.connect(output);output.connect(context.destination);
    liveBus=boost;liveBusCtx=context;
    return boost;
-  }catch(err){console.warn('MIDI live dedicated audio output unavailable; using original path.',err);return standardDestination;}
+  }catch(err){console.warn('Fast MIDI audio bus unavailable, using original path.',err);return standardDestination;}
  }
  renderVolume();
  volumeSlider?.addEventListener('input',()=>setLiveVolume(volumeSlider.value));
@@ -404,11 +416,13 @@
  function message(text,error=false){label.textContent=text;panel.classList.toggle('has-error',error);light.classList.toggle('is-on',connected&&!error);}
  function show(){panel.hidden=false;}
  function bufferLatency(){
-  if(!ctx){latency.textContent='—';return;}
-  const b=Number(ctx.baseLatency),o=Number(ctx.outputLatency);
-  const ms=Math.round(((Number.isFinite(b)?b:0)+(Number.isFinite(o)?o:0))*1000);
-  latency.textContent=ms>0?'Buffer audio ≈ '+ms+' ms':'Buffer audio tidak dilaporkan';
-  latency.title='Perkiraan buffer Web Audio, BUKAN delay total dari tuts sampai speaker.';
+  const c=liveCtx||ctx;
+  if(!c){latency.textContent='—';return;}
+  const secs=reportedLatency(c),ms=Number.isFinite(secs)?Math.round(secs*1000):0;
+  latency.textContent=ms>0?'Buffer suara MIDI ≈ '+ms+' ms':'Buffer MIDI tidak dilaporkan';
+  latency.title='Buffer Web Audio + output Windows (perkiraan, bukan latency total USB MIDI ke speaker). '+(ms>35?'Buffer tinggi. Coba kurangi buffer audio interface, tutup EZkeys dan pastikan output Chrome memakai audio interface.':'');
+  latency.classList.toggle('midi-live-latency-high',ms>35);
+  if(ms>45&&hint){hint.textContent='Buffer audio '+ms+' ms masih tinggi di Windows/Chrome. Tutup EZkeys, pilih audio interface sebagai output Windows, gunakan driver shared/WASAPI dan hindari Bluetooth.';}
  }
  function updateVisual(){
   visualFrame=0;
@@ -421,7 +435,8 @@
  function finishVoice(voice,fast=false){
   if(!voice||voice.released)return;
   voice.released=true;
-  const t=ctx.currentTime,env=voice.gain.gain;
+  const clock=voice.context||liveCtx||ctx;
+  const t=clock.currentTime,env=voice.gain.gain;
   try{
    env.cancelScheduledValues(t);
    env.setValueAtTime(Math.max(.0001,Math.min(.95,voice.amp)),t);
@@ -435,12 +450,15 @@
   if(!visualFrame)visualFrame=requestAnimationFrame(updateVisual);
  }
  function startVoice(channel,midi,velocity){
-  if(!ctx||!bridge()?.isEnabled())return;
-  if(ctx.state==='suspended'){
-   ctx.resume().catch(()=>{});
+  const soundClock=liveCtx||ctx;
+  if(!soundClock||!bridge()?.isEnabled())return;
+  if(soundClock.state==='suspended'){
+   // A tab/device wake-up may suspend Web Audio. Recover rather than
+   // silently swallowing the next key press; normal playing is already warm.
+   soundClock.resume().then(()=>{if(connected)startVoice(channel,midi,velocity);}).catch(()=>{});
    return;
   }
-  if(ctx.state!=='running')return;
+  if(soundClock.state!=='running')return;
   const sample=bridge().getSample(midi);
   if(!sample||!sample.buffer){message('Sampel piano belum siap. Tunggu indikator siap.',true);return;}
   const key=channel+':'+midi,prev=active.get(key);
@@ -449,13 +467,14 @@
    const oldest=active.keys().next().value;
    finishVoice(active.get(oldest),true);active.delete(oldest);
   }
-  const t=ctx.currentTime,source=ctx.createBufferSource(),gain=ctx.createGain();
+  const t=soundClock.currentTime,source=soundClock.createBufferSource(),gain=soundClock.createGain();
   source.buffer=sample.buffer;source.playbackRate.value=Math.pow(2,(midi-sample.base)/12);
   const vel=Math.max(1,Math.min(127,velocity))/127;
   const amp=.032+Math.pow(vel,1.36)*.34;
-  const voice={source,gain,amp,released:false,key};
+  const voice={source,gain,amp,released:false,key,context:soundClock};
   gain.gain.setValueAtTime(.0001,t);
-  gain.gain.linearRampToValueAtTime(amp,t+.0035);
+  // Shorter attack makes fast repeated keys feel more immediate.
+  gain.gain.linearRampToValueAtTime(amp,t+.001);
   source.connect(gain);gain.connect(destination);
   source.onended=()=>{
    if(active.get(key)===voice)active.delete(key);
@@ -558,21 +577,32 @@
    // Audio unlock must begin inside the user click; permission request also requires gesture.
    const preparePromise=bridge().prepare();
    const midiPromise=navigator.requestMIDIAccess({sysex:false});
-   const [result,midiAccess]=await Promise.all([preparePromise,midiPromise]);
+   let fastCandidate=null,fastReady=Promise.resolve();
+   try{
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(Ctx){fastCandidate=new Ctx({latencyHint:.005});fastReady=fastCandidate.resume().catch(()=>{});}
+   }catch(_){fastCandidate=null;}
+   const [result,midiAccess]=await Promise.all([preparePromise,midiPromise,fastReady]);
    if(!result.ok)throw Error(result.reason||'Piano belum siap.');
    ctx=bridge().context();
    const standardDestination=bridge().destination();
    if(!ctx||!standardDestination)throw Error('Audio belum aktif.');
-   destination=liveDestination(ctx,standardDestination);
+   const normalDelay=reportedLatency(ctx),fastDelay=reportedLatency(fastCandidate);
+   const faster=fastCandidate&&fastCandidate.state==='running'&&Number.isFinite(fastDelay)&&
+    Number.isFinite(normalDelay)&&fastDelay+.003<normalDelay;
+   liveCtx=faster?fastCandidate:ctx;
+   if(fastCandidate&&!faster)fastCandidate.close().catch(()=>{});
+   destination=liveDestination(liveCtx,faster?liveCtx.destination:standardDestination);
    access=midiAccess;access.onstatechange=refreshDevices;
-   refreshDevices();bufferLatency();renderRoute();
+   refreshDevices();renderRoute();bufferLatency();
    if(connected){
     if(outputMode==='external'){
      hint.textContent='MIDI ke EZkeys lewat output virtual. Rekaman dan metronom juga berbunyi lewat EZkeys; Piano Roll browser tetap terpisah.';
      message(externalOutput?'Output EZkeys aktif · '+(externalOutput.name||'MIDI'):'Port MIDI tujuan belum dipilih.',!externalOutput);
      return;
     }
-    hint.textContent='Volume MIDI Live terpisah dari Piano Roll. Pedal sustain (CC64) & velocity aktif. Audio interface mengikuti output Windows.';
+    hint.textContent='Jalur MIDI live siap. Pedal sustain dan velocity aktif. Audio interface mengikuti output Windows.';
+    bufferLatency();
     if(!bridge().premiumReady()){
      message('Terhubung · menunggu sampel Yamaha C5 (piano lokal sudah aktif)');
      window.KULIKIN_CONCERT?.load(ctx).then(ok=>{
@@ -626,6 +656,8 @@
  function disconnect(){
   if(preview.playing)stopPreview(false);
   if(recState!=='idle')stopRecording();externalSilence();allNotesOff();
+  if(liveCtx&&liveCtx!==ctx)liveCtx.close().catch(()=>{});
+  liveCtx=null;liveBus=null;liveBusCtx=null;destination=null;
   if(input)input.onmidimessage=null;input=null;connected=false;
   if(access)access.onstatechange=null;access=null;
   btn.classList.remove('midi-connected');btn.textContent='⌁ Hubungkan MIDI';
@@ -660,5 +692,5 @@
   connect:async()=>{if(connected)return true;await connect();return connected;},
   subscribe:(handler)=>{if(typeof handler!=='function')return ()=>{};gameSubscribers.add(handler);return ()=>gameSubscribers.delete(handler);}
  };
- window.KULIKIN_MIDI_LIVE_DEBUG={get connected(){return connected;},get activeVoices(){return active.size;},get recordedNotes(){return recordNotes.length;},get recording(){return recState==='recording';},get recordState(){return recState;},get recordDuration(){return recordDuration;},get recordBpm(){return recordBpm;},get recordMeter(){return {...recordMeter};},get previewPlaying(){return preview.playing;},get previewPosition(){return previewPosition();},get notes(){return recordNotes.map(n=>({...n}));},get volumePercent(){return liveVolume;},get dedicatedBus(){return Boolean(liveBus);},get soundMode(){return outputMode;},get outputName(){return externalOutput?.name||'';}};
+ window.KULIKIN_MIDI_LIVE_DEBUG={get connected(){return connected;},get activeVoices(){return active.size;},get recordedNotes(){return recordNotes.length;},get recording(){return recState==='recording';},get recordState(){return recState;},get recordDuration(){return recordDuration;},get recordBpm(){return recordBpm;},get recordMeter(){return {...recordMeter};},get previewPlaying(){return preview.playing;},get previewPosition(){return previewPosition();},get notes(){return recordNotes.map(n=>({...n}));},get volumePercent(){return liveVolume;},get dedicatedBus(){return Boolean(liveBus);},get liveLatencyMS(){return Math.round(reportedLatency(liveCtx||ctx)*1000)||0;},get studioLatencyMS(){return Math.round(reportedLatency(ctx)*1000)||0;},get independentContext(){return Boolean(liveCtx&&liveCtx!==ctx);},get soundMode(){return outputMode;},get outputName(){return externalOutput?.name||'';}};
 })();
