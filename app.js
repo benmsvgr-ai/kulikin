@@ -451,28 +451,31 @@ function renderCheatSheet(){
 // ------------------------------------------------------------
 let midiVolumePercent=240;
 let rollInstrument='grand'; // independent of audio transcription and the MIDI notes
-// v2.8.6: dedicated, controllable output for Game "Dengar Contoh".
-// Kept separate from MIDI live, metronome, Piano Roll and one-hand backing.
+// v2.9.0: Dengar Contoh uses the same piano samples + low-latency
+// soft-limited output as MIDI Live, not the older two-stage compressor/master.
+// Only automatic demo notes use this bus; MIDI live and normal Piano Roll stay untouched.
 let gameDemoBus=null,gameDemoLimiter=null;
 function gameDemoDestination(ctx){
- if(!ctx||!master)return null;
+ if(!ctx)return null;
  if(gameDemoBus&&gameDemoBus.context===ctx)return gameDemoBus;
- gameDemoBus=ctx.createGain();
- gameDemoLimiter=ctx.createDynamicsCompressor();
- gameDemoLimiter.threshold.value=-13;
- gameDemoLimiter.knee.value=8;
- gameDemoLimiter.ratio.value=10;
- gameDemoLimiter.attack.value=.002;
- gameDemoLimiter.release.value=.14;
- gameDemoBus.connect(gameDemoLimiter);gameDemoLimiter.connect(master);
+ const gain=ctx.createGain(),soft=ctx.createWaveShaper(),output=ctx.createGain();
+ const curve=new Float32Array(2049),norm=Math.tanh(1.55);
+ for(let i=0;i<curve.length;i++){
+  const x=i/(curve.length-1)*2-1;
+  curve[i]=Math.tanh(1.55*x)/norm*.94;
+ }
+ soft.curve=curve;soft.oversample='none';output.gain.value=.94;
+ gain.connect(soft);soft.connect(output);output.connect(ctx.destination);
+ gameDemoBus=gain;gameDemoLimiter=soft;
+ updateGameDemoVolume();
  return gameDemoBus;
 }
 function updateGameDemoVolume(){
  if(!gameDemoBus)return;
  const slider=document.getElementById('piano-game-demo-volume');
- const value=Math.max(50,Math.min(320,Number(slider?.value)||240));
+ const value=Math.max(50,Math.min(320,Number(slider?.value)||320));
  const ctx=gameDemoBus.context;
- gameDemoBus.gain.setTargetAtTime(value/100*.9,ctx.currentTime,.015);
+ gameDemoBus.gain.setTargetAtTime(value/100,ctx.currentTime,.012);
 }
 function playRollInstrumentNote(midi,duration=.7,volume=.3,output=null){
  const ctx=audioContext();if(!ctx)return;
@@ -498,10 +501,24 @@ function playRollInstrumentNote(midi,duration=.7,volume=.3,output=null){
 }
 function playGameDemoNote(midi,duration,velocity){
  const ctx=audioContext();if(!ctx)return;
- const bus=gameDemoDestination(ctx);
- updateGameDemoVolume();
- const v=Math.max(.24,Math.min(.62,(Number(velocity)||80)/127*.72));
- playRollInstrumentNote(midi,Math.min(4,Math.max(.08,Number(duration)||.5)),v,bus);
+ const bus=gameDemoDestination(ctx);if(!bus)return;
+ // Use the EXACT buffer selection and velocity curve used by live USB MIDI.
+ // This avoids inconsistent instrument gain and the old compressor attenuation.
+ const sample=window.KULIKIN_LIVE_AUDIO?.getSample?.(midi);
+ if(!sample?.buffer){void loadPianoBank();return;}
+ const t=ctx.currentTime+.004,src=ctx.createBufferSource(),env=ctx.createGain();
+ const rate=Math.pow(2,(midi-sample.base)/12),vel=Math.max(1,Math.min(127,Number(velocity)||90))/127;
+ const amp=.032+Math.pow(vel,1.36)*.34;
+ const hold=Math.max(.06,Math.min(8,Number(duration)||.5));
+ const total=Math.max(.08,sample.buffer.duration/rate);
+ const stopAt=t+Math.min(total-.015,hold+.23);
+ src.buffer=sample.buffer;src.playbackRate.value=rate;
+ env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(amp,t+.003);
+ env.gain.setValueAtTime(amp,Math.max(t+.004,stopAt-.2));
+ env.gain.exponentialRampToValueAtTime(.0001,Math.max(t+.024,stopAt-.006));
+ src.connect(env);env.connect(bus);
+ src.onended=()=>{try{src.disconnect();env.disconnect();}catch(_){}};
+ src.start(t);src.stop(Math.max(t+.04,stopAt));
 }
 function updateRollInstrumentUI(){
  const selected=$('#roll-sound');if(selected)selected.value=rollInstrument;
@@ -541,7 +558,8 @@ function updateRollTransposeUI(){
  const explanation=shift===0?'Nada asli':(shift>0?`Naik ${shift} semitone`:`Turun ${Math.abs(shift)} semitone`);
  $('#roll-shift-status').textContent=explanation+' · suara, tampilan, dan MIDI ekspor ikut berubah'+(hidden?` · ${hidden} not di luar 88 tuts`:'');
 }
-let rollPracticeMode=false, rollPreparedNotes=[]; // Source MIDI durations are the default, no hidden practice shortening.
+let rollPracticeMode=false, rollPreparedNotes=[];
+let fallRenderCache=[],fallLongestNote=.1,fallBackdropCanvas=null,fallBackdropKey=""; // Source MIDI durations are the default, no hidden practice shortening.
 const rollState={notes:[],seconds:16,playing:false,timers:[],raf:0,playStarted:0,playBase:0,playhead:-2.8,rate:1,objectURL:null,sourceBuffer:null,filename:'',worker:null,sourcePCM:null,sourceRate:11025,midiTempoMap:null,midiDivision:480,midiBpm:110,midiMeter:{numerator:4,denominator:4}};
 // Import a live MIDI take without quantizing or altering the timestamps.
 window.KULIKIN_LIVE_TO_ROLL=(events, options={})=>{
@@ -628,6 +646,10 @@ function fallTime(sec){const x=Math.max(0,sec);return String(Math.floor(x/60)).p
 function preparedNotes(){return rollPreparedNotes.length?rollPreparedNotes:rollState.notes;}
 function refreshPreparedNotes(){
  rollPreparedNotes=window.KulikinRollTools?.prepareNotes(rollState.notes,{practice:rollPracticeMode})||rollState.notes.map(n=>({...n,hand:n.midi<60?'left':'right'}));
+ // Cache pitch names and the sorted time index only when MIDI/transpose changes.
+ // The animation reads just the notes near the playhead, not the full score.
+ fallRenderCache=preparedNotes().map(n=>({n,start:n.start,end:n.start+n.duration,midi:rollPitch(n),name:shortName(rollPitch(n)),low:n.hand==='left'})).sort((a,b)=>a.start-b.start||a.midi-b.midi);
+ fallLongestNote=fallRenderCache.reduce((v,n)=>Math.max(v,n.end-n.start),.1);
 }
 function openTranscribeTab(tab,scroll=false){
  const page=$('#page-transcribe');if(!page)return;
@@ -638,43 +660,105 @@ function openTranscribeTab(tab,scroll=false){
  else if(tab==='roll')requestAnimationFrame(resizeFallCanvas);
 }
 function fallDuration(){return Math.max(1,rollState.seconds,rollState.notes.reduce((max,n)=>Math.max(max,n.start+n.duration),0));}
+// Every visible falling note in NORMAL Piano Roll gets a full pitch + octave
+// label (C3, A#4, Bb2...), even if its bar is very short or a black key.
+// Draw badges after all bars so they remain legible on dense MIDI chords.
+// O(log N) search into the prepared MIDI score.
+function fallIndexAt(sec){
+ let lo=0,hi=fallRenderCache.length;
+ while(lo<hi){const mid=(lo+hi)>>1;if(fallRenderCache[mid].start<sec)lo=mid+1;else hi=mid;}
+ return lo;
+}
+function drawFallBackdrop(ctx,w,h,dpr){
+ const signature=w+':'+h+':'+dpr;
+ if(fallBackdropKey!==signature||!fallBackdropCanvas){
+  const off=document.createElement('canvas');off.width=Math.round(w*dpr);off.height=Math.round(h*dpr);
+  const ink=off.getContext('2d');ink.setTransform(dpr,0,0,dpr,0,0);
+  const bg=ink.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#17191b');bg.addColorStop(1,'#20262a');ink.fillStyle=bg;ink.fillRect(0,0,w,h);
+  for(let i=0;i<fallWhites.length;i++){
+   if(i%2===0){ink.fillStyle='#24383b38';ink.fillRect(i*FALL_W,0,FALL_W,h)}
+   ink.strokeStyle='#3554573a';ink.lineWidth=1;ink.beginPath();ink.moveTo(i*FALL_W+.5,0);ink.lineTo(i*FALL_W+.5,h);ink.stroke();
+  }
+  for(const midi of fallAll){if(![1,3,6,8,10].includes(midi%12))continue;
+   const position=fallPosition(midi);ink.fillStyle='#080d0e44';ink.fillRect(position.x,0,position.w,h);
+  }
+  fallBackdropCanvas=off;fallBackdropKey=signature;
+ }
+ ctx.drawImage(fallBackdropCanvas,0,0,w,h);
+}
+const fallLabelWidths=new Map();
+function drawFallNoteLabels(ctx,labels,w,h){
+ // Clear pitch labels stay close to the note tips; don't pile up 100 badges
+ // on very dense chords, which previously caused both clutter and frame drops.
+ const occupied=new Map(),fontSize=w<750?9:10,badgeH=16;
+ if(labels.length>64){labels.sort((a,b)=>b.tip-a.tip);labels.length=64;}
+ ctx.save();ctx.font='800 '+fontSize+'px system-ui,sans-serif';
+ for(const n of labels){
+  let badgeW=fallLabelWidths.get(n.midi+':'+fontSize);
+  if(!badgeW){badgeW=Math.min(48,Math.max(22,Math.ceil(ctx.measureText(n.name).width)+7));fallLabelWidths.set(n.midi+':'+fontSize,badgeW);}
+  const cx=n.x+n.w/2,left=Math.max(2,Math.min(w-badgeW-2,cx-badgeW/2));
+  const origin=Math.max(2,Math.min(h-badgeH-3,n.tip-badgeH-3));
+  const lane=Math.floor((left+badgeW/2)/24);
+  let y=origin,found=false;
+  for(let attempt=0;attempt<6;attempt++){
+   const test=Math.max(2,origin-attempt*18);
+   let collision=false;
+   for(let side=-1;side<=1&&!collision;side++)for(const o of occupied.get(lane+side)||[]){
+    if(left<o.x+o.w+1&&left+badgeW>o.x-1&&test<o.y+o.h+1&&test+badgeH>o.y-1){collision=true;break;}
+   }
+   if(!collision){y=test;found=true;break;}
+  }
+  if(!found)continue; // don't place a label over a neighbouring note
+  const bucket=occupied.get(lane)||[];bucket.push({x:left,y,w:badgeW,h:badgeH});occupied.set(lane,bucket);
+  ctx.fillStyle='rgba(8,20,29,.93)';ctx.strokeStyle=n.low?'#8adeff':'#ffc79c';ctx.lineWidth=.9;
+  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(left,y,badgeW,badgeH,4);else ctx.rect(left,y,badgeW,badgeH);
+  ctx.fill();ctx.stroke();ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(n.name,left+badgeW/2,y+badgeH/2+.5);
+ }
+ ctx.restore();
+}
 function drawFallingRoll(){
  const canvas=$('#fall-canvas');if(!canvas||!fallCanvasReady)return;
  const ctx=canvas.getContext('2d');if(!ctx)return;
  const w=FALL_WIDTH,h=FALL_H,now=rollState.playhead,pps=h/FALL_LOOKAHEAD;
  ctx.clearRect(0,0,w,h);
- const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#17191b');bg.addColorStop(1,'#20262a');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
- for(let i=0;i<fallWhites.length;i++){if(i%2===0){ctx.fillStyle='#24383b38';ctx.fillRect(i*FALL_W,0,FALL_W,h)}ctx.strokeStyle='#3554573a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(i*FALL_W+.5,0);ctx.lineTo(i*FALL_W+.5,h);ctx.stroke();}
- for(const n of fallAll.filter(x=>[1,3,6,8,10].includes(x%12))){const {x,w:width}=fallPosition(n);ctx.fillStyle='#080d0e44';ctx.fillRect(x,0,width,h);}
+ drawFallBackdrop(ctx,w,h,Math.min(2,Math.max(1,window.devicePixelRatio||1)));
  const first=Math.max(-4,Math.ceil(now));for(let sec=first;sec<=now+FALL_LOOKAHEAD;sec++){
   const y=h-(sec-now)*pps;if(y<0||y>h)continue;ctx.strokeStyle=sec%4===0?'#659e9e46':'#7596971c';ctx.lineWidth=sec%4===0?1.4:1;
   ctx.beginPath();ctx.moveTo(0,y+.5);ctx.lineTo(w,y+.5);ctx.stroke();
   if(sec>=0&&sec%4===0){ctx.fillStyle='#8baacc';ctx.font='11px system-ui';ctx.fillText(fallTime(sec),8,Math.max(13,y-5));}}
- for(const n of preparedNotes()){const displayMidi=rollPitch(n);if(displayMidi<FALL_LOW||displayMidi>FALL_HIGH)continue;
+ const fallingLabels=[],activeHands=new Map();
+ // Binary search the visible time interval: O(log N + visible notes).
+ const from=fallIndexAt(now-fallLongestNote-.05),until=now+FALL_LOOKAHEAD+.05;
+ for(let i=from;i<fallRenderCache.length;i++){
+  const item=fallRenderCache[i];if(item.start>until)break;
+  const n=item.n,displayMidi=item.midi;if(displayMidi<FALL_LOW||displayMidi>FALL_HIGH)continue;
+  if(item.end<now-.05)continue;
   const yBottom=h-(n.start-now)*pps, yTop=h-(n.start+n.duration-now)*pps;
   if(yBottom<0||yTop>h)continue;
   const pos=fallPosition(displayMidi),x=pos.x+2,width=pos.w-4,top=Math.max(-2,yTop),bottom=Math.min(h+2,yBottom),height=Math.max(0,bottom-top);
   if(height<1)continue;
-  const active=n.start<=now&&now<n.start+n.duration,low=n.hand==='left';
+  const active=n.start<=now&&now<n.start+n.duration,low=item.low;
+  if(active&&rollState.playing){const hand=low?'hand-left':'hand-right';if(!activeHands.has(displayMidi))activeHands.set(displayMidi,hand);else if(activeHands.get(displayMidi)!==hand)activeHands.set(displayMidi,'hand-both');}
   let topColor=low?'#9deaff':'#ffdab0',baseColor=low?'#2a98c6':'#e99558';
   const grad=ctx.createLinearGradient(x,top,x+width,top);grad.addColorStop(0,baseColor);grad.addColorStop(.55,topColor);grad.addColorStop(1,baseColor);
   ctx.fillStyle=grad;ctx.shadowBlur=active?18:6;ctx.shadowColor=low?'#57adfa99':'#f8b36c99';
   ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,top,width,height,Math.min(5,height/2));else ctx.rect(x,top,width,height);ctx.fill();ctx.shadowBlur=0;
   ctx.fillStyle='#ffffff7a';ctx.fillRect(x+2,top+2,Math.max(1,width-4),Math.min(2,height-2));
-  if(height>30&&width>24){ctx.fillStyle='#101526';ctx.font='bold 10px system-ui';ctx.fillText(noteName(displayMidi),x+4,Math.min(bottom-5,top+17));}
+  fallingLabels.push({midi:displayMidi,name:item.name,x,w:width,tip:bottom,low});
  }
+ drawFallNoteLabels(ctx,fallingLabels,w,h);
  if(!rollState.notes.length){
   ctx.textAlign='center';ctx.fillStyle='#a5c9d6';ctx.font='600 18px system-ui';ctx.fillText('Belum ada nada',w/2,h*.42);
   ctx.font='12px system-ui';ctx.fillStyle='#769caf';ctx.fillText('Tangkap audio tab atau unggah file audio, lalu klik Deteksi Audio → MIDI',w/2,h*.42+28);
   ctx.textAlign='left';
  }
  ctx.shadowColor='#58ebdc';ctx.shadowBlur=14;ctx.fillStyle='#65ffdf';ctx.fillRect(0,h-3,w,3);ctx.shadowBlur=0;
- const activeNotes=rollState.playing?preparedNotes().filter(n=>n.start<=now&&now<n.start+n.duration):[];
- const activeHands=new Map();for(const note of activeNotes){const m=rollPitch(note),hand=note.hand==='left'?'hand-left':'hand-right';if(!activeHands.has(m))activeHands.set(m,hand);else if(activeHands.get(m)!==hand)activeHands.set(m,'hand-both');}
+
  const signature=[...activeHands].sort((a,b)=>a[0]-b[0]).map(([m,h])=>m+':'+h).join(',');
  if(signature!==fallLastActive){$$('#fall-keys [data-fall-midi]').forEach(b=>{const hand=activeHands.get(Number(b.dataset.fallMidi));b.classList.toggle('is-active',!!hand);b.classList.toggle('hand-left',hand==='hand-left');b.classList.toggle('hand-right',hand==='hand-right');b.classList.toggle('hand-both',hand==='hand-both');});fallLastActive=signature;}
- const end=fallDuration();$('#fall-current-time').textContent=fallTime(now)+' / '+fallTime(end);
- const seek=$('#fall-seek');seek.max=String(end);if(!seek.matches(':active'))seek.value=String(Math.max(0,Math.min(now,end)));
+ const end=fallDuration();const clockText=fallTime(now)+' / '+fallTime(end);if($('#fall-current-time').textContent!==clockText)$('#fall-current-time').textContent=clockText;
+ const seek=$('#fall-seek');if(seek.max!==String(end))seek.max=String(end);if(!seek.matches(':active'))seek.value=String(Math.max(0,Math.min(now,end)));
  $('#fall-counter').textContent=now<0?String(Math.ceil(-now))+' · mulai':rollState.playing?'● BERJALAN':'● SIAP';
 }
 function renderRoll(){

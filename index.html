@@ -20,12 +20,12 @@
 <script defer src="concert-piano.js?v=2.5.7"></script>
 <script defer src="concert-hall.js?v=2.5.7"></script>
 <script defer src="electric-piano.js?v=2.5.5"></script>
-<script defer src="app.js?v=2.8.7"></script>
+<script defer src="app.js?v=2.9.1"></script>
 <link rel="stylesheet" href="midi-live.css?v=2.8.2"/>
-<link rel="stylesheet" href="piano-game.css?v=2.8.8"/>
+<link rel="stylesheet" href="piano-game.css?v=2.9.1"/>
 <link rel="stylesheet" href="piano-academy.css?v=2.8.5"/>
 <script defer src="midi-live.js?v=2.8.2"></script>
-<script defer src="piano-game.js?v=2.8.8"></script>
+<script defer src="piano-game.js?v=2.9.1"></script>
 <script defer src="classical-full-scores.js?v=2.8.4"></script>
 <script defer src="classical-midi-library.js?v=2.8.5"></script>
 <script defer src="piano-academy.js?v=2.8.5"></script>
@@ -60,7 +60,7 @@
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.8.7</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.9.1</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -338,7 +338,7 @@
     <button id="piano-game-pause" class="outline-btn" type="button" disabled>Ⅱ Jeda</button>
     <button id="piano-game-reset" class="outline-btn" type="button">↺ Ulang</button>
     <button id="piano-game-demo" class="outline-btn" type="button" title="Dengarkan melodi piano + string tanpa mengurangi skor">♫ Dengar contoh</button>
-    <label class="piano-game-demo-volume" for="piano-game-demo-volume" title="Hanya mengatur piano otomatis pada Dengar Contoh, tidak mengubah suara MIDI live atau metronom">Volume contoh <input id="piano-game-demo-volume" type="range" min="50" max="320" step="10" value="240"/><output id="piano-game-demo-volume-label">240%</output></label>
+    <label class="piano-game-demo-volume" for="piano-game-demo-volume" title="Hanya mengatur piano otomatis pada Dengar Contoh, tidak mengubah suara MIDI live atau metronom">Volume contoh <input id="piano-game-demo-volume" type="range" min="50" max="320" step="10" value="320"/><output id="piano-game-demo-volume-label">320%</output></label>
     <span class="piano-game-tempo" id="piano-game-tempo" aria-live="off" title="Tempo yang dibaca dari file MIDI">♩ <strong id="piano-game-bpm">120</strong> BPM <small id="piano-game-tempo-detail">Tempo MIDI asli</small></span>
     <label for="piano-game-speed">Kecepatan <select id="piano-game-speed"><option value="0.5">50% · Belajar</option><option value="0.75">75% · Latihan</option><option value="1" selected>100% · Asli</option></select></label>
     <label for="piano-game-metronome" class="piano-game-metronome"><input id="piano-game-metronome" type="checkbox" checked/> Ketukan</label>
@@ -347,7 +347,11 @@
   </div>
   <div class="piano-game-range" id="piano-game-range" hidden><label for="piano-game-from">Mulai dari <strong id="piano-game-from-label">00:00</strong></label><input id="piano-game-from" type="range" value="0" min="0" max="0" step="1"/></div>
   <div class="piano-game-track-heading"><span id="piano-game-position">00:00 / 00:00</span><span id="piano-game-next">Not berikutnya: —</span></div>
-  <div class="piano-game-progress" aria-label="Kemajuan lagu"><div class="piano-game-progress-track"><div id="piano-game-progress-fill"></div></div><span id="piano-game-progress-percent">0%</span></div>
+  <div class="piano-game-progress" aria-label="Pilih posisi lagu untuk latihan ulang">
+    <label for="piano-game-seek" class="piano-game-seek-hint">⇤ Geser untuk ulang</label>
+    <div class="piano-game-progress-track"><div id="piano-game-progress-fill"></div><input type="range" id="piano-game-seek" min="0" max="1" step="0.1" value="0" aria-label="Geser posisi lagu untuk mengulang dari detik pilihan" title="Geser untuk memilih detik mulai ulang"/></div>
+    <span id="piano-game-progress-percent">0%</span>
+  </div>
   <div class="piano-game-scroller" id="piano-game-scroller">
     <div class="piano-game-stage" id="piano-game-stage"><canvas id="piano-game-canvas" aria-label="Game piano: mainkan not yang jatuh ke garis hijau"></canvas><div class="piano-game-keys" id="piano-game-keys" role="group" aria-label="Tuts latihan piano game"></div><div class="piano-game-countdown" id="piano-game-countdown" hidden>3</div></div>
   </div>

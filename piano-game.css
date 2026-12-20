@@ -151,3 +151,18 @@ body.roll-fullscreen .roll-panel.piano-game-active .piano-game-stage{min-height:
 body.roll-fullscreen .roll-panel.piano-game-active #piano-game-canvas{height:0!important;min-height:0!important}
 body.roll-fullscreen .roll-panel.piano-game-active .piano-game-keys{height:clamp(82px,11dvh,116px)!important;flex:0 0 clamp(82px,11dvh,116px)!important}
 body.roll-fullscreen .roll-panel.piano-game-active .piano-game-progress{padding:0 2px}
+
+
+/* v2.8.9: Click/drag song timeline to restart a practice section. */
+.piano-game-seek-hint{font:700 10px/1.2 system-ui,sans-serif;color:#8fd9d2;white-space:nowrap;cursor:pointer}
+.piano-game-progress-track{position:relative;overflow:visible;touch-action:none}
+#piano-game-progress-fill{pointer-events:none}
+#piano-game-seek{position:absolute;z-index:5;inset:50% 0 auto;width:100%;height:24px;margin:0;transform:translateY(-50%);appearance:none;-webkit-appearance:none;background:transparent;border:none;cursor:ew-resize;touch-action:none;accent-color:#7fffe0}
+#piano-game-seek::-webkit-slider-runnable-track{background:transparent;height:24px}
+#piano-game-seek::-moz-range-track{background:transparent;height:24px;border:0}
+#piano-game-seek::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:15px;height:15px;margin-top:4.5px;border:2px solid #effff7;border-radius:50%;background:#32d6ba;box-shadow:0 0 0 3px #061e27aa,0 0 13px #49f7ce99}
+#piano-game-seek::-moz-range-thumb{width:13px;height:13px;border:2px solid #effff7;border-radius:50%;background:#32d6ba;box-shadow:0 0 0 3px #061e27aa,0 0 13px #49f7ce99}
+#piano-game-seek:focus-visible{outline:2px solid #a1f9e8;outline-offset:6px;border-radius:4px}
+#piano-game-seek:disabled{opacity:.35;cursor:not-allowed}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-seek-hint{font-size:10px}
+@media(max-width:650px){.piano-game-seek-hint{font-size:9px}}
