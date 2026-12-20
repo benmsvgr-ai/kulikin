@@ -1,3 +1,46 @@
+## KULIKIN v2.8.7 — Metronom Piano Game
+
+Ketukan di Game dan Dengar Contoh menggunakan output audio yang sama dengan Grand Piano, dengan suara klik lebih jelas dan Tes Ketukan. Volume Contoh dan urutan tangan v2.8.6 juga disertakan. Baca `PETUNJUK_METRONOM_v2_8_7.md`.
+
+## KULIKIN v2.8.4 — latihan tanpa loop palsu
+- Ode to Joy: tema lengkap 16 birama dari sumber public domain, bukan potongan yang diputar empat kali.
+- Semua stage tidak lagi mengulang fragmen secara otomatis; stage selain Ode masih dinyatakan sebagai cuplikan.
+- Iringan Ode: gerak empat bagian orkestra dari partitur SATB, bukan nada piano.
+- Catatan: ini bukan gerakan 4 Beethoven Symphony No.9 sepanjang 20+ menit.
+
+## KULIKIN v2.8.3 — Kelas Piano Game dengan MP3 string + Dengar Contoh
+
+- **Dengar Contoh** memutar melodi piano lewat sound piano KULIKIN bersama MP3 iringan string; skor tidak dihitung.
+- **Mulai game** hanya berbunyi piano saat user memainkan MIDI controller atau tuts layar, sementara iringan MP3 tetap jalan.
+- Metronom game dipertegas, volume ketukan bisa dipilih 20–200%.
+- Enam stage klasik berupa cuplikan latihan yang diulang menjadi sekitar 48–95 detik, bukan rekaman lengkap karya asli.
+- MP3 di `assets/classical-strings/`, dirender dari SoundFont TimGM6mb GPL-2.0; sumber dan lisensi dijelaskan di `PETUNJUK_AUDIO_STRING_DAN_DEMO_v2_8_3.md`.
+- Mode 50%, 75%, 100% mengubah playbackRate MP3 dengan pengawetan pitch di browser yang mendukung.
+
+## v2.8.2 — respons MIDI live lebih cepat
+
+Jalur USB MIDI low-latency: tanpa lookahead compressor, attack lebih cepat, pemeriksaan audio buffer Chrome, dan memilih konteks audio yang lebih cepat bila tersedia. Lihat PETUNJUK_LOW_LATENCY_v2_8_2.md.
+
+## KULIKIN v2.8.1
+
+Perbaikan kestabilan suara dan latihan piano. EZkeys mode Web MIDI eksternal sementara nonaktif agar suara browser Concert Grand, Piano Roll, dan preview rekaman dapat dipakai sebagai satu jalur. Volume ketukan 40–200%, ketukan saat dengar bisa dihidupkan/dimatikan, rekam dengan birama (1/1, 2/4, 3/4, 4/4, 6/8), dan enam kelas Piano Game dari Basic hingga Expert dengan petunjuk jari dan string sintesis baru.
+
+Lihat `PETUNJUK_UPDATE_AUDIO_DAN_KELAS_v2_8_1.md`.
+
+KULIKIN v2.7.8: fix preview MIDI rekaman & metronom melalui EZkeys/VST virtual MIDI, re-arm Concert Grand saat kembali ke internal, menjaga fitur lama.
+
+# KULIKIN v2.7.7
+
+- Saat Jeda rekaman MIDI, klik **Dengar rekaman** untuk memeriksa hasil sebelum rekam ulang. Geser garis waktu, mundur 3 detik, kemudian **Rekam dari sini**.
+- Tetap mendukung pilihan output Live MIDI: Grand Piano KULIKIN atau MIDI ke EZkeys/VST Windows via loopMIDI (dari v2.7.6). Preview rekaman menggunakan Grand Piano KULIKIN.
+
+# KULIKIN v2.7.6 — Suara EZkeys lewat MIDI Windows
+
+- Sumber suara opsional: Concert Grand KULIKIN (bawaan) atau EZkeys / VST di Windows.
+- MIDI lewat Web MIDI Output menuju loopMIDI, kemudian ke EZkeys standalone/DAW.
+- Mode eksternal tidak memainkan suara piano internal; scoring Game dan rekaman tetap menerima input controller.
+- File EZkeys dan sampel berlisensi tidak disertakan. Baca PETUNJUK_EZKEYS_v2_7_6.md.
+
 # KULIKIN v2.7.5 — MIDI Recording BPM + Piano Game Refresh
 
 * Rekam MIDI langsung dari USB controller dengan BPM (40–240) dan metronom.
@@ -118,3 +161,31 @@ Pilihan Piano Roll: Grand Piano, Grand Piano · Concert Hall (Yamaha C5 + stereo
 
 ## v2.7.2 — Piano Game fokus dan tempo MIDI
 Fullscreen hanya satu arena game dan keyboard; tempo MIDI asli termasuk perubahannya kini terlihat, metronom terpisah, dan miss tidak mengeluarkan not lagu.
+
+### v2.8.5 — Kelas piano dengan MIDI asli
+Tujuh file MIDI unggahan tersedia sebagai pilihan kelas; mode latihan Dua Tangan/Kanan/Kiri; tangan pendamping otomatis memainkan track MIDI yang tidak dilatih; metronom Game lebih kencang dengan tombol Tes Ketukan. Lihat `PETUNJUK_LATIHAN_PIANO_v2_8_5.md`.
+
+
+## v2.8.8
+- Tampilan Expert lebih renggang: not pasif dibuat lebih tipis, lebih transparan, dan jendela jatuh adaptif saat not sedang padat.
+- Fullscreen Mode Game lebih tinggi: header & panel kelas disembunyikan supaya piano roll naik ke atas, sisanya cukup skor + kontrol + area main.
+
+## v2.8.9 — Timeline bisa digeser
+Geser progress bar tepat di atas tuts Piano Game, lalu tekan Lanjut dari posisi pilihan. Game jeda otomatis; skor reset setelah melompat.
+
+## v2.9.0
+- Nama not + oktaf pada setiap batang jatuh Piano Roll biasa, termasuk not pendek dan tuts hitam.
+- Sound Dengar Contoh disetarakan dengan jalur sampel/velocity dan output soft limiter MIDI live.
+- Timeline Piano Game dapat digeser dari v2.8.9.
+
+
+## v2.9.1 — Piano Roll Smooth Render
+- Piano Roll biasa menggambar hanya not yang terlihat di layar, latar statis disimpan di cache, nama not tetap lengkap sampai oktaf.
+- Piano Game Expert: kurangi pencarian semua not setiap frame dan batasi refresh status MIDI; timeline geser diterapkan saat jari/mouse dilepas agar tidak patah-patah.
+- Volume Dengar Contoh tetap memakai sampel piano dan jalur penguatan v2.9.0, kontrol fullscreen dan metronom tetap tersedia.
+
+
+## v2.9.2 — Materi Expert Mozart
+- Menambahkan Lacrimosa Requiem dari MIDI unggahan, dengan data not lengkap dan file MIDI asli.
+- Not identik yang ditumpuk pada waktu bersamaan dihitung satu not agar skor Piano Game tepat.
+- Pemisahan tangan diberi label perkiraan karena MIDI ini satu track.

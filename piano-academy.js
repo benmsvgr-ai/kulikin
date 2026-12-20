@@ -54,7 +54,7 @@
  // All newly supplied files are used as full MIDI scores; never loop excerpts
  // to inflate the duration. Two explicit hands come from the source tracks.
  const extras=provided.filter(s=>!specs.some(x=>x.id===s.id)).map(s=>({
-  ...s,difficulty:'MIDI',complete:true,sourceKind:'upload',backing:null,repeats:1,handsReliable:true
+  ...s,difficulty:'MIDI',complete:true,sourceKind:'upload',backing:null,repeats:1,handsReliable:s.handsReliable!==false
  }));
  const order={PEMANASAN:0,BASIC:1,EASY:2,INTERMEDIATE:3,ADVANCED:4,EXPERT:5};
  const stages=[...oldStages,...extras].sort((a,b)=>((order[a.tier]??6)-(order[b.tier]??6))||(a.sourceKind==='upload'?-1:1));
