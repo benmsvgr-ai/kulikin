@@ -129,3 +129,9 @@ body.roll-fullscreen .roll-panel.piano-game-active .piano-game-panel{gap:5px!imp
 .piano-game-metro-control{display:flex;gap:6px;align-items:center;white-space:nowrap;max-width:245px}
 #piano-game-metro-volume{width:80px;min-width:45px;accent-color:#5be0c6}
 #piano-game-metro-label{font-size:11px;min-width:32px;color:#bdfde6}
+
+/* v2.8.6 — game demo volume, separate from practice and metronome */
+.piano-game-demo-volume{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.piano-game-demo-volume input{width:105px;accent-color:#64d7c8;cursor:pointer}
+.piano-game-demo-volume output{min-width:33px;text-align:right;color:#9debd8;font-size:11px;font-variant-numeric:tabular-nums}
+@media(max-width:580px){.piano-game-demo-volume input{width:90px}}

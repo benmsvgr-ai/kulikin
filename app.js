@@ -451,17 +451,57 @@ function renderCheatSheet(){
 // ------------------------------------------------------------
 let midiVolumePercent=240;
 let rollInstrument='grand'; // independent of audio transcription and the MIDI notes
-function playRollInstrumentNote(midi,duration=.7,volume=.3){
+// v2.8.6: dedicated, controllable output for Game "Dengar Contoh".
+// Kept separate from MIDI live, metronome, Piano Roll and one-hand backing.
+let gameDemoBus=null,gameDemoLimiter=null;
+function gameDemoDestination(ctx){
+ if(!ctx||!master)return null;
+ if(gameDemoBus&&gameDemoBus.context===ctx)return gameDemoBus;
+ gameDemoBus=ctx.createGain();
+ gameDemoLimiter=ctx.createDynamicsCompressor();
+ gameDemoLimiter.threshold.value=-13;
+ gameDemoLimiter.knee.value=8;
+ gameDemoLimiter.ratio.value=10;
+ gameDemoLimiter.attack.value=.002;
+ gameDemoLimiter.release.value=.14;
+ gameDemoBus.connect(gameDemoLimiter);gameDemoLimiter.connect(master);
+ return gameDemoBus;
+}
+function updateGameDemoVolume(){
+ if(!gameDemoBus)return;
+ const slider=document.getElementById('piano-game-demo-volume');
+ const value=Math.max(50,Math.min(320,Number(slider?.value)||240));
+ const ctx=gameDemoBus.context;
+ gameDemoBus.gain.setTargetAtTime(value/100*.9,ctx.currentTime,.015);
+}
+function playRollInstrumentNote(midi,duration=.7,volume=.3,output=null){
  const ctx=audioContext();if(!ctx)return;
+ const destination=output||master;
  if(rollInstrument==='electric'){
-  if(window.KULIKIN_ELECTRIC_PIANO?.play({context:ctx,destination:master,midi,when:ctx.currentTime+.008,duration,volume}))return;
+  if(window.KULIKIN_ELECTRIC_PIANO?.play({context:ctx,destination,midi,when:ctx.currentTime+.008,duration,volume}))return;
  }
- if(rollInstrument==='grand_hall'&&pianoBankReady){
-  const destination=window.KULIKIN_CONCERT_HALL?.previewInput(ctx,master)||master;
-  sampledTone(midi,ctx.currentTime+.008,duration,volume,destination,true,true);
+ if(rollInstrument==='grand_hall'&&(pianoBankReady||window.KULIKIN_CONCERT?.ready)){
+  const hall=window.KULIKIN_CONCERT_HALL?.previewInput(ctx,destination)||destination;
+  sampledTone(midi,ctx.currentTime+.008,duration,volume,hall,true,true);
+  return;
+ }
+ if(output){
+  if(pianoBankReady||window.KULIKIN_CONCERT?.ready){
+   sampledTone(midi,ctx.currentTime+.008,duration,volume,destination,true,false);
+  }else{
+   // First use: start sample-bank loading without dropping the note.
+   tone(midi,null,duration,volume);
+  }
   return;
  }
  tone(midi,null,duration,volume);
+}
+function playGameDemoNote(midi,duration,velocity){
+ const ctx=audioContext();if(!ctx)return;
+ const bus=gameDemoDestination(ctx);
+ updateGameDemoVolume();
+ const v=Math.max(.24,Math.min(.62,(Number(velocity)||80)/127*.72));
+ playRollInstrumentNote(midi,Math.min(4,Math.max(.08,Number(duration)||.5)),v,bus);
 }
 function updateRollInstrumentUI(){
  const selected=$('#roll-sound');if(selected)selected.value=rollInstrument;
@@ -531,8 +571,13 @@ window.KULIKIN_GAME_BRIDGE={
   division:rollState.midiDivision||480,
   meter:rollState.midiMeter||{numerator:4,denominator:4}}),
  stopPianoRoll:()=>stopRoll(),
+ // Keep the game metronome on the SAME unlocked Web Audio output as the piano.
+ getMetronomeContext:()=>audioContext(),
  playClick:(midi)=>playRollInstrumentNote(midi,.5,.24),
- playDemoNote:(midi,duration,velocity)=>playRollInstrumentNote(midi,Math.min(4,Math.max(.08,duration||.5)),Math.max(.1,Math.min(.3,(velocity||80)/127*.32))),
+ prepareDemoAudio:()=>{const ctx=audioContext();if(ctx){gameDemoDestination(ctx);updateGameDemoVolume();void loadPianoBank();}},
+ setDemoVolume:()=>updateGameDemoVolume(),
+ playDemoNote:(midi,duration,velocity)=>playGameDemoNote(midi,duration,velocity),
+ playCompanionNote:(midi,duration,velocity)=>playRollInstrumentNote(midi,Math.min(4,Math.max(.08,duration||.5)),Math.max(.1,Math.min(.3,(velocity||80)/127*.32))),
  showMIDIImport:()=>$('#source-midi')?.click()
 };
 const ROLL_H=20,ROLL_LOW=21,ROLL_HIGH=108;
