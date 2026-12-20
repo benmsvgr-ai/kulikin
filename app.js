@@ -511,7 +511,7 @@ window.KULIKIN_LIVE_TO_ROLL=(events, options={})=>{
  if(!notes.length)return false;
  const liveBpm=Math.max(40,Math.min(240,Math.round(Number(options.bpm)||120)));
  stopRoll();rollState.notes=notes;rollState.midiAll=null;rollState.midiTempoMap=[{tick:0,sec:0,us:Math.round(60000000/liveBpm),bpm:liveBpm}];
- rollState.sourceBuffer=null;rollState.sourcePCM=null;rollState.midiBpm=liveBpm;rollState.midiDivision=480;rollState.midiMeter={numerator:4,denominator:4};
+ rollState.sourceBuffer=null;rollState.sourcePCM=null;rollState.midiBpm=liveBpm;rollState.midiDivision=480;rollState.midiMeter=([1,2,3,4,6].includes(Number(options.meter?.numerator))&&[1,4,8].includes(Number(options.meter?.denominator)))?{numerator:Number(options.meter.numerator),denominator:Number(options.meter.denominator)}:{numerator:4,denominator:4};
  $('#midi-track-info').hidden=true;$('#roll-bpm').value=String(liveBpm);
  rollState.seconds=Math.max(16,notes.reduce((v,n)=>Math.max(v,n.start+n.duration),0)+2);rollState.playhead=-2.8;rollState.filename='KULIKIN_Live_MIDI';
  window.KulikinUI?.source('USB MIDI Live','MIDI');
@@ -686,7 +686,15 @@ function stopRoll(){
 async function playRoll(){
  if(rollState.playing){stopRoll();$('#roll-play').textContent='▶ Lanjutkan';return;}
  if(!rollState.notes.length){toast('Belum ada nada. Klik Contoh atau impor MIDI dulu.');return;}
- const ctx=audioContext();if(!ctx)return;
+ let ctx=audioContext();
+ if(!ctx){
+  // A previously disabled Output Audio should not leave Play seemingly running silently.
+  toast('Suara masih nonaktif. Klik Suara aktif di Piano Studio sebelum memutar Piano Roll.');
+  return;
+ }
+ // Resume from this real click before downloading samples / scheduling audio.
+ try{if(ctx.state!=='running')await ctx.resume();}catch(err){toast('Chrome belum bisa mengeluarkan audio: '+(err?.message||'periksa audio interface'));return;}
+ if(ctx.state!=='running'){toast('Audio Chrome belum aktif. Periksa output audio Windows.');return;}
  // Unlike the old code, start the clock only after decoding the local sample bank.
  const serial=++rollPlayRequest;
  if(rollInstrument!=='electric'&&!pianoBankReady){
@@ -702,6 +710,8 @@ async function playRoll(){
   finally{button.disabled=false;button.textContent='▶ Putar';}
   if(serial!==rollPlayRequest)return;
  }
+ if(ctx.state==='suspended'){try{await ctx.resume();}catch(_){}}
+ if(ctx.state!=='running'){toast('Piano Roll belum bisa berbunyi. Tutup EZkeys atau gunakan audio interface dalam mode bersama (shared).');return;}
  stopRoll();const end=fallDuration();if(rollState.playhead>=end)rollState.playhead=-2.8;
  if(rollState.playhead===0)rollState.playhead=-2.8;
  const begin=rollState.playhead,rate=rollState.rate;

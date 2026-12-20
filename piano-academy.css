@@ -1,0 +1,32 @@
+/* KULIKIN 2.8.0 · classical progression. Keep the existing game unobstructed. */
+.piano-academy{border:1px solid #3b6261;border-radius:12px;background:linear-gradient(118deg,#132e37,#13212e 58%,#17302e);padding:12px 13px;display:grid;gap:9px;box-shadow:inset 0 1px 0 #ffffff0b}
+.academy-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.academy-heading>div{display:grid;gap:3px}
+.academy-heading strong{font-size:14px;font-weight:800;color:#b9ffe9}
+.academy-heading span{font-size:11px;color:#9abcb9}
+.academy-heading button{flex:none}
+.academy-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.academy-stage{display:grid;text-align:left;gap:3px;padding:9px 11px;border-radius:9px;border:1px solid #375660;background:linear-gradient(135deg,#192b3c,#122d36);color:#edf8f9;cursor:pointer;min-width:0;min-height:96px;transition:border-color .15s,box-shadow .15s,transform .15s}
+.academy-stage:hover,.academy-stage:focus-visible{border-color:#72cbbb;box-shadow:inset 0 0 0 1px #73cbb94d}
+.academy-stage.is-selected{background:linear-gradient(120deg,#23464a,#174147);border-color:#66ebce;box-shadow:inset 0 0 0 1px #75dfc97a,0 0 20px #45cfad14}
+.academy-tier{font-size:10px;font-weight:800;letter-spacing:.08em;color:#7dd9cd}
+.academy-stage strong{font-size:13px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.academy-stage small{color:#a0bec2;font-size:10px;min-height:11px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.academy-stage-meta{font-size:10px;color:#dbdba8;font-variant-numeric:tabular-nums}
+.academy-lesson{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.academy-guide{flex:1;min-width:220px;font-size:11px;line-height:1.5;color:#c2e0d9}
+.academy-string{white-space:nowrap;display:flex;align-items:center;gap:5px;font-size:11px;color:#f4dab8;cursor:pointer}
+.academy-string input{accent-color:#5fceb3}
+.academy-playing{border-radius:7px;background:#12413f;padding:6px 10px;color:#c2ffe9;font-size:12px;font-weight:700;line-height:1.5}
+.academy-playing[hidden],#academy-content[hidden]{display:none!important}
+.piano-game-panel.academy-in-play .academy-stages{display:none}
+.piano-game-panel.academy-in-play .academy-lesson{display:none}
+.piano-game-panel.academy-in-play .academy-heading span{display:none}
+.piano-game-panel.academy-in-play .piano-academy{padding:5px 10px;gap:4px}
+body.roll-fullscreen .roll-panel.piano-game-active .academy-stages{grid-template-columns:repeat(6,minmax(0,1fr))}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-academy:not(:has(.academy-in-play)){max-height:175px;overflow:auto}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-panel.academy-in-play .piano-academy{flex-shrink:0}
+.midi-live-meter-label{white-space:nowrap;display:flex;align-items:center;gap:7px;font-size:11px;color:#b8d9d2}
+#midi-live-meter{border-radius:7px;border:1px solid #43646d;color:#eafff8;background:#112632;padding:6px 9px;min-width:76px}
+@media(max-width:990px){.academy-stages{grid-template-columns:repeat(2,minmax(0,1fr))}body.roll-fullscreen .roll-panel.piano-game-active .academy-stages{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.academy-stages,body.roll-fullscreen .roll-panel.piano-game-active .academy-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.academy-heading strong{font-size:12px}.academy-stage{padding:7px;min-height:76px}.academy-lesson{gap:7px}.academy-guide{min-width:100%}}

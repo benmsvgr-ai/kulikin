@@ -1,4 +1,4 @@
-/* KULIKIN USB MIDI LIVE v2.7.8. Web MIDI => sample voices; no backend or polling.
+/* KULIKIN USB MIDI LIVE v2.8.1. Web MIDI => sample voices; no backend or polling.
    The MIDI event callback creates and starts an AudioBufferSource immediately.
    No transcription, quantization, or animation is in the sound path. */
 (()=>{'use strict';
@@ -10,16 +10,19 @@
  const hint=$('#midi-live-hint'),recordBtn=$('#midi-live-record');
  const exportBtn=$('#midi-live-export'),rollBtn=$('#midi-live-to-roll');
  const volumeSlider=$('#midi-live-volume'),volumeLabel=$('#midi-live-volume-value');
- const bpmInput=$('#midi-live-bpm'),pauseBtn=$('#midi-live-pause'),clockEl=$('#midi-live-clock'),clickInput=$('#midi-live-click');
+ const bpmInput=$('#midi-live-bpm'),meterInput=$('#midi-live-meter'),pauseBtn=$('#midi-live-pause'),clockEl=$('#midi-live-clock'),clickInput=$('#midi-live-click');
+ const clickVolumeInput=$('#midi-live-click-volume'),clickVolumeOut=$('#midi-live-click-volume-display'),previewClickInput=$('#midi-live-preview-click');
  const punchPanel=$('#midi-live-punch'),punchRange=$('#midi-live-punch-range'),punchSec=$('#midi-live-punch-seconds'),resumeBtn=$('#midi-live-resume');
  const previewPlayBtn=$('#midi-live-preview-play'),previewBackBtn=$('#midi-live-preview-back'),previewNow=$('#midi-live-preview-current'),previewTotal=$('#midi-live-preview-total');
  const soundMode=$('#midi-live-sound-mode'),outSelect=$('#midi-live-output'),outBox=$('#midi-live-out-box'),outHint=$('#midi-live-out-hint');
  const soundText=$('.midi-live-sound'),volumeArea=$('.midi-live-volume');
  const bridge=()=>window.KULIKIN_LIVE_AUDIO;
  let access=null,input=null,ctx=null,destination=null,connected=false;
+ // The optional Windows EZkeys route is disabled in this stability release.
+ // Always use KULIKIN samples, including after reloading a browser that had EZkeys selected.
  let outputMode='internal',externalOutput=null;
  const ROUTE_KEY='kulikin-midi-route-v276';
- try{if(localStorage.getItem(ROUTE_KEY)==='external')outputMode='external';}catch(_){}
+ try{localStorage.removeItem(ROUTE_KEY);}catch(_){}
  // MIDI controller has its own audio output path. The Studio mix was attenuating
  // the live notes twice (voice envelope + the global 0.7 output stage).
  // Keep the boost outside the note-on callback to preserve responsive playing.
@@ -67,46 +70,57 @@
  renderVolume();
  volumeSlider?.addEventListener('input',()=>setLiveVolume(volumeSlider.value));
  let visualFrame=0,recording=false,recordEvents=[],recordNotes=[],recordHeld=new Map();
- let recState='idle',recordOrigin=0,recordDuration=0,recordPauseAt=0,recordBpm=100,recordTimer=0,recordBeatIndex=0,recordNextBeatPerf=0,recordStartPerf=0;
- const preview={playing:false,origin:0,startCtx:0,startPerf:0,route:'internal',port:null,index:0,notes:[],events:[],voices:new Set(),timer:0,position:0};
+ let recState='idle',recordOrigin=0,recordDuration=0,recordPauseAt=0,recordBpm=100,recordMeter={numerator:4,denominator:4},recordTimer=0,recordBeatIndex=0,recordNextBeatPerf=0,recordStartPerf=0;
+ const preview={playing:false,origin:0,startCtx:0,startPerf:0,route:'internal',port:null,index:0,notes:[],events:[],voices:new Set(),timer:0,position:0,nextClickIndex:0};
  const bpmKey='kulikin-midi-rec-bpm-v275';
  try {const old=Number(localStorage.getItem(bpmKey));if(old>=40&&old<=240)recordBpm=old;}catch(_){ }
  bpmInput.value=String(recordBpm);
+ const CLICK_VOLUME_KEY='kulikin-rec-click-volume-v281';
+ let clickVolume=150;
+ try{const v=Number(localStorage.getItem(CLICK_VOLUME_KEY));if(Number.isFinite(v)&&v>=40&&v<=200)clickVolume=v;}catch(_){}
+ if(clickVolumeInput)clickVolumeInput.value=String(clickVolume);
+ if(clickVolumeOut)clickVolumeOut.textContent=clickVolume+'%';
+ clickVolumeInput?.addEventListener('input',()=>{clickVolume=Math.max(40,Math.min(200,Number(clickVolumeInput.value)||150));clickVolumeOut.textContent=clickVolume+'%';try{localStorage.setItem(CLICK_VOLUME_KEY,String(clickVolume));}catch(_){}});
+ const meterKey='kulikin-midi-rec-meter-v280';
+ const allowedMeters=new Set(['1/1','2/4','3/4','3/8','4/4','6/8']);
+ function meterValue(){const val=meterInput?.value||'4/4';const pair=allowedMeters.has(val)?val:'4/4';const [numerator,denominator]=pair.split('/').map(Number);return {numerator,denominator};}
+ try{const saved=localStorage.getItem(meterKey);if(allowedMeters.has(saved))meterInput.value=saved;}catch(_){}
+ recordMeter=meterValue();
+ // BPM is a quarter-note reference; the denominator changes the metronome pulse length.
+ const meterBeatMs=()=>60000/recordBpm*(4/recordMeter.denominator);
+ const meterCount=()=>Math.max(1,recordMeter.numerator);
  const bpmValue=()=>Math.max(40,Math.min(240,Math.round(Number(bpmInput.value)||100)));
  const recSeconds=sec=>{const s=Math.floor(Math.max(0,sec)),t=String(s%60).padStart(2,'0'),d=Math.floor((Math.max(0,sec)-s)*10);return Math.floor(s/60).toString().padStart(2,'0')+':'+t+'.'+d;};
  function recPosition(){return recState==='recording'?Math.max(0,(performance.now()-recordOrigin)/1000):recordPauseAt;}
  function recMetronome(when,accent){
-  // EZkeys can own the audio interface through ASIO. In that mode a browser
-  // oscillator may be silent even though USB MIDI notes reach the VST.
-  // Route a short, high piano tick through the same MIDI destination instead.
-  // These guidance notes are intentionally NOT written to the recorded MIDI.
-  if(outputMode==='external'){
-   if(!externalOutput)return;
-   try{
-    const at=Math.max(performance.now()+3,when);
-    const note=accent?96:91,velocity=accent?78:52;
-    externalOutput.send([0x90,note,velocity],at);
-    externalOutput.send([0x80,note,0],at+73);
-   }catch(err){console.warn('Ketukan EZkeys gagal',err);}
-   return;
-  }
+  // Short dry two-tone click, separate from the recorded MIDI and piano samples.
+  // Schedule on AudioContext clock; works for count-in, recording and listening back.
   if(!ctx||ctx.state!=='running')return;
-  try {const t=Math.max(ctx.currentTime+.005,ctx.currentTime+(when-performance.now())/1000),osc=ctx.createOscillator(),env=ctx.createGain();
-   osc.type='sine';osc.frequency.setValueAtTime(accent?1000:720,t);
-   env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(accent?.16:.085,t+.003);env.gain.exponentialRampToValueAtTime(.0001,t+.060);
-   osc.connect(env);env.connect(ctx.destination);osc.start(t);osc.stop(t+.07);osc.onended=()=>{try{osc.disconnect();env.disconnect();}catch(_){}};
-  }catch(_){ }
+  try {
+   const t=Math.max(ctx.currentTime+.006,ctx.currentTime+(when-performance.now())/1000);
+   const osc=ctx.createOscillator(),env=ctx.createGain(),eq=ctx.createBiquadFilter();
+   osc.type='triangle';osc.frequency.setValueAtTime(accent?1240:830,t);
+   osc.frequency.exponentialRampToValueAtTime(accent?610:470,t+.045);
+   eq.type='highpass';eq.frequency.value=210;
+   const loud=Math.min(.64,(accent?.43:.29)*clickVolume/150);
+   env.gain.setValueAtTime(.0001,t);
+   env.gain.exponentialRampToValueAtTime(loud,t+.003);
+   env.gain.exponentialRampToValueAtTime(.0001,t+.066);
+   osc.connect(eq);eq.connect(env);env.connect(ctx.destination);
+   osc.start(t);osc.stop(t+.075);
+   osc.onended=()=>{try{osc.disconnect();eq.disconnect();env.disconnect();}catch(_){}};
+  }catch(err){console.warn('Metronom audio belum siap',err)}
  }
  function setRecUI(){
   recording=(recState==='recording');
   recordBtn.textContent=recState==='idle'?'● Rekam':recState==='countin'?'■ Batal / Selesai':'■ Selesai';
   recordBtn.classList.toggle('is-recording',recState!=='idle');
-  pauseBtn.disabled=recState!=='recording';bpmInput.disabled=recState!=='idle';
+  pauseBtn.disabled=recState!=='recording';bpmInput.disabled=recState!=='idle';meterInput.disabled=recState!=='idle';
   punchPanel.hidden=recState!=='paused';
   const hasNotes=recordNotes.length>0;
   exportBtn.disabled=!hasNotes||recState==='recording'||recState==='countin';
   rollBtn.disabled=!hasNotes||recState==='recording'||recState==='countin';
-  clockEl.textContent=recState==='countin'?'Masuk '+Math.min(4,Math.max(1,Math.ceil((recordStartPerf-performance.now())/(60000/recordBpm)))):recSeconds(recPosition());
+  clockEl.textContent=recState==='countin'?'Masuk '+Math.min(meterCount(),Math.max(1,Math.ceil((recordStartPerf-performance.now())/meterBeatMs()))):recSeconds(recPosition());
   previewPlayBtn.textContent=preview.playing?'■ Hentikan':'▶ Dengar rekaman';
   previewPlayBtn.classList.toggle('is-playing',preview.playing);
   previewPlayBtn.disabled=recState!=='paused'||(!recordNotes.length&&!recordHeld.size);
@@ -192,6 +206,15 @@
  function tickPreview(){
   if(!preview.playing||recState!=='paused')return;
   const now=previewPosition();
+  if(previewClickInput?.checked && ctx?.state==='running'){
+   const beatSec=meterBeatMs()/1000;
+   for(let i=0;preview.nextClickIndex<20000&&i<12;i++){
+    const sec=preview.nextClickIndex*beatSec;
+    if(sec>recordDuration+.005||sec>now+.115)break;
+    preview.nextClickIndex++;
+    if(sec>=now-.065){const when=performance.now()+Math.max(0,(sec-now)*1000);recMetronome(when,(preview.nextClickIndex-1)%meterCount()===0);}
+   }
+  }
   // EZkeys preview uses the virtual MIDI cable. Chrome's audio device does not
   // need to be available (important with ASIO interfaces in exclusive mode).
   if(preview.route==='external'){
@@ -223,11 +246,11 @@
   if(recState!=='paused')return;
   if(preview.playing){stopPreview(true);return;}
   if(!recordNotes.length){hint.textContent='Belum ada nada yang direkam untuk didengar.';return;}
-  const route=outputMode==='external'?'external':'internal';
+  const route='internal';
   if(route==='external'&&!externalOutput){hint.textContent='Pilih output MIDI virtual KULIKIN EZkeys dahulu.';return;}
   if(route==='internal'){
    if(!ctx||!destination){hint.textContent='Aktifkan output Concert Grand piano terlebih dahulu.';return;}
-   if(ctx.state==='suspended'){try{await ctx.resume();}catch(_){}}
+   try{const ready=await bridge()?.prepare?.();if(!ready?.ok)throw Error(ready?.reason||'Sampel belum siap');if(ctx.state!=='running')await ctx.resume();}catch(err){hint.textContent='Audio belum siap: '+(err?.message||err)+'. Tutup EZkeys bila audio interface tidak bisa dipakai bersama.';return;}
    if(recState!=='paused')return;
    if(ctx.state!=='running'){hint.textContent='Audio browser belum aktif. Coba Tes suara di Piano Studio.';return;}
   }
@@ -243,7 +266,8 @@
    const release=pedals.find(e=>e.sec>=keyEnd&&((e.bytes[0]&15)===channel)&&e.bytes[2]<64);
    return {...n,duration:Math.max(n.duration,Math.min(recordDuration,release?.sec??recordDuration)-n.start)};
   }).sort((a,b)=>a.start-b.start);
-  preview.route=route;preview.port=route==='external'?externalOutput:null;
+  preview.route=route;preview.port=null;
+  preview.nextClickIndex=Math.max(0,Math.ceil((recordPauseAt-.0001)/(meterBeatMs()/1000))); 
   preview.origin=recordPauseAt;preview.startPerf=performance.now()+30;
   preview.startCtx=route==='internal'?ctx.currentTime+.03:0;
   if(route==='external'){
@@ -255,7 +279,7 @@
   preview.playing=true;
   preview.timer=setInterval(tickPreview,25);
   setRecUI();tickPreview();
-  hint.textContent=route==='external'?'Mendengar rekaman lewat EZkeys. Hentikan di bagian salah, lalu Rekam dari sini.':'Mendengar rekaman lewat Concert Grand. Hentikan di bagian salah, lalu Rekam dari sini.';
+  hint.textContent='Dengar rekaman pakai Concert Grand. Ketukan bisa dimatikan dari pilihan di samping tombol Dengar.';
  }
  function flushRecording(sec){
   for(const [key,n] of recordHeld){recordNotes.push({...n,duration:Math.max(.025,sec-n.start)});recordHeld.delete(key);}
@@ -270,11 +294,11 @@
   recordDuration=sec;
  }
  function scheduleRecordClock(){
-  if(recState==='countin'&&performance.now()>=recordStartPerf){recState='recording';hint.textContent='Sedang merekam pada '+recordBpm+' BPM. Tekan Jeda kalau mau mengulang bagian tertentu.';setRecUI();}
+  if(recState==='countin'&&performance.now()>=recordStartPerf){recState='recording';hint.textContent='Merekam '+recordMeter.numerator+'/'+recordMeter.denominator+' · '+recordBpm+' BPM. Tekan Jeda untuk memperbaiki bagian tertentu.';setRecUI();}
   if(recState==='countin'||recState==='recording'){
-   const beatMillis=60000/recordBpm,deadline=performance.now()+100;
+   const beatMillis=meterBeatMs(),deadline=performance.now()+100;
    while(recordNextBeatPerf<=deadline){
-    if(clickInput.checked)recMetronome(recordNextBeatPerf,recordBeatIndex%4===0);
+    if(clickInput.checked)recMetronome(recordNextBeatPerf,recordBeatIndex%meterCount()===0);
     recordBeatIndex++;recordNextBeatPerf+=beatMillis;
     if(recordBeatIndex>50000)break;
    }
@@ -285,12 +309,12 @@
  function stopRecClock(){if(recordTimer){clearInterval(recordTimer);recordTimer=0;}}
  function beginCountin(fromSec){
   recState='countin';recordPauseAt=fromSec;
-  recordStartPerf=performance.now()+60000/recordBpm*4+75;
+  recordStartPerf=performance.now()+meterBeatMs()*meterCount()+75;
   recordOrigin=recordStartPerf-fromSec*1000;
-  recordNextBeatPerf=recordStartPerf-60000/recordBpm*4;
+  recordNextBeatPerf=recordStartPerf-meterBeatMs()*meterCount();
   recordBeatIndex=0;
   stopRecClock();recordTimer=setInterval(scheduleRecordClock,40);
-  hint.textContent='Hitungan masuk 4 ketuk, lalu rekam pada '+recordBpm+' BPM.';
+  hint.textContent='Hitung masuk 1 birama ('+recordMeter.numerator+'/'+recordMeter.denominator+'), lalu rekam '+recordBpm+' BPM. Volume ketukan dapat diatur.';
   setRecUI();scheduleRecordClock();
  }
  function pauseRecording(){
@@ -390,7 +414,7 @@
   visualFrame=0;
   const keys=$('#piano');if(!keys)return;
   keys.querySelectorAll('.midi-live-pressed').forEach(b=>b.classList.remove('midi-live-pressed'));
-  visualHeld.forEach((_,midi)=>keys.querySelector('[data-midi="'+midi+'"]').classList.add('midi-live-pressed'));
+  visualHeld.forEach((_,midi)=>keys.querySelector('[data-midi="'+midi+'"]')?.classList.add('midi-live-pressed'));
  }
  function mark(midi,on){if(on)visualHeld.set(midi,true);else visualHeld.delete(midi);if(!visualFrame)visualFrame=requestAnimationFrame(updateVisual);}
  function midiTime(){return performance.now();}
@@ -565,13 +589,14 @@
   if(recState==='recording'){const sec=recPosition();flushRecording(sec);recordPauseAt=sec;}
   if(recState==='countin')recordPauseAt=Math.max(recordPauseAt,recordDuration);
   stopRecClock();recState='idle';setRecUI();
-  hint.textContent=recordNotes.length+' not tersimpan · '+recSeconds(recordDuration)+' · '+recordBpm+' BPM. Bisa dikirim ke Piano Roll atau unduh MIDI.';
+  hint.textContent=recordNotes.length+' not tersimpan · '+recSeconds(recordDuration)+' · '+recordMeter.numerator+'/'+recordMeter.denominator+' · '+recordBpm+' BPM.';
  }
  function toggleRecording(){
   if(recState!=='idle'){stopRecording();return;}
   if(!connected){message('Hubungkan controller sebelum merekam.',true);return;}
-  recordBpm=bpmValue();bpmInput.value=String(recordBpm);
-  try{localStorage.setItem(bpmKey,String(recordBpm));}catch(_){}
+  try{if(ctx?.state==='suspended')ctx.resume().catch(()=>{});}catch(_){}
+  recordBpm=bpmValue();bpmInput.value=String(recordBpm);recordMeter=meterValue();
+  try{localStorage.setItem(bpmKey,String(recordBpm));localStorage.setItem(meterKey,recordMeter.numerator+'/'+recordMeter.denominator);}catch(_){}
   if(preview.playing)stopPreview(false);
   recordEvents=[];recordNotes=[];recordHeld.clear();recordDuration=0;recordPauseAt=0;
   beginCountin(0);
@@ -581,7 +606,8 @@
  function exportMidi(){
   if(recState!=='idle')stopRecording();if(!recordNotes.length)return;
   const ppq=480,bpm=Math.max(40,Math.min(240,recordBpm)),ticksPerSecond=ppq*bpm/60;
-  const us=Math.round(60000000/bpm),ev=[{t:0,priority:0,bytes:[0xff,0x51,3,(us>>16)&255,(us>>8)&255,us&255]},{t:0,priority:0,bytes:[0xff,0x58,4,4,2,24,8]}];
+  const denomPow=Math.round(Math.log2(recordMeter.denominator)),clocksPerClick=24*4/recordMeter.denominator;
+  const us=Math.round(60000000/bpm),ev=[{t:0,priority:0,bytes:[0xff,0x51,3,(us>>16)&255,(us>>8)&255,us&255]},{t:0,priority:0,bytes:[0xff,0x58,4,recordMeter.numerator,denomPow,clocksPerClick,8]}];
   for(const note of recordNotes){
    const channel=note.channel||0,start=Math.max(0,Math.round(note.start*ticksPerSecond));
    const finish=Math.max(start+1,Math.round((note.start+note.duration)*ticksPerSecond));
@@ -606,7 +632,7 @@
   panel.hidden=true;
  }
  renderRoute();
- soundMode?.addEventListener('change',()=>switchSoundMode(soundMode.value));
+ soundMode?.addEventListener('change',()=>switchSoundMode('internal'));
  outSelect?.addEventListener('change',()=>setOutputPort(outSelect.value));
  btn.addEventListener('click',()=>{if(connected)show();else connect();});
  deviceSelect.addEventListener('change',()=>selectDevice(deviceSelect.value));
@@ -619,10 +645,11 @@
  punchRange.addEventListener('input',()=>changePunch(punchRange.value));
  punchSec.addEventListener('input',()=>changePunch(punchSec.value));
  bpmInput.addEventListener('change',()=>{if(recState==='idle'){recordBpm=bpmValue();bpmInput.value=String(recordBpm);try{localStorage.setItem(bpmKey,String(recordBpm));}catch(_){}}});
+ meterInput.addEventListener('change',()=>{if(recState==='idle'){recordMeter=meterValue();try{localStorage.setItem(meterKey,meterInput.value);}catch(_){ }hint.textContent='Birama '+meterInput.value+' siap, tempo '+recordBpm+' BPM.';}});
  $('#midi-live-export').addEventListener('click',exportMidi);
  $('#midi-live-to-roll').addEventListener('click',()=>{
   if(recState!=='idle')stopRecording();
-  if(!window.KULIKIN_LIVE_TO_ROLL?.(recordNotes,{bpm:recordBpm}))message('Belum ada not untuk Piano Roll.',true);
+  if(!window.KULIKIN_LIVE_TO_ROLL?.(recordNotes,{bpm:recordBpm,meter:recordMeter}))message('Belum ada not untuk Piano Roll.',true);
  });
  $('#midi-live-panic').addEventListener('click',()=>{externalSilence();allNotesOff();hint.textContent='Semua suara dihentikan.';});
  $('#midi-live-disconnect').addEventListener('click',disconnect);
@@ -633,5 +660,5 @@
   connect:async()=>{if(connected)return true;await connect();return connected;},
   subscribe:(handler)=>{if(typeof handler!=='function')return ()=>{};gameSubscribers.add(handler);return ()=>gameSubscribers.delete(handler);}
  };
- window.KULIKIN_MIDI_LIVE_DEBUG={get connected(){return connected;},get activeVoices(){return active.size;},get recordedNotes(){return recordNotes.length;},get recording(){return recState==='recording';},get recordState(){return recState;},get recordDuration(){return recordDuration;},get recordBpm(){return recordBpm;},get previewPlaying(){return preview.playing;},get previewPosition(){return previewPosition();},get notes(){return recordNotes.map(n=>({...n}));},get volumePercent(){return liveVolume;},get dedicatedBus(){return Boolean(liveBus);},get soundMode(){return outputMode;},get outputName(){return externalOutput?.name||'';}};
+ window.KULIKIN_MIDI_LIVE_DEBUG={get connected(){return connected;},get activeVoices(){return active.size;},get recordedNotes(){return recordNotes.length;},get recording(){return recState==='recording';},get recordState(){return recState;},get recordDuration(){return recordDuration;},get recordBpm(){return recordBpm;},get recordMeter(){return {...recordMeter};},get previewPlaying(){return preview.playing;},get previewPosition(){return previewPosition();},get notes(){return recordNotes.map(n=>({...n}));},get volumePercent(){return liveVolume;},get dedicatedBus(){return Boolean(liveBus);},get soundMode(){return outputMode;},get outputName(){return externalOutput?.name||'';}};
 })();

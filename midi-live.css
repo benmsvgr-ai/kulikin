@@ -75,3 +75,13 @@
 .midi-live-preview-buttons{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .midi-live-preview-seek{margin-left:auto}
 @media(max-width:680px){.midi-live-preview-buttons{width:100%}.midi-live-preview-seek{margin-left:0}.midi-live-resume-btn{flex:1}}
+
+/* v2.8.1: recorder guidance audio */
+.midi-live-click-volume{display:flex;gap:6px;align-items:center;white-space:nowrap;color:#bde8df;font-size:11px;font-weight:650}
+#midi-live-click-volume{width:95px;accent-color:#64dccc;cursor:pointer}
+#midi-live-click-volume-display{min-width:38px;color:#d8fff3;font-variant-numeric:tabular-nums}
+.midi-live-preview-click{display:inline-flex;gap:6px;align-items:center;color:#d0eee5;font-size:11px;white-space:nowrap}
+.midi-live-preview-click input{accent-color:#64dccc}
+@media(max-width:760px){.midi-live-click-volume{width:100%}#midi-live-click-volume{width:140px}}
+/* Do not let a retained CSS layout override the disabled EZkeys selector. */
+.midi-live-route[hidden]{display:none!important}

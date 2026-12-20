@@ -25,6 +25,7 @@
  const midipos=m=>{const i=white.indexOf(m);if(i>=0)return {x:i*keyUnit,w:keyUnit,black:false};const below=white.filter(n=>n<m).length;return {x:below*keyUnit-keyUnit*.32,w:keyUnit*.64,black:true}};
  const songBridge=()=>window.KULIKIN_GAME_BRIDGE;
  const midiAPI=()=>window.KULIKIN_MIDI_LIVE_API;
+ const academy=()=>window.KULIKIN_CLASSICAL_ACADEMY;
  function nowSong(ms=performance.now()){return current.playing?current.anchorSong+(ms-current.anchorMS)/1000*current.speed:current.holdSong;}
  // Imported tempo changes are kept in musical time. Slow mode stretches time only.
  function tempoAt(second){let bpm=current.bpm;for(const point of current.tempoMap){if(point.sec>second+.000001)break;bpm=point.bpm;}return Number.isFinite(bpm)&&bpm>0?bpm:120;}
@@ -34,7 +35,7 @@
   else{
    let k=0;const longest=Math.ceil(maxSec/60*Math.max(400,...map.map(x=>x.bpm||120)))+32;
    for(let beat=0;beat<longest;beat++){
-    const tick=beat*division;
+    const tick=beat*division*(4/Math.max(1,current.meter.denominator||4));
     while(k+1<map.length&&map[k+1].tick<=tick)k++;
     const entry=map[k],sec=entry.sec+(tick-entry.tick)/division*60/entry.bpm;
     if(sec>maxSec)break;
@@ -95,7 +96,7 @@
   if(Number(fromInput.value)>Number(fromInput.max))fromInput.value=fromInput.max;
   $('#piano-game-from-label').textContent=timeText(Number(fromInput.value)||0);
  }
- function loadNotes(){const snap=songBridge()?.getSong();
+ function loadNotes(){const snap=academy()?.selectedSnapshot()||songBridge()?.getSong();
   if(!snap){current.notes=[];current.songDuration=0;return;}
   const notes=(snap.notes||[]).filter(n=>Number.isInteger(n.midi)&&n.midi>=21&&n.midi<=108&&Number.isFinite(n.start)&&Number.isFinite(n.duration)&&n.duration>0)
    .map((n,i)=>({...n,index:i,status:'pending'})).sort((a,b)=>a.start-b.start||a.midi-b.midi);
@@ -109,6 +110,7 @@
   refreshFrom();
  }
  function stop(reason='Siap dimainkan',keepScore=false){
+  academy()?.stopStrings();panel.classList.remove('academy-in-play');
   if(current.raf)cancelAnimationFrame(current.raf);
   current.raf=0;current.playing=false;current.paused=false;current.finished=false;
   if(!keepScore){current.score=0;current.hits=0;current.combo=0;current.bestCombo=0;current.misses=0;current.wrong=0;}
@@ -122,6 +124,8 @@
  function tick(ms){if(!current.playing)return;
   const song=nowSong(ms),threshold=judgementWindow*current.speed;
   scheduleBeats(ms);
+  academy()?.tickStrings(song,current.speed);
+  academy()?.updateFinger(song);
   if(Math.round(tempoAt(Math.max(0,song)))!==Number(bpmReadout.textContent))tempoText(song);
   for(const n of current.notes){
    if(n.start>=current.rangeEnd)break;
@@ -132,6 +136,7 @@
   draw(ms);current.raf=requestAnimationFrame(tick);
  }
  function finish(){
+  academy()?.stopStrings();panel.classList.remove('academy-in-play');
   if(current.raf)cancelAnimationFrame(current.raf);current.raf=0;current.playing=false;current.finished=true;
   pauseButton.disabled=true;startButton.textContent='▶ Main lagi';startButton.disabled=false;
   $('#piano-game-countdown').hidden=true;
@@ -148,16 +153,17 @@
   current.notes.forEach(n=>n.status='pending');current.score=0;current.combo=0;current.bestCombo=0;current.hits=0;current.misses=0;current.wrong=0;
   current.effects=[];current.finished=false;current.paused=false;current.playing=true;current.speed=Number(speedInput.value)||1;
   // Four MIDI beats of count-in, stretched by the chosen practice speed.
-  current.countInBeatSec=60/tempoAt(a);current.anchorSong=a-4*current.countInBeatSec;
+  current.countInBeatSec=60/tempoAt(a)*(4/Math.max(1,current.meter.denominator||4));current.anchorSong=a-4*current.countInBeatSec;
   current.anchorMS=performance.now();current.holdSong=current.anchorSong;planBeats();ensureMetro();tempoText(a);
   current.first=true;feedback('Siap...','neutral',300);
+  academy()?.startStrings(a);panel.classList.add('academy-in-play');
   startButton.textContent='● Berjalan';startButton.disabled=true;pauseButton.disabled=false;pauseButton.textContent='Ⅱ Jeda';
   message.textContent='Hitung masuk 4 ketuk. Kecepatan latihan '+Math.round(current.speed*100)+'%. Hanya tuts yang lu mainkan yang berbunyi; not terlewat tetap diam.';
   songBridge()?.stopPianoRoll();updateScore();current.raf=requestAnimationFrame(tick);
  }
- function togglePause(){if(current.playing){current.holdSong=nowSong();current.playing=false;current.paused=true;if(current.raf)cancelAnimationFrame(current.raf);current.raf=0;
+ function togglePause(){if(current.playing){academy()?.stopStrings();panel.classList.remove('academy-in-play');current.holdSong=nowSong();current.playing=false;current.paused=true;if(current.raf)cancelAnimationFrame(current.raf);current.raf=0;
     pauseButton.textContent='Ⅱ Jeda';pauseButton.disabled=true;startButton.textContent='▶ Lanjut';startButton.disabled=false;message.textContent='Jeda. Tekan Lanjut untuk meneruskan dari posisi ini.';draw();return;}
-  if(current.paused){current.playing=true;current.paused=false;current.anchorSong=current.holdSong;current.anchorMS=performance.now();
+  if(current.paused){current.playing=true;current.paused=false;academy()?.startStrings(current.holdSong);panel.classList.add('academy-in-play');current.anchorSong=current.holdSong;current.anchorMS=performance.now();
    current.nextBeatIndex=current.beatEvents.findIndex(e=>e.sec>=current.holdSong-.005);if(current.nextBeatIndex<0)current.nextBeatIndex=current.beatEvents.length;
    pauseButton.disabled=false;pauseButton.textContent='Ⅱ Jeda';startButton.textContent='● Berjalan';startButton.disabled=true;current.raf=requestAnimationFrame(tick);}
  }
@@ -297,7 +303,7 @@
   const name=$('.roll-live-left strong');if(name)name.textContent=game?'PIANO GAME':'PIANO ROLL';
   tabGame.classList.toggle('is-current',game);tabRoll.classList.toggle('is-current',!game);
   tabGame.setAttribute('aria-pressed',String(game));tabRoll.setAttribute('aria-pressed',String(!game));
-  if(game){loadNotes();const [a,b]=segment();current.rangeStart=a;current.rangeEnd=b;current.holdSong=a;initKeys();updateScore();requestAnimationFrame(resize);}
+  if(game){loadNotes();academy()?.updateFinger(0);const [a,b]=segment();current.rangeStart=a;current.rangeEnd=b;current.holdSong=a;initKeys();updateScore();requestAnimationFrame(resize);}
   else{if(current.playing||current.paused)stop('Game dihentikan.');if(current.raf)cancelAnimationFrame(current.raf);current.raf=0;}
  }
  tabRoll.addEventListener('click',()=>changeMode(false));tabGame.addEventListener('click',()=>changeMode(true));
@@ -311,7 +317,7 @@
  areaInput.addEventListener('change',()=>{refreshFrom();if(current.playing||current.paused)stop('Bagian latihan diubah. Tekan Mulai game.');const [a,b]=segment();current.rangeStart=a;current.rangeEnd=b;current.holdSong=a;draw();});
  fromInput.addEventListener('input',()=>{$('#piano-game-from-label').textContent=timeText(Number(fromInput.value));if(current.playing||current.paused)stop('Titik awal diubah. Tekan Mulai game.');const [a,b]=segment();current.rangeStart=a;current.rangeEnd=b;current.holdSong=a;draw();});
  window.addEventListener('kulikin:roll-notes-changed',()=>{if(!current.active)return;
-  const snapshot=songBridge()?.getSong();if(!snapshot)return;
+  const snapshot=academy()?.selectedSnapshot()||songBridge()?.getSong();if(!snapshot)return;
   const signature=(snapshot.name||'')+'|'+snapshot.notes.length+'|'+snapshot.duration+'|'+(snapshot.transpose||0);
   if(signature!==current.signature){stop('Lagu berubah. Siap main MIDI yang baru.');loadNotes();const [a,b]=segment();current.rangeStart=a;current.rangeEnd=b;current.holdSong=a;draw();}
  });
@@ -320,8 +326,9 @@
  function midiChanged(event){if(event.pressed)judge(event.midi,event.timestamp||performance.now());}
  function subscribe(){if(inputSubscription||!midiAPI())return;inputSubscription=midiAPI().subscribe(midiChanged);}
  subscribe();window.addEventListener('pageshow',subscribe);
- window.addEventListener('pagehide',()=>{if(current.playing||current.paused)stop();});
+ window.addEventListener('pagehide',()=>{academy()?.stopStrings();if(current.playing||current.paused)stop();});
  window.KULIKIN_PIANO_GAME={
+  loadStage:()=>{if(!current.active){changeMode(true);return;}stop('Stage siap. Atur kecepatan lalu tekan Mulai game.');loadNotes();const [a,b]=segment();current.rangeStart=a;current.rangeEnd=b;current.holdSong=a;academy()?.updateFinger(a);draw();},
   leavePage:()=>{if(current.active){if(current.playing||current.paused)stop('Game dihentikan saat keluar Piano Roll.');changeMode(false);}},
   debug:{get active(){return current.active},get playing(){return current.playing},get score(){return current.score},get hits(){return current.hits},get wrong(){return current.wrong},get misses(){return current.misses},get song(){return nowSong()},get notes(){return current.notes.length},
    inject:(midi,when)=>judge(midi,when||performance.now())}
