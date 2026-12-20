@@ -1,4 +1,4 @@
-/* KULIKIN USB MIDI LIVE v2.7.7. Web MIDI => sample voices; no backend or polling.
+/* KULIKIN USB MIDI LIVE v2.7.8. Web MIDI => sample voices; no backend or polling.
    The MIDI event callback creates and starts an AudioBufferSource immediately.
    No transcription, quantization, or animation is in the sound path. */
 (()=>{'use strict';
@@ -68,14 +68,29 @@
  volumeSlider?.addEventListener('input',()=>setLiveVolume(volumeSlider.value));
  let visualFrame=0,recording=false,recordEvents=[],recordNotes=[],recordHeld=new Map();
  let recState='idle',recordOrigin=0,recordDuration=0,recordPauseAt=0,recordBpm=100,recordTimer=0,recordBeatIndex=0,recordNextBeatPerf=0,recordStartPerf=0;
- const preview={playing:false,origin:0,startCtx:0,index:0,notes:[],voices:new Set(),timer:0,position:0};
+ const preview={playing:false,origin:0,startCtx:0,startPerf:0,route:'internal',port:null,index:0,notes:[],events:[],voices:new Set(),timer:0,position:0};
  const bpmKey='kulikin-midi-rec-bpm-v275';
  try {const old=Number(localStorage.getItem(bpmKey));if(old>=40&&old<=240)recordBpm=old;}catch(_){ }
  bpmInput.value=String(recordBpm);
  const bpmValue=()=>Math.max(40,Math.min(240,Math.round(Number(bpmInput.value)||100)));
  const recSeconds=sec=>{const s=Math.floor(Math.max(0,sec)),t=String(s%60).padStart(2,'0'),d=Math.floor((Math.max(0,sec)-s)*10);return Math.floor(s/60).toString().padStart(2,'0')+':'+t+'.'+d;};
  function recPosition(){return recState==='recording'?Math.max(0,(performance.now()-recordOrigin)/1000):recordPauseAt;}
- function recMetronome(when,accent){if(!ctx||ctx.state!=='running')return;
+ function recMetronome(when,accent){
+  // EZkeys can own the audio interface through ASIO. In that mode a browser
+  // oscillator may be silent even though USB MIDI notes reach the VST.
+  // Route a short, high piano tick through the same MIDI destination instead.
+  // These guidance notes are intentionally NOT written to the recorded MIDI.
+  if(outputMode==='external'){
+   if(!externalOutput)return;
+   try{
+    const at=Math.max(performance.now()+3,when);
+    const note=accent?96:91,velocity=accent?78:52;
+    externalOutput.send([0x90,note,velocity],at);
+    externalOutput.send([0x80,note,0],at+73);
+   }catch(err){console.warn('Ketukan EZkeys gagal',err);}
+   return;
+  }
+  if(!ctx||ctx.state!=='running')return;
   try {const t=Math.max(ctx.currentTime+.005,ctx.currentTime+(when-performance.now())/1000),osc=ctx.createOscillator(),env=ctx.createGain();
    osc.type='sine';osc.frequency.setValueAtTime(accent?1000:720,t);
    env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(accent?.16:.085,t+.003);env.gain.exponentialRampToValueAtTime(.0001,t+.060);
@@ -100,7 +115,9 @@
  // The MIDI note preview uses the exact same Concert Grand samples as live playing.
  // It runs only during Jeda, entirely separate from the low-latency MIDI callback.
  function previewPosition(){
-  return preview.playing&&ctx?Math.min(recordDuration,preview.origin+Math.max(0,ctx.currentTime-preview.startCtx)):recordPauseAt;
+  if(!preview.playing)return recordPauseAt;
+  const elapsed=preview.route==='external'?Math.max(0,(performance.now()-preview.startPerf)/1000):ctx?Math.max(0,ctx.currentTime-preview.startCtx):0;
+  return Math.min(recordDuration,preview.origin+elapsed);
  }
  function showPreviewPosition(sec){
   const val=Math.max(0,Math.min(recordDuration,Number(sec)||0));
@@ -121,7 +138,14 @@
   preview.playing=false;
   if(preview.timer){clearInterval(preview.timer);preview.timer=0;}
   for(const voice of preview.voices)endPreviewVoice(voice);
-  preview.voices.clear();preview.notes=[];preview.index=0;
+  preview.voices.clear();
+  // Cancel future MIDI messages, then release all preview notes and pedal.
+  // This affects preview playback only; the source recording is untouched.
+  if(preview.port){
+   try{preview.port.clear?.();}catch(_){}
+   externalSilence(preview.port);
+  }
+  preview.port=null;preview.notes=[];preview.events=[];preview.index=0;
   if(recState==='paused'){
    showPreviewPosition(recordPauseAt);
    if(keepCursor)hint.textContent='Playback berhenti di '+recSeconds(recordPauseAt)+'. Tekan Rekam dari sini, atau mundur 3 detik untuk mendengar lagi.';
@@ -146,18 +170,51 @@
    preview.voices.add(voice);voice.source.start(begin);voice.source.stop(release+.2);
   }catch(err){console.warn('KULIKIN preview not gagal',err);}
  }
+ function makeExternalPreviewEvents(from){
+  const ev=[],activePedal=new Map();
+  const pedals=recordEvents.filter(e=>(e.bytes?.[0]&0xf0)===0xb0&&e.bytes[1]===64).sort((a,b)=>a.sec-b.sec);
+  for(const event of pedals){
+   const channel=event.bytes[0]&15;
+   if(event.sec<from)activePedal.set(channel,event.bytes[2]>=64);
+   else if(event.sec<=recordDuration)ev.push({sec:event.sec,priority:0,bytes:event.bytes.slice()});
+  }
+  for(const [channel,down] of activePedal){if(down)ev.push({sec:from,priority:0,bytes:[0xb0|channel,64,127]});}
+  for(const n of recordNotes){
+   const end=n.start+Math.max(.025,n.duration);
+   if(end<=from||n.start>=recordDuration)continue;
+   const channel=Number(n.channel)||0,pitch=n.midi,vel=Math.max(1,Math.min(127,Math.round(n.velocity||90)));
+   ev.push({sec:Math.max(from,n.start),priority:2,bytes:[0x90|channel,pitch,vel]});
+   ev.push({sec:Math.max(from+.015,Math.min(recordDuration,end)),priority:1,bytes:[0x80|channel,pitch,0]});
+  }
+  ev.sort((a,b)=>a.sec-b.sec||a.priority-b.priority);
+  return ev;
+ }
  function tickPreview(){
   if(!preview.playing||recState!=='paused')return;
   const now=previewPosition();
-  // Schedule a short audio-clock horizon to avoid timer jitter without caching a long song.
-  while(preview.index<preview.notes.length){
-   const n=preview.notes[preview.index];
-   if(n.start>now+.12)break;
-   preview.index++;
-   const sec=Math.max(n.start,preview.origin),time=preview.startCtx+(sec-preview.origin);
-   if(n.start+n.duration<=preview.origin)continue;
-   const duration=n.start<preview.origin?Math.max(.03,n.start+n.duration-preview.origin):n.duration;
-   previewNote({...n,duration},time);
+  // EZkeys preview uses the virtual MIDI cable. Chrome's audio device does not
+  // need to be available (important with ASIO interfaces in exclusive mode).
+  if(preview.route==='external'){
+   const port=preview.port;
+   if(!port){stopPreview(true);hint.textContent='Output EZkeys terputus. Pilih kembali port MIDI.';return;}
+   while(preview.index<preview.events.length){
+    const event=preview.events[preview.index];
+    if(event.sec>now+.09)break;
+    preview.index++;
+    const at=preview.startPerf+(event.sec-preview.origin)*1000;
+    try{port.send(event.bytes,Math.max(performance.now(),at));}catch(err){console.warn('Preview EZkeys gagal',err);stopPreview(true);return;}
+   }
+  }else{
+   // A short audio-clock horizon keeps repeated notes and chords in time.
+   while(preview.index<preview.notes.length){
+    const n=preview.notes[preview.index];
+    if(n.start>now+.12)break;
+    preview.index++;
+    const sec=Math.max(n.start,preview.origin),time=preview.startCtx+(sec-preview.origin);
+    if(n.start+n.duration<=preview.origin)continue;
+    const duration=n.start<preview.origin?Math.max(.03,n.start+n.duration-preview.origin):n.duration;
+    previewNote({...n,duration},time);
+   }
   }
   showPreviewPosition(now);
   if(now>=recordDuration-.015){stopPreview(false);showPreviewPosition(recordDuration);hint.textContent='Sudah terdengar sampai akhir. Geser ke bagian yang ingin diulang atau tekan Dengar rekaman lagi.';}
@@ -166,11 +223,14 @@
   if(recState!=='paused')return;
   if(preview.playing){stopPreview(true);return;}
   if(!recordNotes.length){hint.textContent='Belum ada nada yang direkam untuk didengar.';return;}
-  if(!ctx||!destination){hint.textContent='Aktifkan output piano terlebih dahulu.';return;}
-  // Resume audio in a user-gesture call; never start playback while recording.
-  if(ctx.state==='suspended'){try{await ctx.resume();}catch(_){}}
-  if(recState!=='paused')return;
-  if(ctx.state!=='running'){hint.textContent='Audio interface belum siap. Coba klik Dengar rekaman lagi.';return;}
+  const route=outputMode==='external'?'external':'internal';
+  if(route==='external'&&!externalOutput){hint.textContent='Pilih output MIDI virtual KULIKIN EZkeys dahulu.';return;}
+  if(route==='internal'){
+   if(!ctx||!destination){hint.textContent='Aktifkan output Concert Grand piano terlebih dahulu.';return;}
+   if(ctx.state==='suspended'){try{await ctx.resume();}catch(_){}}
+   if(recState!=='paused')return;
+   if(ctx.state!=='running'){hint.textContent='Audio browser belum aktif. Coba Tes suara di Piano Studio.';return;}
+  }
   if(recordPauseAt>=recordDuration-.02)showPreviewPosition(0);
   // During playback only, make the audible note last until sustain-pedal release.
   // The actual recorded MIDI note-off events remain unchanged.
@@ -183,13 +243,19 @@
    const release=pedals.find(e=>e.sec>=keyEnd&&((e.bytes[0]&15)===channel)&&e.bytes[2]<64);
    return {...n,duration:Math.max(n.duration,Math.min(recordDuration,release?.sec??recordDuration)-n.start)};
   }).sort((a,b)=>a.start-b.start);
-  preview.origin=recordPauseAt;preview.startCtx=ctx.currentTime+.03;
-  preview.index=preview.notes.findIndex(n=>n.start+n.duration>preview.origin-.001);
-  if(preview.index<0)preview.index=preview.notes.length;
+  preview.route=route;preview.port=route==='external'?externalOutput:null;
+  preview.origin=recordPauseAt;preview.startPerf=performance.now()+30;
+  preview.startCtx=route==='internal'?ctx.currentTime+.03:0;
+  if(route==='external'){
+   preview.events=makeExternalPreviewEvents(preview.origin);preview.index=0;
+  }else{
+   preview.index=preview.notes.findIndex(n=>n.start+n.duration>preview.origin-.001);
+   if(preview.index<0)preview.index=preview.notes.length;
+  }
   preview.playing=true;
-  preview.timer=setInterval(tickPreview,30);
+  preview.timer=setInterval(tickPreview,25);
   setRecUI();tickPreview();
-  hint.textContent='Sedang mendengarkan rekaman. Klik Hentikan di bagian yang salah, lalu Rekam dari sini. Geser garis waktu untuk melompat.';
+  hint.textContent=route==='external'?'Mendengar rekaman lewat EZkeys. Hentikan di bagian salah, lalu Rekam dari sini.':'Mendengar rekaman lewat Concert Grand. Hentikan di bagian salah, lalu Rekam dari sini.';
  }
  function flushRecording(sec){
   for(const [key,n] of recordHeld){recordNotes.push({...n,duration:Math.max(.025,sec-n.start)});recordHeld.delete(key);}
@@ -276,19 +342,37 @@
   outSelect.value=externalOutput?.id||'';
   renderRoute();
  }
- function setOutputPort(id){const port=availableOutputs().find(p=>p.id===id)||null;
+ function setOutputPort(id){if(preview.playing)stopPreview(true);const port=availableOutputs().find(p=>p.id===id)||null;
   if(externalOutput&&externalOutput!==port)externalSilence(externalOutput);
   externalOutput=port;renderRoute();
  }
- function switchSoundMode(mode){
+ async function switchSoundMode(mode){
   const next=mode==='external'?'external':'internal';
   if(next===outputMode)return;
+  if(preview.playing)stopPreview(true);
   if(outputMode==='external')externalSilence();
   allNotesOff();outputMode=next;
   try{localStorage.setItem(ROUTE_KEY,outputMode);}catch(_){}
   renderRoute();
-  if(outputMode==='external'&&!externalOutput)message('Buat port di loopMIDI dan pilih output MIDI Windows.',true);
-  else if(connected)message(outputMode==='external'?'MIDI ke EZkeys · '+(externalOutput?.name||'Port belum dipilih'):'Concert Grand KULIKIN aktif · '+(input?.name||'MIDI'));
+  if(outputMode==='external'){
+   if(!externalOutput)message('Buat port di loopMIDI dan pilih output MIDI Windows.',true);
+   else if(connected)message('MIDI ke EZkeys · '+externalOutput.name);
+   hint.textContent='EZkeys aktif: Rekam, Dengar rekaman dan Ketukan ikut memakai jalur MIDI EZkeys.';
+   return;
+  }
+  // Re-arm and resume Chrome's piano after EZkeys mode. Merely switching the
+  // select previously left a suspended Web Audio context with silent notes.
+  message('Menyiapkan kembali Concert Grand KULIKIN...');
+  try{
+   const result=await bridge()?.prepare?.();
+   if(outputMode!=='internal')return;
+   ctx=bridge()?.context?.()||ctx;
+   const standard=bridge()?.destination?.();
+   if(ctx&&standard)destination=liveDestination(ctx,standard);
+   if(!result?.ok||ctx?.state!=='running')throw Error(result?.reason||'Output browser belum aktif');
+   message('Concert Grand KULIKIN siap · '+(input?.name||'MIDI'));
+   hint.textContent='Suara internal Chrome aktif. Kalau masih diam, periksa output Windows dan pengaturan audio EZkeys/ASIO.';
+  }catch(err){if(outputMode==='internal'){message('Grand Piano belum berbunyi: '+(err?.message||'audio tidak siap'),true);hint.textContent='Klik Tes suara di Piano Studio. Periksa Chrome & EZkeys memakai output audio interface yang bisa dipakai bersamaan.';}}
  }
  const active=new Map(),sustain=new Uint8Array(16),visualHeld=new Map();
  const MAX_VOICES=48;
@@ -327,7 +411,12 @@
   if(!visualFrame)visualFrame=requestAnimationFrame(updateVisual);
  }
  function startVoice(channel,midi,velocity){
-  if(!ctx||ctx.state!=='running'||!bridge()?.isEnabled())return;
+  if(!ctx||!bridge()?.isEnabled())return;
+  if(ctx.state==='suspended'){
+   ctx.resume().catch(()=>{});
+   return;
+  }
+  if(ctx.state!=='running')return;
   const sample=bridge().getSample(midi);
   if(!sample||!sample.buffer){message('Sampel piano belum siap. Tunggu indikator siap.',true);return;}
   const key=channel+':'+midi,prev=active.get(key);
@@ -455,7 +544,7 @@
    refreshDevices();bufferLatency();renderRoute();
    if(connected){
     if(outputMode==='external'){
-     hint.textContent='MIDI ke EZkeys lewat output virtual. Suara internal dimatikan otomatis; Game dan Rekam tetap aktif.';
+     hint.textContent='MIDI ke EZkeys lewat output virtual. Rekaman dan metronom juga berbunyi lewat EZkeys; Piano Roll browser tetap terpisah.';
      message(externalOutput?'Output EZkeys aktif · '+(externalOutput.name||'MIDI'):'Port MIDI tujuan belum dipilih.',!externalOutput);
      return;
     }
