@@ -166,3 +166,14 @@ body.roll-fullscreen .roll-panel.piano-game-active .piano-game-progress{padding:
 #piano-game-seek:disabled{opacity:.35;cursor:not-allowed}
 body.roll-fullscreen .roll-panel.piano-game-active .piano-game-seek-hint{font-size:10px}
 @media(max-width:650px){.piano-game-seek-hint{font-size:9px}}
+
+
+/* v2.9.5 — stop-on-wrong training without blocking the keyboard */
+.piano-game-wait-toggle{display:inline-flex;gap:6px;align-items:center;padding:7px 9px;border:1px solid #598a77;border-radius:8px;background:#1e3d38;color:#dcfff2!important;white-space:nowrap;cursor:pointer}
+.piano-game-wait-toggle input{accent-color:#56e2af;cursor:pointer}
+.piano-game-wait-prompt{position:absolute;top:11%;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center;max-width:90%;min-width:200px;padding:13px 22px;border:1px solid #ffcc72a6;border-radius:12px;background:rgba(9,25,34,.92);box-shadow:0 8px 22px #04101999,0 0 25px #d6b66b22;text-align:center;color:#ffe5ae;font-size:16px}
+.piano-game-wait-prompt strong{font-size:17px;color:#fff0c7}
+.piano-game-wait-prompt span{font-weight:800;color:#9bffe3;font-size:19px}
+.piano-game-wait-prompt[hidden]{display:none!important}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-wait-prompt{top:8%}
+@media(max-width:650px){.piano-game-wait-prompt{top:9%;padding:9px 12px;font-size:13px}.piano-game-wait-prompt span{font-size:15px}}
