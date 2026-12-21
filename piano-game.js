@@ -1,4 +1,4 @@
-/* KULIKIN Piano Game v2.9.1 — practice MIDI with real-time USB MIDI input.
+/* KULIKIN Piano Game v2.9.4 — practice MIDI with real-time USB MIDI input.
  * The source MIDI is read-only. All judgements are onset+pitch based,
  * so slowing playback never quantizes or modifies note timings. */
 (()=>{'use strict';
@@ -21,7 +21,9 @@
   first:false,name:'',songDuration:0,signature:'',flash:null,demo:false,nextDemoIndex:0,
   bpm:120,tempoMap:[],hasMidiTempo:false,division:480,meter:{numerator:4,denominator:4},beats:[],beatEvents:[],nextBeatIndex:0,countInBeatSec:.5,effects:[],pulseUntil:0,nextCompIndex:0};
  let inputSubscription=null,observer=null,width=1100,height=450,dpr=1,keyUnit=20,metroCtx=null;
- let maxGameNoteLength=1,nextConnectionRead=0;
+ let maxGameNoteLength=1,nextConnectionRead=0,nextFingerUpdate=0,nextChromeUIUpdate=0;
+ let backdropCanvas=null;const noteMeasureCache=new Map();
+ const visibleSongSeconds=2.9; // Stable song-time window; NEVER change with note density.
  let metroResumePending=null,metroSamples=null,metroTimer=null,metroCount=0,metroLastSong=null;
  const metroVoices=new Set();
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -187,8 +189,25 @@
  }
  function loadNotes(){const snap=academy()?.selectedSnapshot()||songBridge()?.getSong();
   if(!snap){current.notes=[];current.songDuration=0;return;}
-  const notes=(snap.notes||[]).filter(n=>Number.isInteger(n.midi)&&n.midi>=21&&n.midi<=108&&Number.isFinite(n.start)&&Number.isFinite(n.duration)&&n.duration>0)
-   .map((n,i)=>({...n,hand:noteHand(n),index:i,status:'pending'})).sort((a,b)=>a.start-b.start||a.midi-b.midi);
+  const imported=(snap.notes||[]).filter(n=>Number.isInteger(n.midi)&&n.midi>=21&&n.midi<=108&&Number.isFinite(n.start)&&Number.isFinite(n.duration)&&n.duration>0)
+   .map(n=>({...n,hand:noteHand(n),status:'pending'})).sort((a,b)=>a.start-b.start||a.midi-b.midi);
+  // A single piano key cannot be struck twice at the same instant. Some
+  // imported multi-track MIDIs contain two copies of the exact same onset.
+  // Collapse ONLY simultaneous duplicates, not intentional repeated strikes.
+  const notes=[],lastByPitch=new Map();
+  for(const n of imported){
+   const previous=lastByPitch.get(n.midi);
+   if(previous&&Math.abs(n.start-previous.start)<=.008){
+    previous.duration=Math.max(previous.duration,n.duration);
+    previous.velocity=Math.max(previous.velocity||0,n.velocity||0);
+    continue;
+   }
+   n.index=notes.length;
+   // Near-contiguous events are distinct keypresses in the MIDI. Preserve
+   // scoring but draw a separator instead of stacking identical note labels.
+   n.repeatStrike=!!(previous&&n.start-previous.start>.03&&Math.abs(n.start-(previous.start+previous.duration))<=.025);
+   notes.push(n);lastByPitch.set(n.midi,n);
+  }
   current.notes=notes;maxGameNoteLength=notes.reduce((m,n)=>Math.max(m,n.duration),.1);
   current.missCursor=0;current.songDuration=Math.max(1,Number(snap.duration)||1);
   current.name=snap.name||'MIDI di Piano Roll';current.signature=current.name+'|'+notes.length+'|'+current.songDuration+'|'+(snap.transpose||0);
@@ -239,9 +258,10 @@
  }
  function tick(ms){if(!current.playing)return;
   const song=nowSong(ms),threshold=judgementWindow*current.speed;
-  scheduleBeats(ms);
+  // Metronome already has its own 25 ms audio scheduler; avoid a redundant
+  // context lookup on each animation frame.
   academy()?.tickStrings(song,current.speed);
-  academy()?.updateFinger(song);
+  if(ms>=nextFingerUpdate){academy()?.updateFinger(song);nextFingerUpdate=ms+140;}
   if(Math.round(tempoAt(Math.max(0,song)))!==Number(bpmReadout.textContent))tempoText(song);
   if(current.demo){
    // Only in demo: play recorded piano notes through KULIKIN's own instrument.
@@ -357,7 +377,9 @@
   const text=midiName(n.midi);
   const baseSize=width<650?9:11;
   ctx.save();ctx.font='800 '+baseSize+'px system-ui, sans-serif';
-  const contentW=Math.ceil(ctx.measureText(text).width),badgeW=Math.min(48,Math.max(barW,contentW+7,24)),badgeH=17;
+  const metricKey=baseSize+':'+text;
+  let contentW=noteMeasureCache.get(metricKey);if(contentW===undefined){contentW=Math.ceil(ctx.measureText(text).width);noteMeasureCache.set(metricKey,contentW);}
+  const badgeW=Math.min(48,Math.max(barW,contentW+7,24)),badgeH=17;
   const cx=x+barW/2;
   let left=clamp(cx-badgeW/2,2,width-badgeW-2),top=clamp(lower-badgeH-2,2,height-badgeH-2);
   // Nearby notes (including chords) may have labels wider than their bar.
@@ -393,50 +415,68 @@
   keys.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-game-midi]');if(!el)return;e.preventDefault();
    const midi=Number(el.dataset.gameMidi);songBridge()?.playClick(midi);judge(midi);});
  }
- function resize(){if(!current.active)return;const rect=canvas.getBoundingClientRect();width=Math.max(300,Math.round(rect.width||canvas.parentElement.clientWidth||1100));height=Math.max(220,Math.round(rect.height||450));
-  dpr=Math.min(1.5,window.devicePixelRatio||1);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);canvas.getContext('2d').setTransform(dpr,0,0,dpr,0,0);
-  keyUnit=width/52;draw();
- }
- function draw(ms=performance.now()){
-  if(!current.active)return;const ctx=canvas.getContext('2d');if(!ctx)return;
-  const w=width,h=height,head=nowSong(ms),speed=Math.max(.1,current.speed);
-  const fullScreen=document.body.classList.contains('roll-fullscreen');
-  let weightedVisible=0,nearHeadCount=0;
-  const visibleFrom=noteIndexAt(head-Math.max(8*speed,maxGameNoteLength+.1));
-  for(let i=visibleFrom;i<current.notes.length;i++){const n=current.notes[i];
-   if(n.start<current.rangeStart||n.start>=current.rangeEnd)continue;
-   if(n.start>head+2.1*speed)break;
-   if(n.start+n.duration<head-.12*speed)continue;
-   weightedVisible+=isPracticeNote(n)?1:.45;
-   if(n.start<=head+.75*speed&&n.start+n.duration>=head-.2*speed)nearHeadCount++;
-  }
-  const denseMode=weightedVisible>20||nearHeadCount>9;
-  const visibleSeconds=fullScreen?(denseMode?1.95:2.22):(denseMode?2.24:2.72);
-  const pixelsPerRealSec=h/visibleSeconds;
-  const minBarPx=denseMode?20:28;
-  ctx.clearRect(0,0,w,h);
+ // Background grid is static. Render it only after a real size change; don't
+ // repaint 52 lanes, gradients and register labels 60 times per second.
+ function buildBackdrop(){
+  const background=document.createElement('canvas');background.width=canvas.width;background.height=canvas.height;
+  const ctx=background.getContext('2d');if(!ctx)return;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const w=width,h=height;
   const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#0a1928');bg.addColorStop(.5,'#112a36');bg.addColorStop(1,'#061c27');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   const ambience=ctx.createRadialGradient(w*.48,h*.88,10,w*.48,h*.88,w*.52);ambience.addColorStop(0,'#35dcba17');ambience.addColorStop(1,'#18374d00');ctx.fillStyle=ambience;ctx.fillRect(0,0,w,h);
   for(let i=0;i<52;i++){const x=i*keyUnit;ctx.fillStyle=i%2?'#ffffff03':'#42dcd909';ctx.fillRect(x,0,keyUnit,h);ctx.strokeStyle='#a8b7c513';ctx.beginPath();ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,h);ctx.stroke();}
   const hitGuide=ctx.createLinearGradient(0,h-160,0,h);hitGuide.addColorStop(0,'#55dab300');hitGuide.addColorStop(1,'#59ffce15');ctx.fillStyle=hitGuide;ctx.fillRect(0,h-160,w,160);
-  // Quiet register hints keep left-hand and right-hand lanes legible without a second keyboard.
   const split=midipos(60).x;
   ctx.save();ctx.setLineDash([5,8]);ctx.strokeStyle='#83c8c42c';ctx.beginPath();ctx.moveTo(split,0);ctx.lineTo(split,h);ctx.stroke();ctx.setLineDash([]);
   ctx.font='750 10px system-ui';ctx.textBaseline='top';ctx.fillStyle='#86cffa7a';ctx.textAlign='left';ctx.fillText('◀ TANGAN KIRI',12,12);
   ctx.textAlign='right';ctx.fillStyle='#ffcd9a8d';ctx.fillText('TANGAN KANAN ▶',w-12,12);ctx.restore();
+  backdropCanvas=background;
+ }
+ function resize(){
+  if(!current.active)return;
+  const rect=canvas.getBoundingClientRect();
+  const newWidth=Math.max(300,Math.round(rect.width||canvas.parentElement.clientWidth||1100));
+  const newHeight=Math.max(220,Math.round(rect.height||450));
+  const newDpr=Math.min(1.5,window.devicePixelRatio||1);
+  // Canvas backing-store writes erase its contents and can cause layout
+  // thrashing. Skip the work unless the viewport actually changed.
+  if(backdropCanvas&&newWidth===width&&newHeight===height&&newDpr===dpr)return;
+  width=newWidth;height=newHeight;dpr=newDpr;keyUnit=width/52;
+  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+  canvas.getContext('2d').setTransform(dpr,0,0,dpr,0,0);
+  noteMeasureCache.clear();buildBackdrop();draw();
+ }
+ function draw(ms=performance.now()){
+  if(!current.active)return;const ctx=canvas.getContext('2d');if(!ctx)return;
+  const w=width,h=height,head=nowSong(ms),speed=Math.max(.1,current.speed);
+  // Previously density thresholds changed the vertical scale from 1.95 to
+  // 2.22 seconds *during playback*. Every crossing teleported all falling
+  // notes by dozens of pixels. Stable geometry fixes that visible judder.
+  // Song-time, not real-time: 50% speed now REALLY falls half as fast.
+  const pixelsPerSongSec=h/visibleSongSeconds;
+  const visibleFrom=noteIndexAt(head-Math.max(visibleSongSeconds+1,maxGameNoteLength+.1));
+  const minBarPx=24;
+  ctx.clearRect(0,0,w,h);
+  if(!backdropCanvas)buildBackdrop();
+  if(backdropCanvas)ctx.drawImage(backdropCanvas,0,0,w,h);
   // Grid follows the original MIDI beat positions, even when BPM changes mid-song.
-  for(const beat of current.beats){if(beat.sec<head-1*speed)continue;if(beat.sec>head+3.4*speed)break;
-   const y=h-((beat.sec-head)/speed)*pixelsPerRealSec;if(y<0||y>h)continue;
+  for(const beat of current.beats){if(beat.sec<head-visibleSongSeconds)continue;if(beat.sec>head+visibleSongSeconds+.1)break;
+   const y=h-(beat.sec-head)*pixelsPerSongSec;if(y<0||y>h)continue;
    ctx.strokeStyle=beat.accent?'#57cabe66':'#68a0a624';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();
   }
-  const firstVisible=head-8*speed,lastVisible=head+3.5*speed,barLabels=[];
+  const firstVisible=head-Math.max(visibleSongSeconds+1,maxGameNoteLength+.1),lastVisible=head+visibleSongSeconds+.1,barLabels=[];
+  // One name badge per pitch in the visible column. The MIDI can contain
+  // multiple separate same-pitch notes one after another (e.g. repeated B4),
+  // but showing three identical badges looks like three instructions at once.
+  // The next badge takes over once the earlier strike passes the hit line.
+  const labeledPitches=new Set();
   for(let i=visibleFrom;i<current.notes.length;i++){const n=current.notes[i];
    if(n.start<current.rangeStart||n.start>=current.rangeEnd||n.status==='miss')continue;
    if(n.start>lastVisible)break;
    if(n.start+n.duration<firstVisible)continue;
    const passive=!current.demo&&!isPracticeNote(n);
    const p=midipos(n.midi),inset=passive?6:2,x=p.x+inset,nw=Math.max(passive?2:3,p.w-inset*2),
-    bottom=h-((n.start-head)/speed)*pixelsPerRealSec,top=bottom-(n.duration/speed)*pixelsPerRealSec;
+    bottom=h-(n.start-head)*pixelsPerSongSec,top=bottom-n.duration*pixelsPerSongSec;
    if(bottom<0||top>h)continue;
    const y=clamp(top,-4,h+4),z=clamp(bottom,-4,h+4),nheight=z-y;
    if(nheight<=0)continue;
@@ -447,8 +487,18 @@
    const gradient=ctx.createLinearGradient(x,y,x+nw,y);gradient.addColorStop(0,shade[0]);gradient.addColorStop(.5,shade[1]);gradient.addColorStop(1,shade[0]);ctx.fillStyle=gradient;
    ctx.globalAlpha=passive?.18:n.status==='miss'?.35:1;ctx.shadowBlur=n.status==='hit'?12:(passive?2:5);ctx.shadowColor=n.status==='hit'?'#4dffbc90':noteHand(n)==='L'?'#35b4fe55':'#ff9d5555';
    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,barTop,nw,barHeight,Math.min(5,barHeight/2));else ctx.rect(x,barTop,nw,barHeight);ctx.fill();ctx.globalAlpha=1;ctx.shadowBlur=0;
-   // The note name lives at its lower tip, never detached by the hit line.
-   if(current.demo||isPracticeNote(n))drawBarLabel(ctx,n,x,barTop,nw,barHeight,z,barLabels);
+   // Explicit key-restrike seam on connected repeated notes. It is a visual
+   // cue only: the original MIDI onset and judgement time are unchanged.
+   if(n.repeatStrike&&z>=1&&z<h+1){
+    ctx.strokeStyle='rgba(7,22,34,.85)';ctx.lineWidth=2.3;
+    ctx.beginPath();ctx.moveTo(x+1,z-.6);ctx.lineTo(x+nw-1,z-.6);ctx.stroke();
+   }
+   // Draw one label for the nearest coming occurrence of each pitch.
+   // Labels on already-passed onsets disappear instead of piling upward.
+   if((current.demo||isPracticeNote(n))&&n.start>=head-.055*speed&&!labeledPitches.has(n.midi)){
+    labeledPitches.add(n.midi);
+    drawBarLabel(ctx,n,x,barTop,nw,barHeight,z,barLabels);
+   }
   }
   current.effects=current.effects.filter(f=>f.end>ms);
   for(const fx of current.effects){const life=(ms-fx.when)/1000,opacity=Math.max(0,1-(ms-fx.when)/480);ctx.globalAlpha=opacity*.85;ctx.fillStyle=fx.color;
@@ -458,23 +508,30 @@
   const counting=current.playing&&head<current.rangeStart;
   const counter=$('#piano-game-countdown');counter.hidden=!counting;
   if(counting)counter.textContent=String(Math.max(1,Math.min(4,Math.ceil((current.rangeStart-head)/current.countInBeatSec))));
-  const progressed=clamp((Math.max(current.rangeStart,head)-current.rangeStart)/Math.max(.01,current.rangeEnd-current.rangeStart),0,1);
-  const fill=$('#piano-game-progress-fill'),percent=$('#piano-game-progress-percent');
-  if(fill)fill.style.width=Math.round(progressed*100)+'%';if(percent)percent.textContent=Math.round(progressed*100)+'%';
-  if(seekInput){
-   const min=current.rangeStart,max=Math.max(min+.1,current.rangeEnd);
-   seekInput.min=String(min);seekInput.max=String(max);seekInput.disabled=!current.notes.length;
-   if(!seekDragging)seekInput.value=String(clamp(head,min,max));
-   seekInput.title='Geser untuk ulang dari '+timeText(seekDragging?seekPreviewValue:clamp(head,min,max))+' / '+timeText(current.rangeEnd);
-   seekInput.setAttribute('aria-valuetext',timeText(clamp(head,min,max))+' dari '+timeText(current.rangeEnd));
+  // The DOM controls only need 10 updates/s. Rewriting the range value,
+  // titles and text every animation frame can induce layout/repaint stalls.
+  if(!current.playing||ms>=nextChromeUIUpdate){
+   nextChromeUIUpdate=ms+100;
+   const progressed=clamp((Math.max(current.rangeStart,head)-current.rangeStart)/Math.max(.01,current.rangeEnd-current.rangeStart),0,1);
+   const fill=$('#piano-game-progress-fill'),percent=$('#piano-game-progress-percent');
+   if(fill)fill.style.width=Math.round(progressed*100)+'%';if(percent)percent.textContent=Math.round(progressed*100)+'%';
+   if(seekInput){
+    const min=current.rangeStart,max=Math.max(min+.1,current.rangeEnd);
+    if(seekInput.min!==String(min))seekInput.min=String(min);
+    if(seekInput.max!==String(max))seekInput.max=String(max);
+    seekInput.disabled=!current.notes.length;
+    if(!seekDragging)seekInput.value=String(clamp(head,min,max));
+    seekInput.title='Geser untuk ulang dari '+timeText(seekDragging?seekPreviewValue:clamp(head,min,max))+' / '+timeText(current.rangeEnd);
+    seekInput.setAttribute('aria-valuetext',timeText(clamp(head,min,max))+' dari '+timeText(current.rangeEnd));
+   }
+   if(!seekDragging)$('#piano-game-position').textContent=timeText(clamp(head,current.rangeStart,current.rangeEnd))+' / '+timeText(current.rangeEnd)+' · Kecepatan '+Math.round(speed*100)+'%';
+   const upcoming=[];for(let i=noteIndexAt(Math.max(current.rangeStart,head-.05*speed));i<current.notes.length&&upcoming.length<6;i++){
+    const n=current.notes[i];if(n.start>=current.rangeEnd)break;
+    if(n.status==='pending'&&(current.demo||isPracticeNote(n)))upcoming.push(n);
+   }
+   const nextText='Tekan: '+(upcoming.length?upcoming.map(n=>midiName(n.midi)).join(' · '):'—');
+   if($('#piano-game-next').textContent!==nextText)$('#piano-game-next').textContent=nextText;
   }
-  $('#piano-game-position').textContent=timeText(clamp(head,current.rangeStart,current.rangeEnd))+' / '+timeText(current.rangeEnd)+' · Kecepatan '+Math.round(speed*100)+'%';
-  const upcoming=[];for(let i=noteIndexAt(Math.max(current.rangeStart,head-.05*speed));i<current.notes.length&&upcoming.length<6;i++){
-   const n=current.notes[i];if(n.start>=current.rangeEnd)break;
-   if(n.status==='pending'&&(current.demo||isPracticeNote(n)))upcoming.push(n);
-  }
-  const nextText='Tekan: '+(upcoming.length?upcoming.map(n=>midiName(n.midi)).join(' · '):'—');
-  if($('#piano-game-next').textContent!==nextText)$('#piano-game-next').textContent=nextText;
   if(ms>current.feedbackUntil&&current.playing){const el=$('#piano-game-judgement');el.textContent='♪ Ikuti not';el.dataset.grade='neutral';current.feedbackUntil=Infinity;}
   if(ms>nextConnectionRead){refreshConnection();nextConnectionRead=ms+550;}
  }
@@ -531,8 +588,10 @@
   const signature=(snapshot.name||'')+'|'+snapshot.notes.length+'|'+snapshot.duration+'|'+(snapshot.transpose||0);
   if(signature!==current.signature){stop('Lagu berubah. Siap main MIDI yang baru.');loadNotes();const [a,b]=segment();current.rangeStart=a;current.rangeEnd=b;current.holdSong=a;draw();}
  });
- window.addEventListener('resize',()=>{if(current.active)requestAnimationFrame(resize)});
- if(window.ResizeObserver){observer=new ResizeObserver(()=>{if(current.active)resize()});observer.observe(stage);}
+ let resizePending=false;
+ function queueResize(){if(!current.active||resizePending)return;resizePending=true;requestAnimationFrame(()=>{resizePending=false;resize();});}
+ window.addEventListener('resize',queueResize);
+ if(window.ResizeObserver){observer=new ResizeObserver(queueResize);observer.observe(stage);}
  function midiChanged(event){if(event.pressed)judge(event.midi,event.timestamp||performance.now());}
  function subscribe(){if(inputSubscription||!midiAPI())return;inputSubscription=midiAPI().subscribe(midiChanged);}
  subscribe();window.addEventListener('pageshow',subscribe);
