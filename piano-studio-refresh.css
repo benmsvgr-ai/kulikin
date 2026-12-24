@@ -1,0 +1,98 @@
+/* KULIKIN v2.9.9 — studio & lesson layout: tidy, keyboard-first, no external assets. */
+.piano-dock{
+  background:#151f27!important;border:1px solid #395860!important;border-radius:16px!important;
+  box-shadow:0 12px 36px rgba(0,0,0,.12)!important;
+  padding:16px 18px 14px!important;
+}
+.studio-piano-header{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0;margin-bottom:8px}
+.studio-piano-title{min-width:175px}
+.studio-piano-title .eyebrow{color:#72cbbb;font-size:9px;letter-spacing:.14em;font-weight:800}
+.studio-piano-title h2{color:#f2f9f8;font-size:23px!important;font-weight:820;letter-spacing:-.55px;margin:3px 0 2px!important}
+.studio-piano-title p{color:#a7bec5;font-size:11px;line-height:1.35;margin:2px 0 0}
+.studio-piano-actions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px}
+.studio-piano-actions .outline-btn.small{height:34px;min-height:34px;padding:7px 12px;border-radius:9px;font-size:11px;white-space:nowrap}
+.studio-piano-actions #midi-connect{background:#204f49!important;color:#bbffe5!important;border-color:#58b5a2!important;font-weight:800}
+.studio-piano-actions #midi-connect.midi-connected{background:#22584a!important}
+.studio-piano-actions #audio-test{background:#20343d;color:#e8f7f3;border-color:#4d6670}
+.studio-piano-actions .audio-pill{border-color:#3b5b58;background:#223b36;color:#baf1e2;font-size:10px;max-width:240px;min-width:0}
+.studio-piano-actions .audio-pill #sample-status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-piano-actions #sidebar-toggle{order:10;width:34px;height:34px;min-width:34px;border-radius:9px;margin-left:3px}
+.studio-piano-options{position:relative;flex:0 0 auto}
+.studio-piano-options>summary{display:flex;align-items:center;gap:9px;height:34px;cursor:pointer;user-select:none;list-style:none;border-radius:9px;padding:0 12px;border:1px solid #49666f;background:#202e39;font:700 11px system-ui;color:#e2f4f1}
+.studio-piano-options>summary::-webkit-details-marker{display:none}
+.studio-piano-options[open]>summary{border-color:#78cdb8;background:#244740}
+.studio-piano-options summary span{color:#a4d4c9}
+.studio-piano-option-panel{position:absolute;right:0;top:calc(100% + 7px);min-width:230px;z-index:30;display:grid;gap:5px;padding:9px;background:#152b32;border:1px solid #426f71;box-shadow:0 15px 28px #071219c9;border-radius:10px}
+.studio-piano-option-panel .outline-btn.small{text-align:left;justify-content:flex-start;white-space:nowrap;width:100%;padding:8px 10px;height:36px}
+.piano-dock .piano-range-row{margin:5px 2px 7px!important}
+.piano-dock .piano-range-label{color:#b9cbd1;font-size:10px;font-weight:750;letter-spacing:.06em}
+.studio-note-divider{color:#6f8c91;padding:0 4px}
+.studio-piano-hint{color:#90aab5;font-size:10px;text-align:right}
+.piano-dock #piano{height:clamp(170px,18vw,230px)!important;border:5px solid #0d171e!important;border-top-width:11px!important;border-radius:9px!important;background:#0d171e!important;margin:0 0 8px!important;box-shadow:0 12px 22px #0005,inset 0 5px 11px #0008!important}
+.piano-dock #piano .white-key{border-left:1px solid #b5c4cb;border-right:1px solid #d9e2e8;border-bottom:5px solid #b0c2c8!important;border-radius:0 0 4px 4px!important;box-shadow:inset 0 -6px 9px #d7e0e658}
+.piano-dock #piano .black-key{border-radius:0 0 4px 4px!important;box-shadow:inset -1px -3px 3px #020c13b3,2px 4px 5px #0008}
+.piano-dock .piano-legend{display:flex;gap:15px;align-items:center;margin-top:2px;color:#8ca7ab;font-size:10px;min-height:14px}
+.piano-dock .piano-legend .legend-hint{margin-left:auto}
+/* Live session: first choose a controller, then keep recording controls in their own row. */
+.piano-dock #midi-live-panel:not([hidden]){
+  display:grid;grid-template-columns:minmax(210px,1.25fr) minmax(150px,.9fr) minmax(190px,1fr);
+  gap:10px 14px;align-items:center;padding:12px 13px;margin-top:11px;
+  background:#10232c;border:1px solid #3a6867;border-radius:12px;
+}
+.piano-dock .midi-live-status{min-width:0;flex:none}
+.piano-dock .midi-live-status strong{color:#d9f6ec;font-size:11px}
+.piano-dock .midi-live-status .midi-live-latency{font-size:9px}
+.piano-dock .midi-live-device-label{justify-content:flex-end;white-space:nowrap}
+.piano-dock .midi-live-volume{justify-content:flex-end}
+.piano-dock .midi-live-recorder{grid-column:1/-1;display:flex;align-items:center;gap:9px;width:100%;box-sizing:border-box;margin:2px 0 0;background:#172e39;border-color:#3d6266;padding:9px}
+.piano-dock .midi-live-actions{grid-column:1/3;min-width:0}
+.piano-dock .midi-live-hint{grid-column:3/4;text-align:right;font-size:10px;line-height:1.5}
+.piano-dock .midi-live-punch{grid-column:1/-1}
+.piano-dock .midi-live-route[hidden],.piano-dock .midi-live-out-box[hidden],.piano-dock .midi-live-punch[hidden]{display:none!important}
+.piano-dock .midi-live-sound{display:none!important}
+.toolbar.panel{background:#18242d;border-color:#344f5a;border-radius:12px;padding:10px 16px!important;margin-bottom:16px!important}
+/* Classical lessons: cards are browsable but kept visually secondary to the game. */
+.piano-academy{background:#132630!important;border:1px solid #375a65!important;border-radius:13px!important;padding:12px 13px!important;box-shadow:none!important}
+.academy-heading strong{color:#e8f7f4!important;font-weight:820}
+.academy-heading>div>span{font-size:10px;color:#9eb8bc}
+.academy-catalog-head{display:flex;justify-content:flex-end!important;align-items:center;gap:12px;margin:2px 0 8px!important}
+.academy-catalog-head>span{margin-right:auto;color:#a9c2c5}
+.academy-search-label{display:inline-flex;align-items:center;gap:7px;font-size:10px;color:#b6d4d4;min-width:220px}
+.academy-search-label input{width:175px;max-width:25vw;min-width:120px;background:#0d222b;border:1px solid #3d656a;border-radius:8px;height:33px;padding:6px 11px;color:#f1fff9;font:600 11px system-ui}
+.academy-search-label input:focus{outline:2px solid #63bda8;outline-offset:1px}
+.academy-stages{gap:7px!important;max-height:244px;scrollbar-color:#517b7c transparent}
+.academy-stage{min-height:73px!important;padding:9px 11px!important;gap:3px!important;border-radius:10px!important;border-color:#3b5760!important;background:#182d38!important;box-shadow:none!important}
+.academy-stage:hover{transform:none!important;background:#203f45!important;border-color:#6abfae!important}
+.academy-stage.is-selected{background:#214840!important;border-color:#70d0b7!important;box-shadow:inset 3px 0 0 #77e9c7!important}
+.academy-stage strong{font-size:12px!important;color:#effaf7}
+.academy-tier{font-size:9px!important;letter-spacing:.045em!important}
+.academy-stage-meta{font-size:10px!important;color:#abc8c4!important}
+.academy-hand-controls{margin:7px 0 4px!important;padding:8px 10px!important;background:#0e2430!important}
+.academy-piece-facts{padding:6px 1px 2px!important}
+.academy-empty{grid-column:1/-1;color:#bdd3d4;font-size:12px;padding:12px}
+@media(max-width:1180px){
+ .studio-piano-header{align-items:flex-start}
+ .studio-piano-actions .audio-pill{display:none}
+ .piano-dock #midi-live-panel:not([hidden]){grid-template-columns:1fr 1fr}
+ .piano-dock .midi-live-status{grid-column:1/-1}
+ .piano-dock .midi-live-device-label,.piano-dock .midi-live-volume{justify-content:flex-start}
+ .piano-dock .midi-live-hint{grid-column:2}
+}
+@media(max-width:730px){
+ .piano-dock{padding:12px!important}
+ .studio-piano-header{flex-direction:column;align-items:stretch}
+ .studio-piano-title h2{font-size:20px!important}
+ .studio-piano-actions{justify-content:flex-start}
+ .studio-piano-actions #sidebar-toggle{margin-left:auto}
+ .studio-piano-option-panel{right:auto;left:0}
+ .piano-dock #piano{height:170px!important}
+ .piano-dock #midi-live-panel:not([hidden]){display:flex;flex-direction:column;align-items:stretch;gap:9px}
+ .piano-dock .midi-live-device-label,.piano-dock .midi-live-volume{justify-content:space-between}
+ .piano-dock .midi-live-recorder{width:100%}
+ .piano-dock .midi-live-hint{text-align:left}
+ .piano-dock .piano-legend span:not(.legend-hint){display:none}
+ .academy-catalog-head{justify-content:stretch!important;flex-wrap:wrap}
+ .academy-catalog-head>span{width:100%}
+ .academy-search-label{min-width:0;flex:1}
+ .academy-search-label input{width:100%;max-width:none}
+}

@@ -23,13 +23,15 @@
 <script defer src="app.js?v=2.9.7"></script>
 <link rel="stylesheet" href="midi-live.css?v=2.8.2"/>
 <link rel="stylesheet" href="piano-game.css?v=2.9.8"/>
-<link rel="stylesheet" href="piano-academy.css?v=2.8.5"/>
+<link rel="stylesheet" href="piano-academy.css?v=2.9.9"/>
 <script defer src="midi-live.js?v=2.8.2"></script>
 <script defer src="piano-game.js?v=2.9.8"></script>
 <script defer src="classical-full-scores.js?v=2.8.4"></script>
 <script defer src="classical-midi-library.js?v=2.9.2"></script>
-<script defer src="piano-academy.js?v=2.9.7"></script>
+<script defer src="classical-midi-additions.js?v=2.9.9"></script>
+<script defer src="piano-academy.js?v=2.9.9"></script>
 <link href="kulikin-theme.css?v=2.5.4" rel="stylesheet"/>
+<link href="piano-studio-refresh.css?v=2.9.9" rel="stylesheet"/>
 <link href="harmony-wheel.css?v=23.0" rel="stylesheet"/>
 <script defer="" src="kulikin-ui.js?v=2.9.8"></script>
 <link href="score-book.css?v=2.5.0" rel="stylesheet"/>
@@ -60,7 +62,7 @@
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.9.8</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.9.9</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -69,7 +71,22 @@
 <div class="breadcrumb"><img class="topbar-logo-mobile" src="assets/kulikin-logo.webp?v=173" width="35" height="29" alt=""/><span class="muted">MENU UTAMA</span><span class="slash">/</span><span id="breadcrumb-name">PIANO STUDIO</span></div>
 <div class="top-actions"><div class="head-tag"><i></i> Piano siap</div><button aria-label="Bantuan" class="icon-btn help-btn" id="help-button" title="Bantuan">?</button></div>
 </header>
-<main class="content"><article class="panel keyboard-panel piano-dock"><div class="section-heading"><div><div class="eyebrow tiny">PIANO 88 TUTS</div><h2>Piano Studio</h2></div><button type="button" aria-label="Lipat atau buka sidebar" aria-expanded="true" class="icon-btn sidebar-toggle" id="sidebar-toggle" title="Lipat sidebar">☰</button><div class="keyboard-tools"><button aria-pressed="false" class="outline-btn small" id="keys-label-toggle" type="button">Tampilkan semua nada</button><button aria-pressed="false" class="outline-btn small" id="chord-guide-toggle" type="button">Lihat posisi chord</button><span class="audio-pill"><span class="audio-led"></span><span id="sample-status">Piano akustik · siap dimuat</span></span><span class="mini muted" id="keyboard-caption">Klik tuts untuk bunyi</span><button class="outline-btn small midi-connect-btn" id="midi-connect" type="button">⌁ Hubungkan MIDI</button><button class="outline-btn small" id="audio-test" title="Tes bunyi Do tengah">▶ Tes suara</button><button class="outline-btn small" id="play-scale">▶ Mainkan scale</button></div></div><div class="piano-range-row"><span class="piano-range-label">88 TUTS · A0–C8 · SEMUA TAMPIL TANPA GESER</span></div><div aria-label="Keyboard piano, klik untuk membunyikan nada" class="piano-keyboard" id="piano" role="group"></div><div class="piano-legend"><span><i class="legend-dot blue"></i> Kiri · saat panduan aktif</span><span><i class="legend-dot orange"></i> Kanan · saat panduan aktif</span><span><i class="legend-dot violet"></i> Nada scale</span><span class="legend-hint">Tuts bisa dimainkan pakai mouse/touch</span></div>
+<main class="content"><article class="panel keyboard-panel piano-dock"><div class="studio-piano-header">
+  <div class="studio-piano-title"><div class="eyebrow tiny">KULIKIN · PIANO VIRTUAL</div><h2>Piano Studio</h2><p>88 tuts · mainkan langsung atau sambungkan keyboard MIDI</p></div>
+  <div class="studio-piano-actions">
+    <span class="audio-pill"><span class="audio-led"></span><span id="sample-status">Piano akustik · siap dimuat</span></span>
+    <button class="outline-btn small midi-connect-btn" id="midi-connect" type="button">⌁ Hubungkan MIDI</button>
+    <button class="outline-btn small" id="audio-test" type="button" title="Dengarkan suara piano">▶ Tes suara</button>
+    <details class="studio-piano-options"><summary>Pengaturan <span aria-hidden="true">⌄</span></summary>
+      <div class="studio-piano-option-panel">
+        <button aria-pressed="false" class="outline-btn small" id="keys-label-toggle" type="button">Tampilkan semua nada</button>
+        <button aria-pressed="false" class="outline-btn small" id="chord-guide-toggle" type="button">Lihat posisi chord</button>
+        <button class="outline-btn small" id="play-scale" type="button">▶ Mainkan tangga nada</button>
+      </div>
+    </details>
+    <button type="button" aria-label="Lipat atau buka sidebar" aria-expanded="true" class="icon-btn sidebar-toggle" id="sidebar-toggle" title="Lipat menu samping">☰</button>
+  </div>
+</div><div class="piano-range-row"><span class="piano-range-label">A0 — C8 <span class="studio-note-divider">·</span> 88 tuts</span><span class="studio-piano-hint" id="keyboard-caption">Klik tuts untuk bunyi</span></div><div aria-label="Keyboard piano, klik untuk membunyikan nada" class="piano-keyboard" id="piano" role="group"></div><div class="piano-legend"><span><i class="legend-dot blue"></i> Kiri · saat panduan aktif</span><span><i class="legend-dot orange"></i> Kanan · saat panduan aktif</span><span><i class="legend-dot violet"></i> Nada scale</span><span class="legend-hint">Tuts bisa dimainkan pakai mouse/touch</span></div>
 <div class="midi-live-panel" id="midi-live-panel" hidden>
   <div class="midi-live-status"><span id="midi-live-light" class="midi-live-light"></span><strong id="midi-live-message" role="status" aria-live="polite">MIDI belum terhubung</strong><span class="midi-live-latency" id="midi-live-latency">—</span></div>
   <label class="midi-live-device-label">Perangkat <select id="midi-live-device" aria-label="Pilih MIDI controller USB"></select></label>
@@ -310,7 +327,7 @@
   <section class="piano-academy" id="piano-academy" aria-label="Belajar piano klasik bertahap">
     <div class="academy-heading"><div><strong>🎓 Kelas Piano · Basic sampai Expert</strong><span>Pilih lagu dan tangan yang ingin dilatih. Mainkan sesuai not yang turun.</span></div><button id="academy-toggle" type="button" class="outline-btn small" aria-expanded="true">Sembunyikan kelas</button></div>
     <div id="academy-content">
-      <div class="academy-catalog-head"><span>Materi piano klasik · lagu MIDI asli, bukan potongan berulang</span>
+      <div class="academy-catalog-head"><span>Pilih lagu untuk latihan</span><label class="academy-search-label" for="academy-search">Cari lagu <input type="search" id="academy-search" placeholder="Judul atau komponis" autocomplete="off"/></label>
       <label for="academy-filter">Tingkat <select id="academy-filter"><option value="all">Semua</option><option value="BASIC">Basic</option><option value="EASY">Easy</option><option value="INTERMEDIATE">Intermediate</option><option value="ADVANCED">Advanced</option><option value="EXPERT">Expert</option><option value="PEMANASAN">Pemanasan</option></select></label></div>
       <div class="academy-stages" id="academy-stages" role="group" aria-label="Pilih tahap belajar piano"></div>
       <div class="academy-hand-controls" id="academy-hand-controls" role="group" aria-label="Pilih tangan yang dimainkan">

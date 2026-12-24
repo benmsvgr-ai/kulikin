@@ -58,6 +58,7 @@
  }));
  const order={PEMANASAN:0,BASIC:1,EASY:2,INTERMEDIATE:3,ADVANCED:4,EXPERT:5};
  const stages=[...oldStages,...extras].sort((a,b)=>((order[a.tier]??6)-(order[b.tier]??6))||(a.sourceKind==='upload'?-1:1));
+ const searchField=$('#academy-search');
  let selected=null;
  function selectedSnapshot(){if(!selected)return null;return {stageId:selected.id,name:'Kelas '+selected.tier+' · '+selected.title,notes:selected.notes,
   duration:selected.duration,bpm:selected.bpm,meter:{numerator:selected.meter[0],denominator:selected.meter[1]},
@@ -88,8 +89,11 @@
  handControls?.querySelectorAll('[data-academy-hand]').forEach(btn=>btn.addEventListener('click',()=>selectHand(btn.dataset.academyHand)));
  refreshHandButtons();
  function renderStages(){
-  grid.innerHTML='';const pick=filter?.value||'all';
+  grid.innerHTML='';const pick=filter?.value||'all',query=(searchField?.value||'').trim().toLocaleLowerCase('id');
+  let displayed=0;
   for(const st of stages){if(pick!=='all'&&st.tier!==pick)continue;
+   if(query&&!((st.title+' '+st.composer+' '+st.tier).toLocaleLowerCase('id').includes(query)))continue;
+   displayed++;
    const b=document.createElement('button');b.type='button';b.className='academy-stage'+(selected?.id===st.id?' is-selected':'');b.dataset.stage=st.id;
    const lv=document.createElement('span');lv.className='academy-tier';lv.textContent=st.tier+(st.sourceKind==='upload'?' · MIDI UTUH':' · MATERI');
    const title=document.createElement('strong');title.textContent=st.title;
@@ -103,8 +107,10 @@
      window.KULIKIN_PIANO_GAME?.loadStage?.();
    });grid.append(b);
   }
+  if(!displayed){const empty=document.createElement('p');empty.className='academy-empty';empty.textContent='Lagu tidak ditemukan. Coba kata lain atau ganti tingkat.';grid.append(empty);}
  }
  filter?.addEventListener('change',renderStages);
+ searchField?.addEventListener('input',renderStages);
  function clearSelection(){stopStrings();selected=null;stringsCheck.disabled=false;stringsCheck.closest('label')?.classList.remove('academy-disabled');
   renderStages();updateDetails();fingers.hidden=true;window.KULIKIN_PIANO_GAME?.loadStage?.();}
  $('#academy-own-midi')?.addEventListener('click',clearSelection);
