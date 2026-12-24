@@ -22,16 +22,16 @@
 <script defer src="electric-piano.js?v=2.5.5"></script>
 <script defer src="app.js?v=2.9.7"></script>
 <link rel="stylesheet" href="midi-live.css?v=2.8.2"/>
-<link rel="stylesheet" href="piano-game.css?v=2.9.7"/>
+<link rel="stylesheet" href="piano-game.css?v=2.9.8"/>
 <link rel="stylesheet" href="piano-academy.css?v=2.8.5"/>
 <script defer src="midi-live.js?v=2.8.2"></script>
-<script defer src="piano-game.js?v=2.9.7"></script>
+<script defer src="piano-game.js?v=2.9.8"></script>
 <script defer src="classical-full-scores.js?v=2.8.4"></script>
 <script defer src="classical-midi-library.js?v=2.9.2"></script>
 <script defer src="piano-academy.js?v=2.9.7"></script>
 <link href="kulikin-theme.css?v=2.5.4" rel="stylesheet"/>
 <link href="harmony-wheel.css?v=23.0" rel="stylesheet"/>
-<script defer="" src="kulikin-ui.js?v=2.5.4"></script>
+<script defer="" src="kulikin-ui.js?v=2.9.8"></script>
 <link href="score-book.css?v=2.5.0" rel="stylesheet"/>
 <script defer src="score-book.js?v=2.5.0"></script>
 <link rel="stylesheet" href="score-omr.css?v=2.4.0"/>
@@ -60,7 +60,7 @@
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.9.7</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.9.8</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -308,7 +308,7 @@
     <div class="piano-game-connection"><button class="outline-btn small" id="piano-game-connect" type="button">⌁ Hubungkan MIDI</button><span id="piano-game-device" role="status">MIDI belum terhubung · tuts di layar juga bisa dipakai</span></div>
   </div>
   <section class="piano-academy" id="piano-academy" aria-label="Belajar piano klasik bertahap">
-    <div class="academy-heading"><div><strong>🎓 Kelas Piano · Basic sampai Expert</strong><span>Pilih lagu, pelajari tangan kanan atau kiri, lalu mainkan lewat MIDI controller.</span></div><button id="academy-toggle" type="button" class="outline-btn small" aria-expanded="true">Sembunyikan kelas</button></div>
+    <div class="academy-heading"><div><strong>🎓 Kelas Piano · Basic sampai Expert</strong><span>Pilih lagu dan tangan yang ingin dilatih. Mainkan sesuai not yang turun.</span></div><button id="academy-toggle" type="button" class="outline-btn small" aria-expanded="true">Sembunyikan kelas</button></div>
     <div id="academy-content">
       <div class="academy-catalog-head"><span>Materi piano klasik · lagu MIDI asli, bukan potongan berulang</span>
       <label for="academy-filter">Tingkat <select id="academy-filter"><option value="all">Semua</option><option value="BASIC">Basic</option><option value="EASY">Easy</option><option value="INTERMEDIATE">Intermediate</option><option value="ADVANCED">Advanced</option><option value="EXPERT">Expert</option><option value="PEMANASAN">Pemanasan</option></select></label></div>
@@ -317,7 +317,7 @@
         <span>Latih tangan</span><button type="button" data-academy-hand="both" class="is-selected" aria-pressed="true">Dua Tangan</button>
         <button type="button" data-academy-hand="L" aria-pressed="false">Kiri</button>
         <button type="button" data-academy-hand="R" aria-pressed="false">Kanan</button>
-        <small>Saat latihan satu tangan, tangan satunya dibunyikan otomatis dan tidak dinilai.</small>
+        <small>Tangan lain dimainkan otomatis sebagai pengiring.</small>
       </div>
       <div class="academy-piece-facts" id="academy-piece-facts">Pilih lagu untuk melihat jumlah not, tempo dan cara memainkannya.</div>
       <div class="academy-lesson"><div id="academy-guide" class="academy-guide">Pilih Basic untuk mulai pemanasan 5 jari.</div>
@@ -332,6 +332,7 @@
     <div><span>AKURASI</span><strong id="piano-game-accuracy">—</strong></div>
     <div><span>TEPAT / MISS / SALAH</span><strong id="piano-game-results">0 / 0 / 0</strong></div>
     <div class="piano-game-judgement" id="piano-game-judgement" aria-live="polite">Siap latihan</div>
+    <button id="piano-game-fullscreen" class="piano-game-fullscreen-button" type="button" aria-pressed="false" title="Perbesar tampilan latihan tanpa panel lainnya">⛶ Layar penuh</button>
   </div>
   <div class="piano-game-controls">
     <button id="piano-game-start" class="primary-btn" type="button">▶ Mulai game</button>
@@ -356,7 +357,7 @@
   <div class="piano-game-scroller" id="piano-game-scroller">
     <div class="piano-game-stage" id="piano-game-stage"><canvas id="piano-game-canvas" aria-label="Game piano: mainkan not yang jatuh ke garis hijau"></canvas><div class="piano-game-keys" id="piano-game-keys" role="group" aria-label="Tuts latihan piano game"></div><div class="piano-game-countdown" id="piano-game-countdown" hidden>3</div><div class="piano-game-wait-prompt" id="piano-game-wait-prompt" role="status" hidden><strong>⏸ Lagu berhenti</strong><span id="piano-game-wait-notes">Tekan nada yang benar</span></div></div>
   </div>
-  <p class="piano-game-tip" id="piano-game-message" role="status">Mulai Game: piano hanya dari controller lu. Dengar Contoh: piano otomatis + string orkestra, tanpa penilaian.</p>
+  <p class="piano-game-tip" id="piano-game-message" role="status">Mulai latihan untuk bermain sendiri. Pilih Dengar contoh untuk mendengarkan lagu terlebih dahulu.</p>
 </section>
 <div class="fall-scroller" id="fall-scroller"><div class="fall-stage" id="fall-stage"><canvas id="fall-canvas" height="380" width="1352" aria-label="Piano roll: balok nada turun menuju tuts mengikuti waktu"></canvas><div class="fall-keys" id="fall-keys" role="group" aria-label="Keyboard piano roll"></div><div class="fall-counter" id="fall-counter" aria-live="off">Siap dimainkan</div></div></div>
 <p class="fall-tip">Tekan <b>Contoh</b> untuk mencoba. Balok nada turun dan tuts menyala tepat saat bunyinya masuk. Impor MIDI untuk melihat lagu sendiri.</p>

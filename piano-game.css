@@ -184,3 +184,67 @@ body.roll-fullscreen .roll-panel.piano-game-active .piano-game-wait-prompt{top:8
 .piano-game-companion-volume[hidden]{display:none!important}
 .piano-game-companion-volume input{width:78px;min-width:48px;accent-color:#70dccc;cursor:pointer}
 .piano-game-companion-volume output{font-variant-numeric:tabular-nums;min-width:36px;color:#adf7da}
+
+
+/* v2.9.8 · one clear fullscreen entrypoint beside scores in Game mode. */
+.roll-panel.piano-game-active .roll-live-bar,
+.roll-panel.piano-game-active .roll-source-strip{display:none!important}
+.piano-game-scorebar{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.15fr) minmax(120px,1.4fr) auto}
+.piano-game-fullscreen-button{
+  min-width:112px;min-height:52px;align-self:stretch;
+  padding:7px 11px;border-radius:9px;border:1px solid #528b82;
+  background:#153b3f;color:#dcfff3;font:750 11px system-ui,sans-serif;
+  cursor:pointer;white-space:normal;text-align:center;
+  transition:background .12s ease;
+}
+.piano-game-fullscreen-button:hover{background:#23605b}
+.piano-game-fullscreen-button:focus-visible{outline:3px solid #72e8d1;outline-offset:2px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-mode-tabs,
+body.roll-fullscreen .roll-panel.piano-game-active .roll-live-bar,
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-header,
+body.roll-fullscreen .roll-panel.piano-game-active #piano-academy,
+body.roll-fullscreen .roll-panel.piano-game-active .academy-playing,
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-tip{display:none!important}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-panel{
+  padding:7px 10px 8px!important;gap:4px!important;
+  flex:1 1 0!important;min-height:0!important;
+}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-scorebar{flex:0 0 auto;gap:6px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-scorebar>div{
+  min-height:46px!important;padding:5px 10px!important;
+}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-fullscreen-button{
+  min-height:46px;padding:5px 9px;max-width:122px;
+}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-scroller{
+  flex:1 1 0!important;min-height:0!important;
+}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-controls{
+  flex:0 0 auto;gap:5px 7px;align-items:center;margin:0;
+}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-controls label{font-size:10px;gap:4px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-controls button{min-height:29px;padding:4px 8px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-track-heading{min-height:13px}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-keys{
+  height:clamp(82px,11dvh,116px)!important;flex-basis:clamp(82px,11dvh,116px)!important;
+}
+@media(max-width:1090px){
+ .piano-game-scorebar{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.15fr) minmax(90px,1.4fr)}
+ .piano-game-fullscreen-button{grid-column:1/-1;min-height:36px;width:100%}
+ body.roll-fullscreen .roll-panel.piano-game-active .piano-game-scorebar{
+  grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.2fr) minmax(90px,1.4fr) auto;
+ }
+ body.roll-fullscreen .roll-panel.piano-game-active .piano-game-fullscreen-button{
+  grid-column:auto;width:auto;min-width:100px;
+ }
+}
+@media(max-width:740px){
+ .piano-game-scorebar,
+ body.roll-fullscreen .roll-panel.piano-game-active .piano-game-scorebar{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .piano-game-scorebar .piano-game-judgement{grid-column:1/-1!important}
+ .piano-game-fullscreen-button,
+ body.roll-fullscreen .roll-panel.piano-game-active .piano-game-fullscreen-button{
+  grid-column:1/-1;width:100%;min-height:34px;
+ }
+}
+@media(prefers-reduced-motion:reduce){.piano-game-fullscreen-button{transition:none}}

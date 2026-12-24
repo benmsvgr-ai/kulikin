@@ -729,6 +729,7 @@
  subscribe();window.addEventListener('pageshow',subscribe);
  window.addEventListener('pagehide',()=>{academy()?.stopStrings();if(current.playing||current.paused)stop();});
  window.KULIKIN_PIANO_GAME={
+  resize:queueResize,
   loadStage:()=>{if(!current.active){changeMode(true);return;}stop('Stage siap. Atur kecepatan lalu tekan Mulai game.');loadNotes();const [a,b]=segment();current.rangeStart=a;current.rangeEnd=b;current.holdSong=a;academy()?.updateFinger(a);draw();},
   leavePage:()=>{if(current.active){if(current.playing||current.paused)stop('Game dihentikan saat keluar Piano Roll.');changeMode(false);}},
   debug:{get active(){return current.active},get playing(){return current.playing},get waiting(){return current.waiting},get waitNotes(){return current.waitTargets.filter(n=>n.status==='pending').map(n=>n.midi)},get score(){return current.score},get hits(){return current.hits},get wrong(){return current.wrong},get misses(){return current.misses},get song(){return nowSong()},get notes(){return current.notes.length},get metroClicks(){return metroCount},get metroState(){return metroCtx?.state||'none'},get metroLastSong(){return metroLastSong},

@@ -15,7 +15,10 @@
    $('.roll-source-strip')?.classList.add('has-source');
  }
  window.KulikinUI={source};
- function refreshSize(){if(typeof resizeFallCanvas==='function')requestAnimationFrame(()=>requestAnimationFrame(resizeFallCanvas));}
+ function refreshSize(){
+   if(typeof resizeFallCanvas==='function')requestAnimationFrame(()=>requestAnimationFrame(resizeFallCanvas));
+   window.KULIKIN_PIANO_GAME?.resize?.();
+ }
  function toggleFullscreen(force){
    const panel=$('.roll-panel'),btn=$('#roll-toggle-fullscreen');if(!panel||!btn)return;
    const active=document.body.classList.contains('roll-fullscreen');const next=typeof force==='boolean'?force:!active;
@@ -29,7 +32,12 @@
      if(document.fullscreenElement===panel&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
      requestAnimationFrame(()=>window.scrollTo({top:oldScrollY,behavior:'instant'}));
    }
-   btn.textContent=next?'✕ Tutup layar penuh':'⛶ Layar penuh';btn.setAttribute('aria-pressed',String(next));
+   for(const button of [btn,$('#piano-game-fullscreen')]){
+     if(!button)continue;
+     button.textContent=next?'✕ Tutup layar penuh':'⛶ Layar penuh';
+     button.setAttribute('aria-pressed',String(next));
+     button.setAttribute('aria-label',next?'Tutup layar penuh':'Tampilkan latihan layar penuh');
+   }
    refreshSize();
  }
  function init(){
@@ -52,7 +60,9 @@
        (sourcePane||sourceTab).scrollIntoView({behavior:'smooth',block:'start'});
      });
    });
-   const full=$('#roll-toggle-fullscreen');if(full)full.addEventListener('click',()=>toggleFullscreen());
+   for(const selector of ['#roll-toggle-fullscreen','#piano-game-fullscreen']){
+     const full=$(selector);if(full)full.addEventListener('click',()=>toggleFullscreen());
+   }
    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('roll-fullscreen')){e.preventDefault();toggleFullscreen(false);}});
    document.addEventListener('fullscreenchange',()=>{
      if(!document.fullscreenElement&&document.body.classList.contains('roll-fullscreen'))toggleFullscreen(false);
