@@ -1,4 +1,4 @@
-/* KULIKIN Piano Game v2.9.6 — practice MIDI with real-time USB MIDI input.
+/* KULIKIN Piano Game v2.9.7 — practice MIDI with real-time USB MIDI input.
  * The source MIDI is read-only. All judgements are onset+pitch based,
  * so slowing playback never quantizes or modifies note timings. */
 (()=>{'use strict';
@@ -11,6 +11,7 @@
  const areaInput=$('#piano-game-area'),range=$('#piano-game-range'),fromInput=$('#piano-game-from');
  const waitCorrectInput=$('#piano-game-wait-correct'),waitPrompt=$('#piano-game-wait-prompt'),waitNotes=$('#piano-game-wait-notes');
  const metronomeInput=$('#piano-game-metronome'),metroVolume=$('#piano-game-metro-volume'),demoButton=$('#piano-game-demo'),demoVolume=$('#piano-game-demo-volume'),bpmReadout=$('#piano-game-bpm'),tempoDetail=$('#piano-game-tempo-detail');
+ const companionVolume=$('#piano-game-companion-volume'),companionVolumeLabel=$('#piano-game-companion-volume-label');
  const seekInput=$('#piano-game-seek');
  let seekDragging=false,seekPreviewValue=0;
  const white=[...Array(88)].map((_,i)=>21+i).filter(m=>![1,3,6,8,10].includes(m%12));
@@ -396,6 +397,8 @@
   current.anchorMS=performance.now();current.holdSong=current.anchorSong;planBeats();ensureMetro();tempoText(a);
   current.first=true;feedback(demo?'DENGAR CONTOH':'Siap...','neutral',300);
   if(demoButton){demoButton.disabled=demo;demoButton.textContent=demo?'♪ Contoh berjalan':'♫ Dengar contoh';}
+  // Preload opposite-hand samples during count-in, before the first companion note.
+  if(!demo&&practiceHand()!=='both')songBridge()?.prepareCompanionAudio?.();
   academy()?.startStrings(a);panel.classList.add('academy-in-play');
   startButton.textContent='● Berjalan';startButton.disabled=true;pauseButton.disabled=false;pauseButton.textContent='Ⅱ Jeda';
   message.textContent=demo?'Mode Dengar Contoh: piano otomatis + iringan string, skor tidak berubah.':'Latihan '+Math.round(current.speed*100)+'%: piano hanya bunyi saat tuts controller ditekan.';
@@ -683,6 +686,20 @@
  demoVolume?.addEventListener('input',()=>{const v=Number(demoVolume.value);$('#piano-game-demo-volume-label').textContent=v+'%';songBridge()?.setDemoVolume?.();try{localStorage.setItem('kulikin-game-demo-volume-v290',String(v));}catch(_){}});
  try{if(demoVolume){const saved=Number(localStorage.getItem('kulikin-game-demo-volume-v290'));if(saved>=50&&saved<=320)demoVolume.value=String(saved);else demoVolume.value=String(Math.min(320,Math.max(250,Number(window.KULIKIN_MIDI_LIVE_DEBUG?.volumePercent)||320)));$('#piano-game-demo-volume-label').textContent=demoVolume.value+'%';}}catch(_){}
  songBridge()?.setDemoVolume?.();
+ // Separate volume for the hand that KULIKIN plays on the user's behalf.
+ companionVolume?.addEventListener('input',()=>{
+  if(companionVolumeLabel)companionVolumeLabel.textContent=companionVolume.value+'%';
+  songBridge()?.setCompanionVolume?.();
+  try{localStorage.setItem('kulikin-game-companion-volume-v297',companionVolume.value);}catch(_){}
+ });
+ try{
+  if(companionVolume){
+   const saved=Number(localStorage.getItem('kulikin-game-companion-volume-v297'));
+   if(saved>=50&&saved<=400)companionVolume.value=String(saved);
+   if(companionVolumeLabel)companionVolumeLabel.textContent=companionVolume.value+'%';
+  }
+ }catch(_){}
+ songBridge()?.setCompanionVolume?.();
  metroVolume?.addEventListener('input',()=>{$('#piano-game-metro-label').textContent=metroVolume.value+'%';try{localStorage.setItem('kulikin-game-metro-volume',metroVolume.value);}catch(_){}});
  try{if(metroVolume){const v=Number(localStorage.getItem('kulikin-game-metro-volume'));if(v>=20&&v<=300)metroVolume.value=String(v);$('#piano-game-metro-label').textContent=metroVolume.value+'%';}}catch(_){}
  $('#piano-game-metro-test')?.addEventListener('click',async()=>{

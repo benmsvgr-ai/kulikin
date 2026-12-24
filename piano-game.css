@@ -177,3 +177,10 @@ body.roll-fullscreen .roll-panel.piano-game-active .piano-game-seek-hint{font-si
 .piano-game-wait-prompt[hidden]{display:none!important}
 body.roll-fullscreen .roll-panel.piano-game-active .piano-game-wait-prompt{top:8%}
 @media(max-width:650px){.piano-game-wait-prompt{top:9%;padding:9px 12px;font-size:13px}.piano-game-wait-prompt span{font-size:15px}}
+
+
+/* v2.9.7 — Volume of the automatically played opposite hand, separate from live MIDI. */
+.piano-game-companion-volume{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;color:#bde9e2;font-size:11px;font-weight:750}
+.piano-game-companion-volume[hidden]{display:none!important}
+.piano-game-companion-volume input{width:78px;min-width:48px;accent-color:#70dccc;cursor:pointer}
+.piano-game-companion-volume output{font-variant-numeric:tabular-nums;min-width:36px;color:#adf7da}

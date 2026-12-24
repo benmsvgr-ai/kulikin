@@ -455,6 +455,8 @@ let rollInstrument='grand'; // independent of audio transcription and the MIDI n
 // soft-limited output as MIDI Live, not the older two-stage compressor/master.
 // Only automatic demo notes use this bus; MIDI live and normal Piano Roll stay untouched.
 let gameDemoBus=null,gameDemoLimiter=null;
+// Independent mix for the auto-played hand: never change the USB MIDI or metronome gain.
+let gameCompanionBus=null;
 function gameDemoDestination(ctx){
  if(!ctx)return null;
  if(gameDemoBus&&gameDemoBus.context===ctx)return gameDemoBus;
@@ -499,13 +501,37 @@ function playRollInstrumentNote(midi,duration=.7,volume=.3,output=null){
  }
  tone(midi,null,duration,volume);
 }
-function playGameDemoNote(midi,duration,velocity){
- const ctx=audioContext();if(!ctx)return;
- const bus=gameDemoDestination(ctx);if(!bus)return;
- // Use the EXACT buffer selection and velocity curve used by live USB MIDI.
- // This avoids inconsistent instrument gain and the old compressor attenuation.
+function gameCompanionDestination(ctx){
+ if(!ctx)return null;
+ if(gameCompanionBus&&gameCompanionBus.context===ctx)return gameCompanionBus;
+ // Same sampler/soft limiter as Dengar Contoh, but with its OWN volume control.
+ const gain=ctx.createGain(),soft=ctx.createWaveShaper(),output=ctx.createGain();
+ const curve=new Float32Array(2049),norm=Math.tanh(1.55);
+ for(let i=0;i<curve.length;i++){
+  const x=i/(curve.length-1)*2-1;curve[i]=Math.tanh(1.55*x)/norm*.94;
+ }
+ soft.curve=curve;soft.oversample='none';output.gain.value=.94;
+ gain.connect(soft);soft.connect(output);output.connect(ctx.destination);
+ gameCompanionBus=gain;updateGameCompanionVolume();return gain;
+}
+function updateGameCompanionVolume(){
+ if(!gameCompanionBus)return;
+ const slider=document.getElementById('piano-game-companion-volume');
+ const percent=Math.max(50,Math.min(400,Number(slider?.value)||320));
+ const ctx=gameCompanionBus.context;
+ gameCompanionBus.gain.setTargetAtTime(percent/100,ctx.currentTime,.012);
+}
+function playGameSampleNote(midi,duration,velocity,bus){
+ if(!bus)return;
+ // Shared sample and velocity response, whether Dengar Contoh or auto accompaniment.
+ const ctx=bus.context;
  const sample=window.KULIKIN_LIVE_AUDIO?.getSample?.(midi);
- if(!sample?.buffer){void loadPianoBank();return;}
+ if(!sample?.buffer){
+  void loadPianoBank();
+  // Fallback remains audible if sample bank has not finished loading.
+  playRollInstrumentNote(midi,Math.max(.08,Number(duration)||.5),Math.max(.42,(Number(velocity)||80)/127*.75));
+  return;
+ }
  const t=ctx.currentTime+.004,src=ctx.createBufferSource(),env=ctx.createGain();
  const rate=Math.pow(2,(midi-sample.base)/12),vel=Math.max(1,Math.min(127,Number(velocity)||90))/127;
  const amp=.032+Math.pow(vel,1.36)*.34;
@@ -519,6 +545,14 @@ function playGameDemoNote(midi,duration,velocity){
  src.connect(env);env.connect(bus);
  src.onended=()=>{try{src.disconnect();env.disconnect();}catch(_){}};
  src.start(t);src.stop(Math.max(t+.04,stopAt));
+}
+function playGameDemoNote(midi,duration,velocity){
+ const ctx=audioContext();if(!ctx)return;
+ playGameSampleNote(midi,duration,velocity,gameDemoDestination(ctx));
+}
+function playGameCompanionNote(midi,duration,velocity){
+ const ctx=audioContext();if(!ctx)return;
+ playGameSampleNote(midi,duration,velocity,gameCompanionDestination(ctx));
 }
 function updateRollInstrumentUI(){
  const selected=$('#roll-sound');if(selected)selected.value=rollInstrument;
@@ -595,7 +629,9 @@ window.KULIKIN_GAME_BRIDGE={
  prepareDemoAudio:()=>{const ctx=audioContext();if(ctx){gameDemoDestination(ctx);updateGameDemoVolume();void loadPianoBank();}},
  setDemoVolume:()=>updateGameDemoVolume(),
  playDemoNote:(midi,duration,velocity)=>playGameDemoNote(midi,duration,velocity),
- playCompanionNote:(midi,duration,velocity)=>playRollInstrumentNote(midi,Math.min(4,Math.max(.08,duration||.5)),Math.max(.1,Math.min(.3,(velocity||80)/127*.32))),
+ playCompanionNote:(midi,duration,velocity)=>playGameCompanionNote(midi,Math.min(8,Math.max(.08,duration||.5)),velocity),
+ prepareCompanionAudio:()=>{const ctx=audioContext();if(ctx){gameCompanionDestination(ctx);updateGameCompanionVolume();void loadPianoBank();}},
+ setCompanionVolume:()=>updateGameCompanionVolume(),
  showMIDIImport:()=>$('#source-midi')?.click()
 };
 const ROLL_H=20,ROLL_LOW=21,ROLL_HIGH=108;

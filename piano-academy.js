@@ -75,6 +75,9 @@
    const active=b.dataset.academyHand===handMode;b.classList.toggle('is-selected',active);
    b.setAttribute('aria-pressed',String(active));
   });
+  // The accompaniment slider only matters when ONE hand is played by KULIKIN.
+  const companionControl=$('#piano-game-companion-control');
+  if(companionControl)companionControl.hidden=handMode==='both';
  }
  function selectHand(hand){
   if(!['both','R','L'].includes(hand)||hand===handMode)return;
@@ -135,9 +138,15 @@
   const error=Math.abs(a.currentTime-song);
   if(error>.24&&song<a.duration-.1){try{a.currentTime=Math.max(0,song);}catch(_){}}
  }
- function updateFinger(song){if(!selected){fingers.hidden=true;return;}const next=selected.notes.find(n=>n.start>=song-.05&&n.start<song+10&&(handMode==='both'||n.hand===handMode));if(!next){fingers.hidden=true;return;}
-  fingers.hidden=false;const hand=next.hand==='L'?'KIRI':'KANAN';
-  fingers.textContent=Number.isInteger(next.finger)?'Jari '+next.finger+' · '+fmtMidi(next.midi)+' · '+hand+'   |   1 ibu jari · 2 telunjuk · 3 tengah · 4 manis · 5 kelingking':fmtMidi(next.midi)+' · '+hand+' · Jari bebas sesuai posisi tangan';
+ function updateFinger(song){
+  if(!selected){if(!fingers.hidden)fingers.hidden=true;return;}
+  // Avoid forcing text layout on every rAF frame. The panel retains its size
+  // through rests to prevent ResizeObserver from resetting the piano canvas.
+  const next=selected.notes.find(n=>n.start>=song-.05&&n.start<song+10&&(handMode==='both'||n.hand===handMode));
+  const hand=next?.hand==='L'?'KIRI':'KANAN';
+  const label=!next?'Tunggu not berikutnya…':Number.isInteger(next.finger)?'Jari '+next.finger+' · '+fmtMidi(next.midi)+' · '+hand+'   |   1 ibu jari · 2 telunjuk · 3 tengah · 4 manis · 5 kelingking':fmtMidi(next.midi)+' · '+hand+' · Jari bebas sesuai posisi tangan';
+  if(fingers.hidden)fingers.hidden=false;
+  if(fingers.textContent!==label)fingers.textContent=label;
  }
  stringsCheck?.addEventListener('change',()=>{if(!stringsCheck.checked)stopStrings();else if(selected)prepareBacking(selected);});
  renderStages();updateDetails();
