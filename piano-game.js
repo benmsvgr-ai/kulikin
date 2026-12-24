@@ -1,4 +1,4 @@
-/* KULIKIN Piano Game v2.9.5 — practice MIDI with real-time USB MIDI input.
+/* KULIKIN Piano Game v2.9.6 — practice MIDI with real-time USB MIDI input.
  * The source MIDI is read-only. All judgements are onset+pitch based,
  * so slowing playback never quantizes or modifies note timings. */
 (()=>{'use strict';
@@ -25,6 +25,9 @@
  let maxGameNoteLength=1,nextConnectionRead=0,nextFingerUpdate=0,nextChromeUIUpdate=0;
  let backdropCanvas=null;const noteMeasureCache=new Map();
  const visibleSongSeconds=2.9; // Stable song-time window; NEVER change with note density.
+ // Prevent a second MIDI note-on for an already-accepted key from being
+ // mistaken for a WRONG pitch while the next melody note is still in flight.
+ const recentCorrectByPitch=new Map();
  let metroResumePending=null,metroSamples=null,metroTimer=null,metroCount=0,metroLastSong=null;
  const metroVoices=new Set();
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -225,7 +228,7 @@
   current.raf=0;current.playing=false;current.paused=false;current.finished=false;current.demo=false;clearWait();
   if(demoButton){demoButton.disabled=false;demoButton.textContent='♫ Dengar contoh';}
   if(!keepScore){current.score=0;current.hits=0;current.combo=0;current.bestCombo=0;current.misses=0;current.wrong=0;}
-  current.notes.forEach(n=>{n.status='pending'});current.holdSong=current.rangeStart;
+  current.notes.forEach(n=>{n.status='pending'});recentCorrectByPitch.clear();current.holdSong=current.rangeStart;
   startButton.disabled=false;startButton.textContent='▶ Mulai game';pauseButton.disabled=true;pauseButton.textContent='Ⅱ Jeda';
   message.textContent=reason;$('#piano-game-countdown').hidden=true;updateScore();draw();
  }
@@ -242,7 +245,7 @@
   current.raf=0;current.playing=false;current.paused=true;current.finished=false;clearWait();
   current.holdSong=dest;current.anchorSong=dest;current.anchorMS=performance.now();
   current.score=0;current.combo=0;current.bestCombo=0;current.hits=0;current.misses=0;current.wrong=0;
-  current.effects=[];current.notes.forEach(n=>{n.status=n.start<dest-.005?'skipped':'pending'});
+  current.effects=[];recentCorrectByPitch.clear();current.notes.forEach(n=>{n.status=n.start<dest-.005?'skipped':'pending'});
   const cursor=current.notes.findIndex(n=>n.start>=dest-.005);
   current.nextDemoIndex=current.nextCompIndex=current.missCursor=cursor<0?current.notes.length:cursor;
   planBeats();
@@ -262,12 +265,21 @@
  function strictPractice(){return !!waitCorrectInput?.checked&&!current.demo;}
  function clearWait(){current.waiting=false;current.waitTargets=[];if(waitPrompt)waitPrompt.hidden=true;}
  function nextExpected(at){
-  // Prefer a note in the current hit window, otherwise the next unplayed note.
-  const pending=current.notes.filter(n=>n.status==='pending'&&isPracticeNote(n)&&n.start>=current.rangeStart&&n.start<current.rangeEnd&&n.start>=at-.35*current.speed);
-  if(!pending.length)return [];
-  const near=pending.filter(n=>Math.abs(n.start-at)<=judgementWindow*current.speed);
-  const first=near.length?near[0]:pending[0],onset=first.start;
-  return current.notes.filter(n=>n.status==='pending'&&isPracticeNote(n)&&n.start>=current.rangeStart&&n.start<current.rangeEnd&&Math.abs(n.start-onset)<=.04);
+  // Strict mode must NEVER jump to a future note just because all notes at
+  // the current time were already played. Otherwise a correctly hit C4 can
+  // freeze the screen on the next D4 while D4 is still above the hit line.
+  // The note is actionable only once its scheduled onset is effectively due.
+  const earlyTolerance=.055*current.speed;
+  const lateTolerance=judgementWindow*current.speed;
+  let first=null;
+  for(const n of current.notes){
+   if(n.start>at+earlyTolerance)break;
+   if(n.status!=='pending'||!isPracticeNote(n)||n.start<current.rangeStart||n.start>=current.rangeEnd)continue;
+   if(n.start<at-lateTolerance)continue;
+   first=n;break;
+  }
+  if(!first)return [];
+  return current.notes.filter(n=>n.status==='pending'&&isPracticeNote(n)&&n.start>=current.rangeStart&&n.start<current.rangeEnd&&Math.abs(n.start-first.start)<=.04);
  }
  function showWait(){
   if(!current.waiting)return;
@@ -279,9 +291,12 @@
   if(!strictPractice()||current.waiting)return false;
   const targets=forced?.length?forced:nextExpected(at);
   if(!targets.length)return false;
+  // Freeze at the ONSET of the target, so its colored bar actually touches
+  // the strike line when the overlay asks the player to press that note.
+  const holdAt=targets[0].start;
   stopMetroClock();academy()?.stopStrings();panel.classList.remove('academy-in-play');
   if(current.raf)cancelAnimationFrame(current.raf);current.raf=0;
-  current.holdSong=clamp(at,current.rangeStart,current.rangeEnd);
+  current.holdSong=clamp(holdAt,current.rangeStart,current.rangeEnd);
   current.anchorSong=current.holdSong;current.anchorMS=performance.now();
   current.playing=false;current.paused=true;current.waiting=true;current.waitTargets=targets;
   startButton.textContent='⏸ Tunggu nada benar';startButton.disabled=true;
@@ -291,7 +306,8 @@
   draw();return true;
  }
  function registerHit(n,ms,points=100){
-  n.status='hit';current.hits++;current.combo++;current.bestCombo=Math.max(current.combo,current.bestCombo);
+  n.status='hit';recentCorrectByPitch.set(n.midi,{at:ms,onset:n.start});
+  current.hits++;current.combo++;current.bestCombo=Math.max(current.combo,current.bestCombo);
   const bonus=Math.floor(current.combo/10)*5;
   current.score+=points+bonus;
   feedback((points>=100?'PERFECT':points>=70?'GREAT':'GOOD')+' +'+(points+bonus),points>=100?'perfect':points>=70?'good':'okay');
@@ -373,7 +389,7 @@
   const [a,b]=segment();current.rangeStart=a;current.rangeEnd=b;
   if(b-a<.2){message.textContent='Bagian terlalu pendek.';return;}
   if(!demo&&!current.notes.some(n=>n.start>=a&&n.start<b&&isPracticeNote(n))){message.textContent='Tidak ada not untuk tangan yang dipilih. Pilih Dua Tangan atau lagu MIDI lain.';return;}
-  current.notes.forEach(n=>n.status='pending');current.score=0;current.combo=0;current.bestCombo=0;current.hits=0;current.misses=0;current.wrong=0;
+  current.notes.forEach(n=>n.status='pending');recentCorrectByPitch.clear();current.score=0;current.combo=0;current.bestCombo=0;current.hits=0;current.misses=0;current.wrong=0;
   clearWait();current.effects=[];current.demo=demo;current.nextDemoIndex=0;current.nextCompIndex=0;current.missCursor=0;current.finished=false;current.paused=false;current.playing=true;current.speed=Number(speedInput.value)||1;
   // Four MIDI beats of count-in, stretched by the chosen practice speed.
   current.countInBeatSec=60/tempoAt(a)*(4/Math.max(1,current.meter.denominator||4));current.anchorSong=a-4*current.countInBeatSec;
@@ -402,6 +418,11 @@
     showWait();updateScore();
     if(current.waitTargets.every(n=>n.status==='hit'))releaseWait();
    }else{
+    // Once C4 in a C4+E4 chord is accepted, pressing C4 again does not
+    // make the exercise request a different (future) note.
+    if(current.waitTargets.some(n=>n.midi===midi&&n.status==='hit')){
+     showWait();draw(ms);return;
+    }
     current.wrong++;current.combo=0;current.score=Math.max(0,current.score-20);
     feedback('MASIH SALAH −20','bad',900);flash(midi,'wrong');addImpact(midi,'bad',ms);
     showWait();updateScore();
@@ -427,9 +448,26 @@
   if(match){
    registerHit(match,ms,best<=.075?100:best<=.15?70:40);
   }else{
-   current.wrong++;current.combo=0;current.score=Math.max(0,current.score-20);
-   feedback('SALAH TUTS −20','bad');addImpact(midi,'bad',ms);flash(midi,'wrong');
-   if(strictPractice())holdForCorrect(song);
+   if(strictPractice()){
+    const last=recentCorrectByPitch.get(midi);
+    // Some controllers send multiple note-ons when a key is retriggered.
+    // Never count a recently accepted correct note as a new wrong note.
+    if(last&&ms-last.at<145&&Math.abs(song-last.onset)<.45*current.speed)return;
+    const due=nextExpected(song);
+    // If the next target is not yet at its hit line there is NO mistake to
+    // freeze on. A player can release/restrike C4 while D4 is still falling.
+    // Let the scheduled miss detector stop at D4 when it actually arrives.
+    if(!due.length){
+     feedback('TUNGGU NOT BERIKUTNYA','neutral',380);
+     draw(ms);return;
+    }
+    current.wrong++;current.combo=0;current.score=Math.max(0,current.score-20);
+    feedback('SALAH TUTS −20','bad');addImpact(midi,'bad',ms);flash(midi,'wrong');
+    holdForCorrect(due[0].start,due);
+   }else{
+    current.wrong++;current.combo=0;current.score=Math.max(0,current.score-20);
+    feedback('SALAH TUTS −20','bad');addImpact(midi,'bad',ms);flash(midi,'wrong');
+   }
   }
   updateScore();draw(ms);
  }
