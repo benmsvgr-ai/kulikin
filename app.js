@@ -746,7 +746,7 @@ function drawFallNoteLabels(ctx,labels,w,h){
   }
   if(!found)continue; // don't place a label over a neighbouring note
   const bucket=occupied.get(lane)||[];bucket.push({x:left,y,w:badgeW,h:badgeH});occupied.set(lane,bucket);
-  ctx.fillStyle='rgba(8,20,29,.93)';ctx.strokeStyle=n.low?'#8adeff':'#ffc79c';ctx.lineWidth=.9;
+  ctx.fillStyle='rgba(8,20,29,.93)';ctx.strokeStyle=n.low?'#b9c5ff':'#9cf2df';ctx.lineWidth=.9;
   ctx.beginPath();if(ctx.roundRect)ctx.roundRect(left,y,badgeW,badgeH,4);else ctx.rect(left,y,badgeW,badgeH);
   ctx.fill();ctx.stroke();ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillText(n.name,left+badgeW/2,y+badgeH/2+.5);
@@ -776,9 +776,9 @@ function drawFallingRoll(){
   if(height<1)continue;
   const active=n.start<=now&&now<n.start+n.duration,low=item.low;
   if(active&&rollState.playing){const hand=low?'hand-left':'hand-right';if(!activeHands.has(displayMidi))activeHands.set(displayMidi,hand);else if(activeHands.get(displayMidi)!==hand)activeHands.set(displayMidi,'hand-both');}
-  let topColor=low?'#9deaff':'#ffdab0',baseColor=low?'#2a98c6':'#e99558';
+  let topColor=low?'#c0c9ff':'#aaf5e3',baseColor=low?'#566ee5':'#168b81';
   const grad=ctx.createLinearGradient(x,top,x+width,top);grad.addColorStop(0,baseColor);grad.addColorStop(.55,topColor);grad.addColorStop(1,baseColor);
-  ctx.fillStyle=grad;ctx.shadowBlur=active?18:6;ctx.shadowColor=low?'#57adfa99':'#f8b36c99';
+  ctx.fillStyle=grad;ctx.shadowBlur=active?18:6;ctx.shadowColor=low?'#7997ff96':'#66f2d298';
   ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,top,width,height,Math.min(5,height/2));else ctx.rect(x,top,width,height);ctx.fill();ctx.shadowBlur=0;
   ctx.fillStyle='#ffffff7a';ctx.fillRect(x+2,top+2,Math.max(1,width-4),Math.min(2,height-2));
   fallingLabels.push({midi:displayMidi,name:item.name,x,w:width,tip:bottom,low});

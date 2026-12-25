@@ -537,7 +537,7 @@
   const split=midipos(60).x;
   ctx.save();ctx.setLineDash([5,8]);ctx.strokeStyle='#83c8c42c';ctx.beginPath();ctx.moveTo(split,0);ctx.lineTo(split,h);ctx.stroke();ctx.setLineDash([]);
   ctx.font='750 10px system-ui';ctx.textBaseline='top';ctx.fillStyle='#86cffa7a';ctx.textAlign='left';ctx.fillText('◀ TANGAN KIRI',12,12);
-  ctx.textAlign='right';ctx.fillStyle='#ffcd9a8d';ctx.fillText('TANGAN KANAN ▶',w-12,12);ctx.restore();
+  ctx.textAlign='right';ctx.fillStyle='#a6efdc9d';ctx.fillText('TANGAN KANAN ▶',w-12,12);ctx.restore();
   backdropCanvas=background;
  }
  function resize(){
@@ -590,11 +590,11 @@
    // Dense expert passages need slimmer bars so the note names stay readable.
    const visualMin=passive?Math.max(12,minBarPx-8):minBarPx;
    const barTop=Math.max(0,z-Math.max(visualMin,nheight)),barHeight=z-barTop;
-   const shade=n.status==='hit'?['#29edba','#b4ffe2']:n.status==='miss'?['#5b7182','#758a99']:noteHand(n)==='L'?['#167cbb','#95e1ff']:['#dc7e4a','#ffd19e'];
+   const shade=n.status==='hit'?['#29edba','#b4ffe2']:n.status==='miss'?['#5b7182','#758a99']:noteHand(n)==='L'?['#596bdf','#bac5ff']:['#169f93','#9ef7e2'];
    const waitingTarget=current.waiting&&current.waitTargets.includes(n)&&n.status==='pending';
    if(waitingTarget){shade[0]='#e1ba52';shade[1]='#fff4b2';}
    const gradient=ctx.createLinearGradient(x,y,x+nw,y);gradient.addColorStop(0,shade[0]);gradient.addColorStop(.5,shade[1]);gradient.addColorStop(1,shade[0]);ctx.fillStyle=gradient;
-   ctx.globalAlpha=passive?.18:n.status==='miss'?.35:1;ctx.shadowBlur=n.status==='hit'?12:(passive?2:5);ctx.shadowColor=n.status==='hit'?'#4dffbc90':noteHand(n)==='L'?'#35b4fe55':'#ff9d5555';
+   ctx.globalAlpha=passive?.18:n.status==='miss'?.35:1;ctx.shadowBlur=n.status==='hit'?12:(passive?2:5);ctx.shadowColor=n.status==='hit'?'#4dffbc90':noteHand(n)==='L'?'#6f83ff55':'#51e5c955';
    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,barTop,nw,barHeight,Math.min(5,barHeight/2));else ctx.rect(x,barTop,nw,barHeight);ctx.fill();ctx.globalAlpha=1;ctx.shadowBlur=0;
    // Explicit key-restrike seam on connected repeated notes. It is a visual
    // cue only: the original MIDI onset and judgement time are unchanged.

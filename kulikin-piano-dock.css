@@ -1,0 +1,103 @@
+/* KULIKIN 2.9.12 — bespoke, calm performance view. No Pianovera assets or CSS. */
+:root{--kp-ink:#05070c;--kp-panel:#0c1423;--kp-hair:#303a4f;--kp-blue:#8398ff;--kp-mint:#7ee4d0;--kp-text:#e8edf8}
+.piano-dock.kulikin-compact-studio{position:relative;isolation:isolate;background:#070b13!important;border:1px solid #222b3e!important;border-radius:12px!important;padding:10px!important;box-shadow:0 15px 44px #0005!important}
+.piano-dock.kulikin-compact-studio .studio-piano-header{padding:0 5px 9px!important;border:0!important;min-height:0}
+.piano-dock.kulikin-compact-studio .studio-piano-title h2{font-size:17px!important;margin:0!important;font-weight:700!important;letter-spacing:-.2px!important}
+.piano-dock.kulikin-compact-studio .studio-piano-title p{font-size:10px!important;color:#8e9cb5}
+.piano-dock.kulikin-compact-studio .kulikin-grand-stage{border:0!important;border-radius:8px!important;background:#01030a!important;box-shadow:none!important;min-height:400px}
+.piano-dock.kulikin-compact-studio .kulikin-stage-scene{background:linear-gradient(180deg,#010208 12%,#030611 72%,#080e21 100%)!important;isolation:isolate;overflow:hidden}
+.piano-dock.kulikin-compact-studio .kulikin-stage-scene::before{opacity:.35!important;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100% / 52 - 1px),#566f9a16 calc(100% / 52 - 1px),#566f9a16 calc(100% / 52))!important}
+.piano-dock.kulikin-compact-studio .kulikin-stage-scene::after{opacity:.4!important;background:radial-gradient(ellipse at 48% 100%,#597fdf55,transparent 70%)!important;filter:blur(28px)!important}
+.piano-dock.kulikin-compact-studio .kulikin-stage-brand{font-size:clamp(18px,1.8vw,25px)!important;letter-spacing:.32em!important;opacity:.2!important}
+.piano-dock.kulikin-compact-studio .kulikin-stage-prompt{font-size:10px!important;opacity:.6}
+/* A slow, GPU-composited haze: no frame-by-frame JavaScript and no audio callback work. */
+.kulikin-stage-haze{position:absolute;z-index:0;bottom:-45px;height:175px;width:67%;border-radius:50%;filter:blur(35px);pointer-events:none;opacity:.5;will-change:transform;background:radial-gradient(ellipse at 50% 70%,rgba(102,126,228,.28),rgba(67,88,180,.1) 43%,transparent 72%);animation:kulikin-haze-drift 15s ease-in-out infinite alternate}
+.kulikin-stage-haze.haze-left{left:-6%}
+.kulikin-stage-haze.haze-right{right:-12%;background:radial-gradient(ellipse at 50% 60%,rgba(43,167,157,.19),rgba(48,125,174,.08) 49%,transparent 72%);animation-duration:19s;animation-direction:alternate-reverse;opacity:.43}
+@keyframes kulikin-haze-drift{from{transform:translate3d(-3%,4px,0) scale(1)}to{transform:translate3d(5%,-10px,0) scale(1.15)}}
+.piano-dock.kulikin-effects-off .kulikin-stage-haze{opacity:0!important;animation-play-state:paused!important}
+/* Key-light colors are also used for the animated stage beams. Split at C4. */
+.piano-dock #piano .white-key.kulikin-key-left:is(.is-pressed,.midi-live-pressed){background:linear-gradient(180deg,#e5eaff,#9baaf9 58%,#6573c5)!important;box-shadow:0 -7px 20px #6378ed90,inset 0 0 10px #fffffff0!important}
+.piano-dock #piano .black-key.kulikin-key-left:is(.is-pressed,.midi-live-pressed){background:linear-gradient(180deg,#ccd7ff,#6c83dc 65%,#3d4785)!important;box-shadow:0 -8px 17px #7085ff95!important}
+.piano-dock #piano .white-key.kulikin-key-right:is(.is-pressed,.midi-live-pressed){background:linear-gradient(180deg,#defff3,#91f1d5 58%,#49aaa0)!important;box-shadow:0 -7px 20px #46cabb90,inset 0 0 10px #fffffff0!important}
+.piano-dock #piano .black-key.kulikin-key-right:is(.is-pressed,.midi-live-pressed){background:linear-gradient(180deg,#cbffea,#62cdb8 60%,#2d7f7c)!important;box-shadow:0 -8px 17px #60e6cc95!important}
+.piano-dock.kulikin-compact-studio .kulikin-grand-stage #piano{height:clamp(185px,22vw,290px)!important;border-top:2px solid #92abff!important;box-shadow:0 -7px 26px #6885f369!important}
+/* Main dock: three groups, one row; accessible by keyboard and mouse. */
+.piano-dock.kulikin-compact-studio .kulikin-stage-toolbar{background:linear-gradient(180deg,#101522,#0c1422)!important;border:1px solid #31394f!important;border-radius:11px!important;margin:9px 0 0!important;padding:7px 9px!important;min-height:52px!important;z-index:30}
+.piano-dock.kulikin-compact-studio .studio-piano-actions{display:flex!important;align-items:center;justify-content:space-between!important;gap:10px!important;flex-wrap:nowrap!important;min-width:0}
+.kulikin-dock-section{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:nowrap}
+.kulikin-dock-center{flex:0 0 auto;padding:0 9px;border-inline:1px solid #35405a}
+.kulikin-dock-right{margin-left:auto;justify-content:flex-end}
+.piano-dock .studio-piano-actions .outline-btn.small,.piano-dock .studio-piano-options>summary,.piano-dock .kulikin-dock-button{height:35px!important;min-height:35px!important;border-radius:8px!important;padding:7px 11px!important;white-space:nowrap!important;font:650 11px system-ui,sans-serif!important;background:#161f30!important;color:#d7e1f4!important;border:1px solid #323e54!important;box-shadow:none!important;text-shadow:none!important;cursor:pointer;transition:background .14s ease,border-color .14s ease}
+.piano-dock .studio-piano-actions button:hover,.piano-dock .studio-piano-options>summary:hover{border-color:#7086af!important;background:#22314a!important}
+.piano-dock .studio-piano-actions #midi-connect{background:#1c2c44!important;border-color:#446385!important;color:#eef4ff!important}
+.piano-dock .kulikin-dock-record{color:#f4d7da!important;background:#311e29!important;border-color:#674451!important}
+.piano-dock .kulikin-dock-record.is-recording{background:#632b3a!important;border-color:#c77c80!important;color:#fff!important}
+.piano-dock .kulikin-dock-button.is-open{border-color:#89c3ca!important;background:#193741!important}
+.piano-dock .studio-piano-actions #kulikin-metro-toggle[aria-pressed="true"]{background:#21423d!important;border-color:#418f80!important}
+.piano-dock .studio-piano-actions #kulikin-fx-toggle[aria-pressed="true"]{background:#202f4b!important;border-color:#5675aa!important}
+.piano-dock .studio-piano-actions #kulikin-studio-fullscreen{order:0!important;background:#1d2d48!important;border-color:#4d638c!important}
+.piano-dock .studio-piano-actions #sidebar-toggle{margin-left:0!important;order:0!important;border:0!important;background:transparent!important;opacity:.6}
+.piano-dock .studio-piano-actions .audio-pill.kulikin-hide-status{display:none!important}
+.piano-dock .studio-piano-options{position:relative}
+.piano-dock .studio-piano-options>summary{display:flex!important;align-items:center;gap:5px}
+.piano-dock .studio-piano-option-panel{bottom:calc(100% + 9px)!important;top:auto!important;right:0!important;min-width:220px;z-index:120!important;background:#121c2f!important;border:1px solid #3b4c67!important;box-shadow:0 16px 45px #000c!important}
+/* Recorder floats above the dock rather than occupying permanent screen space. */
+.piano-dock .kulikin-dock-drawer{position:absolute;z-index:65;bottom:70px;left:12px;right:12px;max-height:min(65dvh,480px);display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;border-radius:13px;padding:12px;background:#0c1628f7;border:1px solid #526783;box-shadow:0 22px 60px #000e;backdrop-filter:blur(16px)}
+.piano-dock .kulikin-dock-drawer[hidden],.kulikin-sound-popover[hidden]{display:none!important}
+.kulikin-dock-drawer-head,.kulikin-sound-popover-head{display:flex;align-items:center;justify-content:space-between;min-height:29px;margin-bottom:7px;font-size:13px;color:#e9f2ff}
+.kulikin-dock-icon{background:transparent;border:0;color:#b1c0dd;cursor:pointer;font-size:16px;padding:4px 9px;border-radius:7px}
+.kulikin-dock-icon:hover{background:#283650}
+.kulikin-dock-no-midi{font-size:12px;color:#c7d2e3;margin:6px 0 12px;line-height:1.5}
+.kulikin-dock-no-midi[hidden]{display:none!important}
+.piano-dock .kulikin-dock-drawer #midi-live-panel:not([hidden]){position:static!important;max-height:none!important;overflow:visible!important;display:flex!important;flex-wrap:wrap;align-items:center;background:transparent!important;border:0!important;margin:0!important;padding:4px 0!important;box-shadow:none!important;gap:8px!important}
+.piano-dock .kulikin-dock-drawer .midi-live-recorder{width:100%;border:1px solid #35475e!important;background:#141f31!important;padding:10px!important}
+.piano-dock .kulikin-dock-drawer .midi-live-actions{width:100%}
+.piano-dock .kulikin-dock-drawer .midi-live-punch{width:100%;max-width:none}
+.piano-dock .kulikin-dock-drawer .midi-live-sound,.piano-dock .kulikin-dock-drawer .midi-live-hint{font-size:10px;color:#8395ac}
+/* Popovers remain in the same dock in fullscreen and normal views. */
+.piano-dock .kulikin-sound-popover{position:absolute;z-index:95;right:6px;bottom:calc(100% + 10px);width:min(350px,calc(100vw - 32px));padding:14px 15px;background:#101a2cf5;border:1px solid #455572;border-radius:13px;box-shadow:0 20px 50px #000c;backdrop-filter:blur(18px);color:#ebf3ff}
+.piano-dock .kulikin-sound-detail{margin:0 0 12px;color:#8fa9c7;font-size:11px}
+.piano-dock .kulikin-sound-popover .midi-live-status,.piano-dock .kulikin-sound-popover .midi-live-device-label,.piano-dock .kulikin-sound-popover .midi-live-volume{display:flex!important;flex-wrap:wrap!important;width:100%!important;margin:7px 0!important;gap:8px!important;justify-content:space-between!important;align-items:center!important;color:#b4c4dd}
+.piano-dock .kulikin-sound-popover .midi-live-device-label select{max-width:235px}
+.piano-dock .kulikin-sound-popover .midi-live-volume input{width:100%;max-width:none;flex:1}
+.piano-dock .kulikin-sound-popover .midi-live-light{flex:0 0 auto}
+#kulikin-tempo-popover{background:#101a2cf7!important;border-color:#455572!important;box-shadow:0 20px 50px #000c!important;border-radius:13px!important;backdrop-filter:blur(18px)}
+/* Studio fullscreen uses every available pixel without the redundant header. */
+.piano-dock.kulikin-compact-studio:fullscreen,.piano-dock.kulikin-compact-studio.kulikin-studio-fallback{background:#02040b!important;padding:7px 9px!important;gap:0!important}
+.piano-dock.kulikin-compact-studio:fullscreen .studio-piano-header,.piano-dock.kulikin-compact-studio.kulikin-studio-fallback .studio-piano-header{display:none!important}
+.piano-dock.kulikin-compact-studio:fullscreen .kulikin-grand-stage,.piano-dock.kulikin-compact-studio.kulikin-studio-fallback .kulikin-grand-stage{flex:1 1 auto!important;min-height:0!important;max-height:none!important;border:0!important}
+.piano-dock.kulikin-compact-studio:fullscreen .kulikin-stage-scene,.piano-dock.kulikin-compact-studio.kulikin-studio-fallback .kulikin-stage-scene{flex:1 1 0!important;min-height:0!important}
+.piano-dock.kulikin-compact-studio:fullscreen .kulikin-grand-stage #piano,.piano-dock.kulikin-compact-studio.kulikin-studio-fallback .kulikin-grand-stage #piano{height:clamp(185px,29dvh,310px)!important}
+.piano-dock.kulikin-compact-studio:fullscreen .kulikin-stage-toolbar,.piano-dock.kulikin-compact-studio.kulikin-studio-fallback .kulikin-stage-toolbar{flex:0 0 auto!important;margin:6px 0 0!important}
+.piano-dock.kulikin-compact-studio:fullscreen #sidebar-toggle,.piano-dock.kulikin-compact-studio.kulikin-studio-fallback #sidebar-toggle{display:none!important}
+.piano-dock.kulikin-compact-studio:fullscreen #midi-live-panel:not([hidden]),.piano-dock.kulikin-compact-studio.kulikin-studio-fallback #midi-live-panel:not([hidden]){max-height:none!important;overflow:visible!important}
+.piano-dock.kulikin-compact-studio:fullscreen .kulikin-dock-drawer,.piano-dock.kulikin-compact-studio.kulikin-studio-fallback .kulikin-dock-drawer{bottom:64px;max-height:min(65dvh,500px)}
+/* Two hand colors for BOTH ordinary piano roll and assessed practice. */
+#page-transcribe .fall-keys .hand-left,#page-transcribe .piano-game-keys .hand-left{background:#a8b6ff!important}
+#page-transcribe .fall-keys .hand-right,#page-transcribe .piano-game-keys .hand-right{background:#8aebd4!important}
+#page-transcribe .piano-game-scroller,#page-transcribe .fall-scroller{background:#030812!important;border-color:#2a3248!important}
+#page-transcribe .piano-game-keys,#page-transcribe .fall-keys{border-top-color:#8ea8ff!important;box-shadow:0 -6px 21px #6681e455!important}
+#page-transcribe .piano-game-scorebar>div{border-color:#2c3850!important;background:#0d1829!important;border-radius:8px!important}
+#page-transcribe .piano-game-panel{border-color:#2d394e!important;border-radius:10px!important}
+#page-transcribe .piano-game-mode-tabs{border-color:#2c3950!important;background:#0b1424!important}
+#page-transcribe .piano-game-controls{gap:7px!important}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-controls{background:#0d1525!important;border-color:#303a50!important;border-radius:9px!important}
+@media(max-width:1200px){.piano-dock .studio-piano-actions .outline-btn.small,.piano-dock .kulikin-dock-button,.piano-dock .studio-piano-options>summary{font-size:10px!important;padding:7px 8px!important}.kulikin-dock-section{gap:4px}.kulikin-dock-center{padding:0 5px}}
+@media(max-width:900px){.piano-dock.kulikin-compact-studio .studio-piano-actions{overflow-x:auto!important;scrollbar-width:thin;justify-content:flex-start!important}.kulikin-dock-section{flex:0 0 auto}.kulikin-dock-right{margin-left:0}.piano-dock .studio-piano-actions #sidebar-toggle{display:none!important}}
+@media(max-width:620px){.piano-dock.kulikin-compact-studio{padding:6px!important}.piano-dock.kulikin-compact-studio .kulikin-grand-stage #piano{height:165px!important}.kulikin-stage-haze{height:95px;filter:blur(24px)}.piano-dock .kulikin-dock-drawer{left:6px;right:6px;bottom:60px}.piano-dock .kulikin-sound-popover{right:0}}
+@media(prefers-reduced-motion:reduce){.kulikin-stage-haze{animation:none!important;opacity:.16!important}.piano-dock .studio-piano-actions button{transition:none!important}}
+/* The song shelf follows the same restrained style as the piano, not a dashboard. */
+#page-transcribe .piano-academy{border:1px solid #2d3a50!important;border-radius:10px!important;background:#0a1322!important;box-shadow:none!important;padding:11px 12px!important;gap:7px!important}
+#page-transcribe .academy-heading strong{color:#e0eaff!important;font-size:13px!important}
+#page-transcribe .academy-heading span{color:#889ab5!important}
+#page-transcribe .academy-stages{gap:7px!important;scrollbar-color:#3a4865 transparent}
+#page-transcribe .academy-stage{min-height:75px!important;border-radius:8px!important;padding:10px 12px!important;background:#101b2c!important;border:1px solid #293a55!important;box-shadow:none!important;transition:background .12s ease,border-color .12s ease!important}
+#page-transcribe .academy-stage:hover{transform:none!important;background:#182a40!important;border-color:#5c769b!important}
+#page-transcribe .academy-stage.is-selected{background:#183041!important;border-color:#74c8c0!important;box-shadow:inset 3px 0 #75d4c5!important}
+#page-transcribe .academy-tier{color:#95a8cf!important;font-size:9px!important}
+#page-transcribe .academy-stage-meta{color:#a7b7ce!important}
+#page-transcribe .academy-hand-controls{background:#101a2b!important;border-color:#2f4059!important;border-radius:8px!important}
+#page-transcribe .academy-hand-controls button{background:#162237!important;border-color:#374763!important;border-radius:7px!important}
+#page-transcribe .academy-hand-controls button.is-selected{background:#234a59!important;border-color:#75c3b9!important;box-shadow:none!important}
+#page-transcribe .academy-piece-facts{color:#aebfd2!important}

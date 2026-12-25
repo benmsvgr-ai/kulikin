@@ -11,7 +11,9 @@
   const canvas=document.createElement('canvas');canvas.id='kulikin-note-fx';canvas.setAttribute('aria-hidden','true');scene.append(canvas);
   const context=canvas.getContext('2d',{alpha:true});
   const active=new Map(),trails=[],particles=[];
-  const colorFor=(m)=>[202,173,161,166,143,204,173,184,169,198,178,168][m%12];
+  // Keyboard has one MIDI channel: split at middle C when explicit hand data
+  // is unavailable. LH = periwinkle blue; RH = mint / turquoise.
+  const colorFor=(m)=>m<60?226:166;
   let raf=0,w=0,h=0,dpr=1,enabled=true,layoutNeeded=true,lastFrame=0;
   const saveKey='kulikin-stage-fx-v2911';
   try{enabled=localStorage.getItem(saveKey)!=='off';}catch(_){ }
