@@ -239,7 +239,16 @@ window.KULIKIN_LICK_AUDIO={
 function playChord(c=currentChord(),delaySec=0,duration=1.15){if(!state.sound){toast('Aktifkan suara di bagian OUTPUT AUDIO.');return}const ctx=audioContext();if(!ctx)return;const m=midiNotes(c),time=ctx.currentTime+delaySec+.025;
  m.left.forEach((n,i)=>tone(n+state.transpose,time+i*.022,duration,.19));m.right.forEach((n,i)=>tone(n+state.transpose,time+i*.012,duration,.16));
  if(delaySec===0){setTimeout(()=>flashChord(c),30)} }
-function flashKey(midi){const target=$(`#piano [data-midi="${midi}"]`);if(!target)return;target.classList.add('is-pressed');setTimeout(()=>target.classList.remove('is-pressed'),270)}
+const studioFlashTimeouts=new WeakMap();
+function flashKey(midi){
+ const target=$(`#piano [data-midi="${midi}"]`);if(!target)return;
+ if(state.page==='studio'){
+  try{window.dispatchEvent(new CustomEvent('kulikin:studio-note',{detail:{midi,on:true,velocity:100}}));}catch(_){}
+ }
+ const old=studioFlashTimeouts.get(target);if(old)clearTimeout(old);
+ target.classList.add('is-pressed');
+ studioFlashTimeouts.set(target,setTimeout(()=>{target.classList.remove('is-pressed');studioFlashTimeouts.delete(target);},270));
+}
 function flashChord(c){const n=midiNotes(c);[...n.left,...n.right].forEach(flashKey)}
 function switchPage(page){if(!PAGES[page])return;if(page!=='transcribe')window.KULIKIN_PIANO_GAME?.leavePage();state.page=page;$$('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$$('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));const meta=PAGES[page];$('#breadcrumb-name').textContent=meta[0];if($('#page-eyebrow'))$('#page-eyebrow').innerHTML=meta[1];if($('#page-title'))$('#page-title').innerHTML=meta[2];if($('#page-desc'))$('#page-desc').textContent=meta[3];$('#sidebar').classList.remove('is-open');if(page==='circle')renderCircle();if(page==='paths')renderJourney();if(page==='learn')renderLearning();if(page==='cheats')renderCheatSheet();if(page==='transcribe')renderRoll();else if(rollState.playing)stopRoll();window.scrollTo({top:0,behavior:'smooth'});}
 function scaleSteps(){return SCALES[state.scale].steps}

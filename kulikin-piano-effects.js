@@ -1,128 +1,187 @@
-/* KULIKIN v2.9.11 — original key-light / note-trail effects + studio metronome.
-   Effects observe classes AFTER MIDI/audio input has been handled. No audio event
-   is delayed by rendering; visual work is idle when no key is active. */
+/* KULIKIN v2.9.13 — piano animation only. New original visual engine.
+   MIDI/audio remains on its existing fast path. Note-on events queue lightweight
+   visual actions so repeated strokes of one key create separate trails. */
 (()=>{'use strict';
  const $=(sel,root=document)=>root.querySelector(sel);
  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
  function setup(){
   const scene=$('.kulikin-stage-scene'),keyboard=$('#piano'),toolbar=$('.kulikin-stage-toolbar'),actions=$('.studio-piano-actions',toolbar||document);
   if(!scene||!keyboard||!toolbar||!actions||$('#kulikin-note-fx'))return;
-  // NOTE VISUALS: a separate, low-cost canvas behind the real keyboard.
+  const mist=document.createElement('div');mist.id='kulikin-stage-mist';mist.setAttribute('aria-hidden','true');
+  mist.innerHTML='<span></span><span></span><span></span>';
+  scene.append(mist);
   const canvas=document.createElement('canvas');canvas.id='kulikin-note-fx';canvas.setAttribute('aria-hidden','true');scene.append(canvas);
-  const context=canvas.getContext('2d',{alpha:true});
-  const active=new Map(),trails=[],particles=[];
-  // Keyboard has one MIDI channel: split at middle C when explicit hand data
-  // is unavailable. LH = periwinkle blue; RH = mint / turquoise.
-  const colorFor=(m)=>m<60?226:166;
-  let raf=0,w=0,h=0,dpr=1,enabled=true,layoutNeeded=true,lastFrame=0;
+  const c=canvas.getContext('2d',{alpha:true,desynchronized:true});
+  if(!c)return;
+  const active=new Map(),released=[],particles=[],ripples=[],incoming=[];
+  const colorFor=m=>m<60?228:166;
+  const prefersReduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches||false;
+  let raf=0,w=0,h=0,dpr=1,enabled=true,keyCache=new Map(),lastPaint=0;
   const saveKey='kulikin-stage-fx-v2911';
-  try{enabled=localStorage.getItem(saveKey)!=='off';}catch(_){ }
+  try{enabled=localStorage.getItem(saveKey)!=='off';}catch(_){}
+  scene.classList.toggle('kulikin-fx-disabled',!enabled);
   const fxBtn=document.createElement('button');fxBtn.id='kulikin-fx-toggle';fxBtn.type='button';fxBtn.className='outline-btn small kulikin-stage-pill';
-  fxBtn.textContent=enabled?'✦ Efek nyala':'✦ Efek mati';fxBtn.setAttribute('aria-pressed',String(enabled));fxBtn.title='Nyalakan atau matikan cahaya dan partikel pada tuts';
+  fxBtn.textContent=enabled?'✦ Efek nyala':'✦ Efek mati';fxBtn.setAttribute('aria-pressed',String(enabled));fxBtn.title='Animasi cahaya, nada, dan kabut';
   actions.insertBefore(fxBtn,$('.studio-piano-options',actions));
   const pressed=el=>el.classList.contains('midi-live-pressed')||el.classList.contains('is-pressed');
-  function geom(el){
+  function resize(){
+   const b=scene.getBoundingClientRect();
+   if(!b.width||!b.height)return;
+   w=b.width;h=b.height;dpr=Math.min(devicePixelRatio||1,1.5);
+   const ww=Math.round(w*dpr),hh=Math.round(h*dpr);
+   if(canvas.width!==ww||canvas.height!==hh){canvas.width=ww;canvas.height=hh;}
+   c.setTransform(dpr,0,0,dpr,0,0);
+   keyCache.clear();
+  }
+  function geometry(midi){
+   let g=keyCache.get(midi);
+   if(g)return g;
+   const el=keyboard.querySelector('[data-midi="'+midi+'"]');
+   if(!el)return null;
    const a=el.getBoundingClientRect(),b=scene.getBoundingClientRect();
-   return {x:a.left-b.left+a.width/2,keyWidth:a.width};
+   g={x:a.left-b.left+a.width/2,width:a.width};keyCache.set(midi,g);return g;
   }
-  function size(){
-   const box=scene.getBoundingClientRect();if(!box.width||!box.height)return;
-   w=box.width;h=box.height;dpr=Math.min(window.devicePixelRatio||1,1.6);
-   const pw=Math.round(w*dpr),ph=Math.round(h*dpr);
-   if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
-   context.setTransform(dpr,0,0,dpr,0,0);layoutNeeded=true;
+  function start(){if(enabled&&!raf&&!document.hidden)raf=requestAnimationFrame(render);}
+  function clear(){released.length=0;particles.length=0;ripples.length=0;incoming.length=0;c.clearRect(0,0,w,h);}
+  function finish(midi,t){
+   const n=active.get(midi);if(!n)return;
+   active.delete(midi);n.off=t;released.push(n);
+   if(released.length>100)released.splice(0,released.length-100);
   }
-  const resizeObs=window.ResizeObserver?new ResizeObserver(()=>{size();if(enabled)start();}):null;
-  resizeObs?.observe(scene);
-  window.addEventListener('resize',()=>{size();if(enabled)start();});
-  function noteOn(el){
-   const midi=+el.dataset.midi;if(!Number.isFinite(midi)||active.has(midi))return;
-   const g=geom(el),t=performance.now();
-   active.set(midi,{midi,x:g.x,keyWidth:g.keyWidth,start:t,off:0,lastEmit:t,color:colorFor(midi)});
-   if(enabled){
-    for(let i=0;i<13&&particles.length<175;i++){
-     const theta=(i/13)*Math.PI*1.45+Math.PI*.76,vel=34+(i*19%76);
-     particles.push({x:g.x,y:h-4,vx:Math.cos(theta)*vel,vy:-Math.abs(Math.sin(theta))*vel-12,born:t,ttl:520+(i*43%480),hue:colorFor(midi),radius:1+(i%3)*.65});
-    }
-    start();
+  function burst(n,t){
+   // One burst per note-on, never only once per key-held state.
+   ripples.push({x:n.x,t,hue:n.hue,width:n.width});
+   if(ripples.length>36)ripples.shift();
+   const count=prefersReduced?0:10;
+   for(let i=0;i<count&&particles.length<170;i++){
+    const a=(i+.5)/count*Math.PI*1.25+Math.PI*.86;
+    const speed=24+(i*29%85);
+    particles.push({x:n.x,y:h-3,vx:Math.cos(a)*speed,vy:-20-Math.abs(Math.sin(a))*speed,born:t,ttl:490+(i*71%660),hue:n.hue,r:.8+(i%3)*.55});
    }
   }
-  function noteOff(midi){const n=active.get(midi);if(!n)return;active.delete(midi);n.off=performance.now();trails.push(n);if(trails.length>70)trails.shift();if(enabled)start();}
-  function start(){if(!raf&&enabled){lastFrame=0;raf=requestAnimationFrame(render);}}
-  function sync(){
-   const found=new Set();
+  function noteOn(midi,velocity,t){
+   if(!Number.isFinite(midi)||midi<21||midi>108)return;
+   if(!w||!h)resize();const g=geometry(midi);if(!g)return;
+   if(active.has(midi))finish(midi,t); // retrigger: old note is its own floating segment.
+   const note={midi,x:g.x,width:g.width,hue:colorFor(midi),start:t,off:0,velocity:clamp(Number(velocity)||95,1,127)};
+   active.set(midi,note);
+   burst(note,t);start();
+  }
+  // The MIDI handler and the on-screen keyboard emit separate note events.
+  // Store them, then handle geometry in the next frame, off the audio callback.
+  window.addEventListener('kulikin:studio-note',event=>{
+   if(!enabled)return;
+   const d=event.detail||{},m=Number(d.midi);
+   if(!Number.isFinite(m)||m<21||m>108)return;
+   incoming.push({m,on:!!d.on,velocity:d.velocity||100,t:performance.now()});
+   if(incoming.length>100)incoming.splice(0,incoming.length-100);
+   start();
+  });
+  function drain(){
+   if(!incoming.length)return;
+   const q=incoming.splice(0);
+   for(const e of q){if(e.on)noteOn(e.m,e.velocity,e.t);else finish(e.m,e.t);}
+  }
+  // Other UI features still toggle key classes. Observe those as fallback,
+  // without generating a duplicate pulse after an explicit event.
+  function syncKeys(){
+   const t=performance.now(),seen=new Set();
    for(const key of keyboard.querySelectorAll('[data-midi]')){
     const midi=Number(key.dataset.midi);if(!Number.isFinite(midi))continue;
-    if(pressed(key)){found.add(midi);if(!active.has(midi))noteOn(key);}
+    if(pressed(key)){seen.add(midi);if(!active.has(midi)&&!incoming.some(e=>e.m===midi&&e.on)){
+      incoming.push({m:midi,on:true,velocity:90,t});
+    }}
    }
-   for(const midi of active.keys())if(!found.has(midi))noteOff(midi);
+   for(const midi of active.keys())if(!seen.has(midi)&&!incoming.some(e=>e.m===midi&&!e.on)){
+    incoming.push({m:midi,on:false,velocity:0,t});
+   }
+   start();
   }
   const observer=new MutationObserver(mutations=>{
-   if(mutations.some(m=>m.type==='childList'||m.type==='attributes'&&m.attributeName==='class'))sync();
+   if(mutations.some(m=>m.type==='childList'||(m.type==='attributes'&&m.attributeName==='class')))syncKeys();
   });
   observer.observe(keyboard,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
-  function roundRect(x,y,ww,hh,r){if(context.roundRect){context.beginPath();context.roundRect(x,y,ww,hh,r);}else{context.beginPath();context.rect(x,y,ww,hh);}}
-  function glow(note,now,isHeld){
-   const lifetime=Math.max(0,now-note.start),post=Math.max(0,now-note.off);
-   const fade=isHeld?1:Math.pow(Math.max(0,1-post/550),1.6);
-   if(fade<.006)return;
-   // A soft, rising pillar from the corresponding real piano key.
-   const columnWidth=clamp(note.keyWidth*.72,7,29);
-   const length=clamp(36+lifetime*.57,36,h*.88);
-   const top=h-length;
-   const hue=note.color;
-   context.save();context.globalAlpha=fade;
-   const aura=context.createRadialGradient(note.x,h-5,3,note.x,h-5,Math.max(36,note.keyWidth*3.2));
-   aura.addColorStop(0,`hsla(${hue},95%,72%,.45)`);aura.addColorStop(1,`hsla(${hue},95%,65%,0)`);
-   context.fillStyle=aura;context.fillRect(note.x-100,h-130,200,140);
-   const beam=context.createLinearGradient(0,top,0,h);
-   beam.addColorStop(0,`hsla(${hue},96%,86%,.0)`);
-   beam.addColorStop(.16,`hsla(${hue},97%,75%,.35)`);
-   beam.addColorStop(.7,`hsla(${hue},94%,73%,.53)`);
-   beam.addColorStop(1,`hsla(${hue},100%,85%,.86)`);
-   context.shadowColor=`hsla(${hue},100%,76%,.82)`;context.shadowBlur=20;
-   roundRect(note.x-columnWidth/2,top,columnWidth,length,Math.min(8,columnWidth/2));context.fillStyle=beam;context.fill();
-   context.shadowBlur=0;
-   const core=context.createLinearGradient(0,top,0,h);
-   core.addColorStop(0,`hsla(${hue},100%,94%,0)`);core.addColorStop(.5,`hsla(${hue},100%,92%,.20)`);core.addColorStop(1,`hsla(${hue},100%,94%,.86)`);
-   roundRect(note.x-Math.max(2,columnWidth*.2),top,Math.max(4,columnWidth*.4),length,3);
-   context.fillStyle=core;context.fill();context.restore();
+  const resizeObs=window.ResizeObserver?new ResizeObserver(()=>{resize();start();}):null;
+  resizeObs?.observe(scene);
+  window.addEventListener('resize',()=>{resize();start();});
+  const rounded=(x,y,ww,hh,r)=>{
+   c.beginPath();if(c.roundRect)c.roundRect(x,y,ww,hh,Math.min(r,Math.max(0,hh/2)));
+   else c.rect(x,y,ww,hh);
+  };
+  function drawBeam(n,now){
+   const rate=clamp(h/3.35,100,270); // same linear speed on every frame
+   let top=h-((now-n.start)/1000)*rate;
+   let bottom=n.off?h-((now-n.off)/1000)*rate:h;
+   if(bottom<0||top>h)return false;
+   const minHeight=n.off?14:22;
+   if(bottom-top<minHeight)top=bottom-minHeight;
+   const y=clamp(top,-18,h+12),end=clamp(bottom,-18,h+12);
+   if(end<=0||end-y<=0)return true;
+   const bw=clamp(n.width*.80,8,29),x=n.x-bw/2,alpha=n.off?Math.max(.20,1-(now-n.off)/3000*.68):1;
+   const hue=n.hue;
+   c.save();c.globalAlpha=alpha;
+   // Radial halo near the keyboard while the key remains held.
+   if(!n.off){
+    const aura=c.createRadialGradient(n.x,h-6,1,n.x,h-6,Math.max(55,bw*3.2));
+    aura.addColorStop(0,`hsla(${hue},99%,73%,.35)`);aura.addColorStop(1,`hsla(${hue},95%,65%,0)`);
+    c.fillStyle=aura;c.fillRect(n.x-95,h-130,190,140);
+   }
+   // Rounded short note segments and long sustain beams use the SAME geometry.
+   const grad=c.createLinearGradient(x,0,x+bw,0);
+   grad.addColorStop(0,`hsla(${hue},94%,65%,.52)`);
+   grad.addColorStop(.20,`hsla(${hue},98%,76%,.92)`);
+   grad.addColorStop(.5,`hsla(${hue},97%,88%,.99)`);
+   grad.addColorStop(.80,`hsla(${hue},96%,74%,.88)`);
+   grad.addColorStop(1,`hsla(${hue},97%,62%,.5)`);
+   c.shadowColor=`hsla(${hue},99%,70%,.72)`;c.shadowBlur=10;
+   rounded(x,y,bw,end-y,Math.min(7,bw/2));c.fillStyle=grad;c.fill();
+   c.shadowBlur=0;
+   const gloss=c.createLinearGradient(0,y,0,end);
+   gloss.addColorStop(0,'#ffffff5c');gloss.addColorStop(.22,'#ffffff10');gloss.addColorStop(1,'#ffffff00');
+   rounded(x+.7,y+1,Math.max(2,bw-1.4),Math.max(1,end-y-2),Math.min(6,bw/2));c.fillStyle=gloss;c.fill();
+   c.restore();return true;
+  }
+  function drawRipple(r,now){
+   const age=now-r.t;if(age>600)return false;
+   const k=age/600,rad=10+k*45;
+   c.save();c.globalCompositeOperation='screen';
+   c.strokeStyle=`hsla(${r.hue},98%,79%,${.54*(1-k)})`;
+   c.lineWidth=(1-k)*2.5;c.beginPath();c.ellipse(r.x,h-6,rad,rad*.22,0,0,Math.PI*2);c.stroke();
+   c.restore();return true;
+  }
+  function drawSpark(p,now){
+   const a=now-p.born,f=a/p.ttl;if(f>=1)return false;
+   const xx=p.x+p.vx*a/1000,yy=p.y+p.vy*a/1000+Math.pow(a/1000,2)*26;
+   c.fillStyle=`hsla(${p.hue},100%,84%,${Math.pow(1-f,1.35)*.76})`;
+   c.beginPath();c.arc(xx,yy,Math.max(.25,p.r*(1-f*.5)),0,Math.PI*2);c.fill();return true;
   }
   function render(now){
    raf=0;
-   if(!enabled){context.clearRect(0,0,w,h);return;}
-   if(!w||!h)size();
-   if(!document.hidden){
-    context.clearRect(0,0,w,h);
-    // Avoid source allocation or layout querying on every frame.
-    const elapsed=lastFrame?Math.min(.055,(now-lastFrame)/1000):.016;lastFrame=now;
-    for(const [m,n] of active){
-     glow(n,now,true);
-     if(now-n.lastEmit>65&&particles.length<175){
-      n.lastEmit=now;
-      const g=(m*31+now*.07)%17-8;
-      particles.push({x:n.x+g,y:h-5,vx:g*.8,vy:-40-((m*13)%85),born:now,ttl:520+(m*17)%400,hue:n.color,radius:1.2});
-     }
-    }
-    for(let i=trails.length-1;i>=0;i--){const n=trails[i];if(now-n.off>550)trails.splice(i,1);else glow(n,now,false);}
-    context.save();context.globalCompositeOperation='screen';
-    for(let i=particles.length-1;i>=0;i--){
-     const p=particles[i],age=now-p.born,t=age/p.ttl;
-     if(t>=1){particles.splice(i,1);continue;}
-     context.fillStyle=`hsla(${p.hue},96%,82%,${(1-t)*.75})`;
-     context.beginPath();context.arc(p.x+p.vx*age/1000,p.y+p.vy*age/1000+age*age*.00004,p.radius*(.75+t*.25),0,Math.PI*2);context.fill();
-    }
-    context.restore();
-   }else{context.clearRect(0,0,w,h);trails.length=0;particles.length=0;}
-   if(active.size||trails.length||particles.length)raf=requestAnimationFrame(render);
+   if(!enabled||document.hidden)return;
+   if(!w||!h)resize();
+   // Cap to ~60fps and never change the note's travel speed with frame time.
+   if(now-lastPaint<14){raf=requestAnimationFrame(render);return;}lastPaint=now;
+   drain();c.clearRect(0,0,w,h);
+   for(let i=released.length-1;i>=0;i--)if(!drawBeam(released[i],now))released.splice(i,1);
+   for(const note of active.values())drawBeam(note,now);
+   for(let i=ripples.length-1;i>=0;i--)if(!drawRipple(ripples[i],now))ripples.splice(i,1);
+   c.save();c.globalCompositeOperation='screen';
+   for(let i=particles.length-1;i>=0;i--)if(!drawSpark(particles[i],now))particles.splice(i,1);
+   c.restore();
+   if(active.size||released.length||ripples.length||particles.length||incoming.length)raf=requestAnimationFrame(render);
   }
   fxBtn.addEventListener('click',()=>{
    enabled=!enabled;fxBtn.textContent=enabled?'✦ Efek nyala':'✦ Efek mati';fxBtn.setAttribute('aria-pressed',String(enabled));
-   try{localStorage.setItem(saveKey,enabled?'on':'off');}catch(_){ }
-   if(!enabled){if(raf)cancelAnimationFrame(raf);raf=0;trails.length=0;particles.length=0;context.clearRect(0,0,w,h);}
-   else{const now=performance.now();for(const n of active.values()){n.start=now;n.lastEmit=now;}start();}
+   scene.classList.toggle('kulikin-fx-disabled',!enabled);
+   try{localStorage.setItem(saveKey,enabled?'on':'off');}catch(_){}
+   if(!enabled){if(raf)cancelAnimationFrame(raf);raf=0;active.clear();clear();}
+   else{resize();syncKeys();start();}
   });
-  size();sync();
+  document.addEventListener('visibilitychange',()=>{
+   if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;active.clear();clear();}
+   else{resize();syncKeys();}
+  });
+  resize();syncKeys();
 
   // TEMPO + METRONOME: always accessible in the same bottom strip as the piano.
   const tempoBtn=document.createElement('button');tempoBtn.id='kulikin-tempo-toggle';tempoBtn.type='button';tempoBtn.className='outline-btn small kulikin-stage-pill';tempoBtn.setAttribute('aria-expanded','false');

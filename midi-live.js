@@ -546,6 +546,11 @@
    const timestamp=Number.isFinite(received)&&received>0&&Math.abs(performance.now()-received)<2000?received:performance.now();
    for(const callback of gameSubscribers){try{callback({midi,pressed,velocity:value,channel,timestamp});}catch(err){console.warn('Piano Game input',err);}}
   }
+  // Separate presentation-only event: every MIDI note-on gets its own pulse,
+  // including rapid retriggers of one key. The sound has already been started.
+  if(command===0x90||command===0x80){
+   try{window.dispatchEvent(new CustomEvent('kulikin:studio-note',{detail:{midi,on:command===0x90&&value>0,velocity:value}}));}catch(_){}
+  }
  }
  function availableInputs(){return access?[...access.inputs.values()].filter(x=>x.state==='connected'):[];}
  function selectDevice(id){

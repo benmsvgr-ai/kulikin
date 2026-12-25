@@ -36,3 +36,14 @@
 .piano-dock:fullscreen #kulikin-tempo-popover,.piano-dock.kulikin-studio-fallback #kulikin-tempo-popover{max-height:calc(100dvh - 110px)}
 @media(max-width:800px){.kulikin-stage-toolbar .studio-piano-actions{gap:5px!important}.kulikin-stage-toolbar .studio-piano-actions .kulikin-stage-pill{font-size:10px;padding:7px!important}.kulikin-tempo-meters{grid-template-columns:repeat(3,1fr)}}
 @media(prefers-reduced-motion:reduce){#kulikin-note-fx{opacity:.4}}
+
+
+/* v2.9.13: cinematic mist, independently animated from the MIDI sound. */
+#kulikin-stage-mist{position:absolute;z-index:1;left:0;right:0;bottom:0;height:clamp(85px,38%,200px);overflow:hidden;pointer-events:none;opacity:.68;mix-blend-mode:screen;contain:paint}
+#kulikin-stage-mist span{position:absolute;left:-20%;bottom:-54px;width:70%;height:145px;border-radius:50%;background:radial-gradient(ellipse at 50% 80%,#5980b330 0%,#364e9a18 33%,transparent 72%);filter:blur(20px);transform:translate3d(0,0,0);will-change:transform,opacity;animation:kulikin-mist-drift 21s ease-in-out infinite alternate}
+#kulikin-stage-mist span:nth-child(2){left:28%;width:66%;height:115px;background:radial-gradient(ellipse at 50% 85%,#4e9cbb2c 0%,#37517816 35%,transparent 74%);animation-duration:27s;animation-delay:-8s}
+#kulikin-stage-mist span:nth-child(3){left:62%;width:60%;height:155px;background:radial-gradient(ellipse at 50% 80%,#616ac22a 0%,#395ca715 36%,transparent 76%);animation-duration:24s;animation-delay:-12s}
+@keyframes kulikin-mist-drift{from{transform:translate3d(-6%,8px,0) scale(1,.82);opacity:.5}50%{opacity:.95}to{transform:translate3d(12%,-8px,0) scale(1.12,1.08);opacity:.66}}
+#kulikin-note-fx{z-index:2;opacity:1}
+.kulikin-stage-scene.kulikin-fx-disabled #kulikin-stage-mist,.kulikin-stage-scene.kulikin-fx-disabled #kulikin-note-fx{display:none!important}
+@media(prefers-reduced-motion:reduce){#kulikin-stage-mist span{animation:none!important;filter:blur(15px);opacity:.4!important}}
