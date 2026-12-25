@@ -320,13 +320,15 @@
  }
  function stopRecClock(){if(recordTimer){clearInterval(recordTimer);recordTimer=0;}}
  function beginCountin(fromSec){
+  // The main Piano Studio tempo panel shares its count-in preference with MIDI recording.
+  const useCountin=document.querySelector('#kulikin-countin')?.checked!==false;
   recState='countin';recordPauseAt=fromSec;
-  recordStartPerf=performance.now()+meterBeatMs()*meterCount()+75;
+  recordStartPerf=performance.now()+(useCountin?meterBeatMs()*meterCount():0)+75;
   recordOrigin=recordStartPerf-fromSec*1000;
-  recordNextBeatPerf=recordStartPerf-meterBeatMs()*meterCount();
+  recordNextBeatPerf=useCountin?recordStartPerf-meterBeatMs()*meterCount():recordStartPerf;
   recordBeatIndex=0;
   stopRecClock();recordTimer=setInterval(scheduleRecordClock,40);
-  hint.textContent='Hitung masuk 1 birama ('+recordMeter.numerator+'/'+recordMeter.denominator+'), lalu rekam '+recordBpm+' BPM. Volume ketukan dapat diatur.';
+  hint.textContent=useCountin?'Hitung masuk 1 birama ('+recordMeter.numerator+'/'+recordMeter.denominator+'), lalu rekam '+recordBpm+' BPM.':'Rekam dimulai langsung pada '+recordBpm+' BPM.';
   setRecUI();scheduleRecordClock();
  }
  function pauseRecording(){
