@@ -530,10 +530,10 @@
   const ctx=background.getContext('2d');if(!ctx)return;
   ctx.setTransform(dpr,0,0,dpr,0,0);
   const w=width,h=height;
-  const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#0a1928');bg.addColorStop(.5,'#112a36');bg.addColorStop(1,'#061c27');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-  const ambience=ctx.createRadialGradient(w*.48,h*.88,10,w*.48,h*.88,w*.52);ambience.addColorStop(0,'#35dcba17');ambience.addColorStop(1,'#18374d00');ctx.fillStyle=ambience;ctx.fillRect(0,0,w,h);
+  const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#02040a');bg.addColorStop(.5,'#081023');bg.addColorStop(1,'#0d1930');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  const ambience=ctx.createRadialGradient(w*.48,h*.88,10,w*.48,h*.88,w*.52);ambience.addColorStop(0,'#668bff23');ambience.addColorStop(1,'#203b8200');ctx.fillStyle=ambience;ctx.fillRect(0,0,w,h);
   for(let i=0;i<52;i++){const x=i*keyUnit;ctx.fillStyle=i%2?'#ffffff03':'#42dcd909';ctx.fillRect(x,0,keyUnit,h);ctx.strokeStyle='#a8b7c513';ctx.beginPath();ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,h);ctx.stroke();}
-  const hitGuide=ctx.createLinearGradient(0,h-160,0,h);hitGuide.addColorStop(0,'#55dab300');hitGuide.addColorStop(1,'#59ffce15');ctx.fillStyle=hitGuide;ctx.fillRect(0,h-160,w,160);
+  const hitGuide=ctx.createLinearGradient(0,h-160,0,h);hitGuide.addColorStop(0,'#7499ff00');hitGuide.addColorStop(1,'#7c9eff24');ctx.fillStyle=hitGuide;ctx.fillRect(0,h-160,w,160);
   const split=midipos(60).x;
   ctx.save();ctx.setLineDash([5,8]);ctx.strokeStyle='#83c8c42c';ctx.beginPath();ctx.moveTo(split,0);ctx.lineTo(split,h);ctx.stroke();ctx.setLineDash([]);
   ctx.font='750 10px system-ui';ctx.textBaseline='top';ctx.fillStyle='#86cffa7a';ctx.textAlign='left';ctx.fillText('◀ TANGAN KIRI',12,12);
@@ -617,7 +617,7 @@
   for(const fx of current.effects){const life=(ms-fx.when)/1000,opacity=Math.max(0,1-(ms-fx.when)/480);ctx.globalAlpha=opacity*.85;ctx.fillStyle=fx.color;
    ctx.beginPath();ctx.arc(fx.x+fx.vx*life,fx.y+fx.vy*life+30*life*life,Math.max(.5,2.6*(1-life)),0,Math.PI*2);ctx.fill();}
   ctx.globalAlpha=1;
-  ctx.shadowColor='#58f2d6';ctx.shadowBlur=18;ctx.fillStyle='#6affdf';ctx.fillRect(0,h-4,w,4);ctx.shadowBlur=0;
+  ctx.shadowColor='#769cff';ctx.shadowBlur=18;ctx.fillStyle='#a1b9ff';ctx.fillRect(0,h-4,w,4);ctx.shadowBlur=0;
   const counting=current.playing&&head<current.rangeStart;
   const counter=$('#piano-game-countdown');counter.hidden=!counting;
   if(counting)counter.textContent=String(Math.max(1,Math.min(4,Math.ceil((current.rangeStart-head)/current.countInBeatSec))));
