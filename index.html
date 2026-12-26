@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://benmsvgr-ai.github.io/kulikin/assets/kulikin-share.jpg?v=172"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <link href="styles.css?v=2.9.17" rel="stylesheet"/>
-<link rel="stylesheet" href="piano-animation.css?v=2.9.23"/>
+<link rel="stylesheet" href="piano-animation.css?v=2.9.25"/>
 <script defer="" src="audio-bank.js?v=7.0.0"></script>
 <script defer="" src="roll-clarity.js?v=15.0.0"></script>
 <script defer src="concert-piano.js?v=2.5.7"></script>
@@ -23,7 +23,7 @@
 <script defer src="electric-piano.js?v=2.5.5"></script>
 <script defer src="kulikin-score-export.js?v=2.9.15"></script>
 <script defer src="app.js?v=2.9.23"></script>
-<script defer src="piano-animation.js?v=2.9.23"></script>
+<script defer src="piano-animation.js?v=2.9.25"></script>
 <link rel="stylesheet" href="midi-live.css?v=2.8.2"/>
 <link rel="stylesheet" href="piano-game.css?v=2.9.17"/>
 <link rel="stylesheet" href="piano-academy.css?v=2.9.17"/>
@@ -76,7 +76,7 @@
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.9.23</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.9.25</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -181,8 +181,8 @@
     <canvas id="pa-canvas" aria-label="Animasi not piano jatuh pada 88 tuts"></canvas>
     <div class="pa-scene-title" id="pa-watermark">KULIKIN</div>
     <div class="pa-scene-badge"><span class="pa-dot"></span><span id="pa-scene-status">SIAP DIMAINKAN</span></div>
-    <div class="pa-hand pa-hand-left" id="pa-hand-left" aria-hidden="true"><svg viewBox="0 0 160 125" width="160" height="125"><path d="M45 118C27 108 21 89 18 75L6 54Q2 45 10 41Q18 38 24 48L38 69L34 28Q32 14 40 12Q49 11 51 25L56 58L61 15Q62 3 71 3Q81 3 80 19L79 56L89 17Q92 6 101 9Q110 12 107 25L100 64L119 39Q126 30 135 35Q142 40 136 49L115 81Q105 102 100 118Z"/><path d="M44 72Q76 62 113 76" class="pa-hand-line"/><g class="pa-finger-tags"><text x="14" y="48">5</text><text x="44" y="20">4</text><text x="73" y="13">3</text><text x="102" y="20">2</text><text x="129" y="43">1</text></g></svg></div>
-    <div class="pa-hand pa-hand-right" id="pa-hand-right" aria-hidden="true"><svg viewBox="0 0 160 125" width="160" height="125"><path d="M45 118C27 108 21 89 18 75L6 54Q2 45 10 41Q18 38 24 48L38 69L34 28Q32 14 40 12Q49 11 51 25L56 58L61 15Q62 3 71 3Q81 3 80 19L79 56L89 17Q92 6 101 9Q110 12 107 25L100 64L119 39Q126 30 135 35Q142 40 136 49L115 81Q105 102 100 118Z"/><path d="M44 72Q76 62 113 76" class="pa-hand-line"/><g class="pa-finger-tags"><text x="14" y="48">1</text><text x="44" y="20">2</text><text x="73" y="13">3</text><text x="102" y="20">4</text><text x="129" y="43">5</text></g></svg></div>
+    <div class="pa-hand pa-hand-left" id="pa-hand-left" aria-hidden="true"></div>
+    <div class="pa-hand pa-hand-right" id="pa-hand-right" aria-hidden="true"></div>
     <div class="pa-key-bed" id="pa-keys" aria-label="Keyboard 88 tuts animasi piano"></div>
    </div>
    <div class="pa-bottom">
@@ -192,7 +192,7 @@
      <div class="pa-control-group"><span class="pa-side-label">Tangan</span><button id="pa-both" class="pa-button pa-choice is-on" type="button">Dua tangan</button><button id="pa-left" class="pa-button pa-choice" type="button">Kiri</button><button id="pa-right" class="pa-button pa-choice" type="button">Kanan</button></div>
      <div class="pa-control-group"><label class="pa-check"><input id="pa-hands" type="checkbox" checked/> Panduan jari</label><label class="pa-check"><input id="pa-mark" type="checkbox"/> Tandai not rapat</label><label class="pa-check"><input id="pa-sound" type="checkbox" checked/> Suara piano</label></div>
     </div>
-    <p class="pa-foot" id="pa-detail">Panduan jari merupakan ilustrasi perkiraan. Hasil deteksi audio masih dapat mengandung not palsu; tanda not rapat tidak menghapus not.</p>
+    <p class="pa-foot" id="pa-detail">Gerakan jari mengikuti nada dan durasi MIDI, sementara pilihan nomor jarinya masih perkiraan. Hasil deteksi audio masih dapat mengandung not palsu; tanda not rapat tidak menghapus not.</p>
    </div>
   </div>
 </section>
