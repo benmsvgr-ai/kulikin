@@ -23,6 +23,7 @@
   first:false,name:'',songDuration:0,signature:'',flash:null,demo:false,nextDemoIndex:0,waiting:false,waitTargets:[],
   bpm:120,tempoMap:[],hasMidiTempo:false,division:480,meter:{numerator:4,denominator:4},beats:[],beatEvents:[],nextBeatIndex:0,countInBeatSec:.5,effects:[],pulseUntil:0,nextCompIndex:0};
  let inputSubscription=null,observer=null,width=1100,height=450,dpr=1,keyUnit=20,metroCtx=null;
+ const liveMidiHeld=new Map(); // MIDI key+channel: active until note-off, not a 170ms score flash
  let maxGameNoteLength=1,nextConnectionRead=0,nextFingerUpdate=0,nextChromeUIUpdate=0;
  let backdropCanvas=null;const noteMeasureCache=new Map();
  const visibleSongSeconds=2.9; // Stable song-time window; NEVER change with note density.
@@ -724,7 +725,20 @@
  function queueResize(){if(!current.active||resizePending)return;resizePending=true;requestAnimationFrame(()=>{resizePending=false;resize();});}
  window.addEventListener('resize',queueResize);
  if(window.ResizeObserver){observer=new ResizeObserver(queueResize);observer.observe(stage);}
- function midiChanged(event){if(event.pressed)judge(event.midi,event.timestamp||performance.now());}
+ function midiChanged(event){
+  if(!current.active)return;
+  const midi=Number(event.midi),channel=Number(event.channel)||0;
+  if(!Number.isInteger(midi)||midi<21||midi>108)return;
+  const token=channel+':'+midi, key=keys.querySelector('[data-game-midi="'+midi+'"]');
+  if(event.pressed){
+   liveMidiHeld.set(token,midi);
+   if(key){key.classList.add('game-midi-held');key.style.setProperty('--game-held-color',midi<60?'#9bb5ff':'#ffb66f');}
+   judge(midi,event.timestamp||performance.now());
+  }else{
+   liveMidiHeld.delete(token);
+   if(key&&![...liveMidiHeld.values()].includes(midi))key.classList.remove('game-midi-held');
+  }
+ }
  function subscribe(){if(inputSubscription||!midiAPI())return;inputSubscription=midiAPI().subscribe(midiChanged);}
  subscribe();window.addEventListener('pageshow',subscribe);
  window.addEventListener('pagehide',()=>{academy()?.stopStrings();if(current.playing||current.paused)stop();});

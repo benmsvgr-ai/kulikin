@@ -1115,20 +1115,23 @@ function openReference(){
  }else toast('Yang didukung: YouTube dan Instagram.');
 }
 // Capture via browser tab sharing permission. Never download audio by URL or read iframe contents.
-const captureState={stream:null,recorder:null,chunks:[],timer:null,start:0,stopping:false,lastError:''};
+const captureState={stream:null,recorder:null,chunks:[],timer:null,start:0,stopping:false,lastError:'',mode:'video'};
 const CAPTURE_RATE=11025,CAPTURE_LIMIT_SEC=1800; // 30 menit; tidak dipotong diam-diam
-function captureMessage(message){const el=$('#capture-status');if(el)el.textContent=message;}
-function captureUI(recording){$('#capture-start').disabled=recording;$('#capture-stop').disabled=!recording;$('#tab-capture-panel').classList.toggle('is-recording',recording)}
-async function startTabCapture(){
+function captureMessage(message){const el=$('#capture-status');if(el)el.textContent=message;
+ if(captureState.mode==='suno'){const target=$('#suno-status');if(target)target.textContent=message;} }
+function captureUI(recording){$('#capture-start').disabled=recording;$('#capture-stop').disabled=!recording;$('#tab-capture-panel').classList.toggle('is-recording',recording);
+ const s=$('#suno-capture-start'),e=$('#suno-capture-stop');if(s)s.disabled=recording;if(e)e.disabled=!recording;}
+async function startTabCapture(mode='video'){
  if(captureState.stream)return;
+ captureState.mode=mode==='suno'?'suno':'video';
  if(!navigator.mediaDevices?.getDisplayMedia||typeof MediaRecorder==='undefined'){
   captureMessage('Fitur tangkap tab tidak tersedia. Gunakan Chrome/Edge desktop lewat HTTPS atau pilih file audio.');return;
  }
  let stream;
  try{
-  stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser'},audio:{suppressLocalAudioPlayback:false},preferCurrentTab:true,selfBrowserSurface:'include',systemAudio:'exclude'});
- }catch(err){captureMessage(err.name==='NotAllowedError'?'Izin perekaman dibatalkan. Klik Rekam Video Ini, pilih Tab ini / This Tab, dan aktifkan Bagikan audio tab.':'Gagal membuka pemilih tab: '+(err.message||err.name));return;}
- if(!stream.getAudioTracks().length){stream.getTracks().forEach(t=>t.stop());captureMessage('Audio belum dibagikan. Pilih Tab ini / This Tab di Chrome, lalu aktifkan Bagikan audio tab (Share tab audio). Jangan pilih Seluruh Layar.');return;}
+  stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser'},audio:{suppressLocalAudioPlayback:false},preferCurrentTab:captureState.mode!=='suno',selfBrowserSurface:captureState.mode==='suno'?'exclude':'include',systemAudio:'exclude'});
+ }catch(err){captureMessage(err.name==='NotAllowedError'?'Izin perekaman dibatalkan. Pilih tab berisi lagu dan aktifkan Bagikan audio tab.':'Gagal membuka pemilih tab: '+(err.message||err.name));return;}
+ if(!stream.getAudioTracks().length){stream.getTracks().forEach(t=>t.stop());captureMessage('Audio belum dibagikan. Pilih tab yang memutar lagu dan aktifkan Bagikan audio tab (Share tab audio). Jangan pilih Seluruh Layar.');return;}
  try{
   const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
   const audioStream=new MediaStream(stream.getAudioTracks());
@@ -1144,15 +1147,20 @@ async function startTabCapture(){
    if(blob.size<1500){captureMessage('Rekaman kosong. Pastikan tab video sedang diputar dan “Bagikan audio tab” aktif.');return;}
    try{
     if(rollState.objectURL)URL.revokeObjectURL(rollState.objectURL);
-    rollState.objectURL=URL.createObjectURL(blob);rollState.sourceBuffer=await blob.arrayBuffer();rollState.sourcePCM=null;rollState.filename='rekaman-tab.webm';window.KulikinUI?.source('rekaman-tab.webm','REKAMAN TAB');rollState.midiAll=null;rollState.midiTempoMap=null;$('#midi-track-info').hidden=true;
+    rollState.objectURL=URL.createObjectURL(blob);rollState.sourceBuffer=await blob.arrayBuffer();rollState.sourcePCM=null;rollState.filename=captureState.mode==='suno'?'rekaman-suno-tab.webm':'rekaman-tab.webm';window.KulikinUI?.source(rollState.filename,'REKAMAN TAB');rollState.midiAll=null;rollState.midiTempoMap=null;$('#midi-track-info').hidden=true;
     $('#audio-reference').src=rollState.objectURL;$('#analyze-audio').disabled=false;
-    captureMessage('Rekaman berhasil ('+Math.round(blob.size/1024)+' KB). Pilih metode analisis di bawah lalu klik Analisis Audio → MIDI. Rekaman tidak diputar ulang, jadi tidak menggema.');
+    captureMessage('Suara tab tertangkap ('+Math.round(blob.size/1024)+' KB). '+(captureState.mode==='suno'?'KULIKIN sedang membaca not. Tidak ada MP3 yang disimpan.':'Pilih metode analisis di bawah lalu klik Baca Not Piano.'));
+    if(captureState.mode==='suno'){
+      $('#instrument-focus').value='piano';$('#analysis-mode').value='piano_ai';updateAnalysisModeHelp();
+      // Record ends first, then hand the in-memory audio to the existing engine.
+      Promise.resolve().then(()=>analyzeUploadedAudio()).catch(err=>captureMessage('Gagal membaca not: '+(err.message||err)));
+    }
     $('#analysis-message').textContent='Rekaman diterima. Pilih AI Piano Solo untuk rekaman piano, atau mode cepat untuk melodi tunggal.';
    }catch(err){captureMessage('Audio terekam tetapi belum bisa dibaca: '+err.message)}
   },{once:true});
   stream.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>finishTabCapture(),{once:true}));
   recorder.start(1000);captureUI(true);$('#analysis-progress').value=0;$('#capture-elapsed').textContent='00:00';
-  captureMessage('SEDANG MEREKAM TAB INI. Putar video YouTube di atas. Setelah bagian yang ingin dikulik selesai, klik Selesai Rekam → Analisis Audio → MIDI. Audio tidak diputar ulang agar tidak menggema.');
+  captureMessage(captureState.mode==='suno'?'SEDANG MEREKAM SUARA TAB. Putar lagu di tab Suno, kemudian klik Selesai & baca not di KULIKIN.':'SEDANG MEREKAM TAB INI. Putar video di tab pilihan. Setelah selesai, klik Selesai Rekam → Baca Not Piano.');
   captureState.timer=setInterval(()=>{
    if(!captureState.stream)return;
    const sec=(performance.now()-captureState.start)/1000;
@@ -1274,7 +1282,9 @@ async function readPianoFromWindows(msg,prog){
   }
   $('#midi-track-info').hidden=true;
   renderRoll();prog.value=100;
-  msg.textContent=notes.length+' not masuk Piano Roll'+(hint?' · tempo sekitar '+Math.round(hint)+' BPM':'')+'. Timing tetap sesuai audio; not tidak diratakan.';
+  const smoothInfo=result.note_review?.piano_rearticulation||{};
+  const merged=Number(smoothInfo.merged)||0;
+  msg.textContent=notes.length+' not masuk Piano Roll'+(merged?' · '+merged+' pencetan semu pada nada panjang digabung':'')+(hint?' · tempo sekitar '+Math.round(hint)+' BPM':'')+'. Waktu setiap not tetap mengikuti rekaman.';
   if(!notes.length)msg.textContent='Mesin selesai, tapi tidak menemukan not. Rekaman perlu diperiksa.';
   openTranscribeTab('roll',true);return;
  }
@@ -1502,59 +1512,32 @@ async function exportRollVideo(){
 }
 
 
-// v2.9.16 — KULIKIN's own local Suno link-to-audio integration.
-// No Vocuno redirect, no credentials, no DRM/decryption or protected downloads.
+// v2.9.18 — Suno tab transcription. Audio comes ONLY from the tab the user
+// explicitly shares through the browser. No Suno downloader, scraping, DRM
+// bypass, credential collection or server on port 8768.
 function initSunoSource(){
- const q=x=>document.querySelector(x);
- const input=q('#suno-song-url'), status=q('#suno-status'), result=q('#suno-result');
- if(!input||!status||!result)return;
- const title=q('#suno-track-title'),artist=q('#suno-track-artist'),cover=q('#suno-cover'),player=q('#suno-player');
- const mp3Btn=q('#suno-download-mp3'),wavBtn=q('#suno-download-wav'),useBtn=q('#suno-use-audio');
- const serverField=q('#suno-server-url');
- const defaultServer='http://127.0.0.1:8768';
- const key='kulikin-suno-server';
- const setting=()=>{let raw=serverField?.value.trim()||defaultServer;try{const u=new URL(raw);if(u.username||u.password||u.search||u.hash)throw Error();if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname)))throw Error();return u.origin;}catch(_){throw new Error('Alamat mesin harus HTTPS, atau http://127.0.0.1:8768 untuk Windows.');}};
- try{serverField.value=localStorage.getItem(key)||defaultServer;}catch(_){serverField.value=defaultServer;}
- let selected=null,cached=null,loading=false;
- [mp3Btn,wavBtn,useBtn].forEach(b=>{if(b){b.dataset.unavailable='true';b.disabled=true;}});
- const tell=(message,isError=false)=>{status.textContent=message;status.dataset.error=isError?'true':'false';};
- const songUrl=()=>{let u;try{u=new URL(input.value.trim());}catch(_){throw new Error('Tempel link lagu Suno yang lengkap.');}
-  if(u.protocol!=='https:'||!['suno.com','www.suno.com'].includes(u.hostname)||!/^\/(?:song\/[a-f0-9-]{36}|s\/[A-Za-z0-9_-]{5,80})\/?$/i.test(u.pathname))throw new Error('Gunakan link lagu suno.com/song/... atau suno.com/s/...');
+ const input=$('#suno-song-url'), message=$('#suno-status');
+ if(!input||!message)return;
+ const inform=(s,error=false)=>{message.textContent=s;message.dataset.error=error?'true':'false';};
+ const getUrl=()=>{
+  let u;try{u=new URL(input.value.trim());}catch(_){throw new Error('Tempel link lagu Suno terlebih dulu.');}
+  if(u.protocol!=='https:'||!['suno.com','www.suno.com'].includes(u.hostname)||!/^\/(?:song\/[0-9a-f-]{36}|s\/[A-Za-z0-9_-]{5,80})\/?$/i.test(u.pathname))throw new Error('Gunakan link lagu suno.com/song/... atau suno.com/s/...');
   return u.href;
  };
- const fetchJson=async(path,options)=>{let r;try{r=await fetch(setting()+path,{...options,mode:'cors',signal:AbortSignal.timeout(20000)});}catch(_){throw new Error('Mesin pengunduh belum tersambung. Jalankan START_SUNO_WINDOWS.bat lalu coba lagi.');}
-  const data=await r.json().catch(()=>({error:'Mesin mengirim respons yang tidak valid.'}));if(!r.ok)throw new Error(data.error||'Gagal memeriksa audio Suno.');return data;};
- const fileName=(name,ext)=>((name||'Lagu Suno').normalize('NFKC').replace(/[\\/:*?"<>|\x00-\x1f]/g,' ').replace(/\s+/g,' ').trim().slice(0,90)||'Lagu Suno')+'.'+ext;
- const getFile=async(format)=>{if(!selected)throw new Error('Cari lagunya dulu.');const response=await fetch(setting()+'/api/download?id='+encodeURIComponent(selected.id)+'&format='+encodeURIComponent(format),{mode:'cors',signal:AbortSignal.timeout(180000)}).catch(()=>{throw new Error('Download gagal: koneksi ke mesin terputus.');});
-  if(!response.ok){const error=await response.json().catch(()=>({error:'Unduhan tidak tersedia.'}));throw new Error(error.error||'Unduhan tidak tersedia.');}
-  const blob=await response.blob();if(!blob.size||blob.size<100)throw new Error('File audio kosong.');return blob;};
- const btnBusy=(busy)=>{loading=busy;[q('#suno-find'),mp3Btn,wavBtn,useBtn].forEach(b=>{if(b)b.disabled=busy||b.dataset.unavailable==='true';});};
- const downloadBlob=(blob,format)=>{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fileName(selected?.title,format);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);};
- const withBusy=async(cb)=>{if(loading)return;btnBusy(true);try{await cb();}catch(e){tell(e.message||'Terjadi kesalahan.',true);}finally{btnBusy(false);}};
- q('#suno-save-server')?.addEventListener('click',()=>{try{const s=setting();localStorage.setItem(key,s);selected=null;cached=null;result.hidden=true;tell('Alamat mesin tersimpan. Cari lagu lagi untuk menyambungkan.');}catch(e){tell(e.message,true);}});
- q('#suno-find')?.addEventListener('click',()=>withBusy(async()=>{
-  const url=songUrl();result.hidden=true;selected=null;cached=null;[mp3Btn,wavBtn,useBtn].forEach(b=>{if(b)b.dataset.unavailable='true';});tell('Mencari audio lagu…');const data=await fetchJson('/api/resolve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
-  selected=data;title.textContent=data.title||'Lagu Suno';artist.textContent=data.artist||'Suno';
-  if(data.cover&&/^https:\/\/(?:cdn\d?\.suno\.ai|suno\.com)\//i.test(data.cover)){cover.src=data.cover;cover.hidden=false;}else{cover.hidden=true;cover.removeAttribute('src');}
-  const usable=!!data.available;mp3Btn.dataset.unavailable=usable?'false':'true';useBtn.dataset.unavailable=usable?'false':'true';
-  wavBtn.dataset.unavailable=usable&&data.wav_supported?'false':'true';wavBtn.title=data.wav_supported?'':'WAV memerlukan FFmpeg di mesin Windows.';
-  player.hidden=!usable;player.removeAttribute('src');if(usable){player.src=setting()+'/api/download?id='+encodeURIComponent(data.id)+'&format=mp3&inline=1';player.load();}
-  result.hidden=false;
-  tell(usable?'MP3 publik tersedia. Bisa langsung diunduh atau dipakai di Transkripsi.':(data.message||'Suno membatasi audio langsung.')+' Buka lagu di akun Suno, gunakan Download resmi sesuai kuota, lalu tekan Impor MP3/WAV hasil unduhan.',!usable);
- }));
- async function save(format,importAudio=false){await withBusy(async()=>{
-  tell(importAudio?'Mengambil file untuk transkripsi…':'Mengunduh '+format.toUpperCase()+'…');
-  let blob;if(format==='mp3'&&cached)blob=cached;else{blob=await getFile(format);if(format==='mp3')cached=blob;}
-  if(importAudio){const f=new File([blob],fileName(selected.title,'mp3'),{type:'audio/mpeg'});const uploader=q('#source-audio');if(!uploader)throw new Error('Kolom audio tidak ditemukan.');const dt=new DataTransfer();dt.items.add(f);uploader.files=dt.files;
-   q('[data-workflow="source"]')?.click();uploader.dispatchEvent(new Event('change',{bubbles:true}));tell(f.name+' sudah masuk. Pilih Baca Not Piano atau Pisahkan Instrumen.');
-  }else{downloadBlob(blob,format);tell('Unduhan '+format.toUpperCase()+' dimulai.');}
- });}
- mp3Btn?.addEventListener('click',()=>save('mp3'));
- wavBtn?.addEventListener('click',()=>save('wav'));
- useBtn?.addEventListener('click',()=>save('mp3',true));
- q('#suno-open-original')?.addEventListener('click',()=>{try{const url=songUrl();window.open(url,'_blank','noopener,noreferrer');}catch(e){tell(e.message,true);}});
- q('#suno-import-audio')?.addEventListener('click',()=>q('#source-audio')?.click());
- q('#source-audio')?.addEventListener('change',event=>{const file=event.target.files?.[0];if(file&&q('#suno-panel')?.open)tell(file.name+' siap diproses di KULIKIN.');});
+ $('#suno-open-original')?.addEventListener('click',()=>{
+  try{window.open(getUrl(),'_blank','noopener,noreferrer');inform('Lagu dibuka. Kembali ke KULIKIN, klik Rekam suara tab, pilih tab Suno, dan centang Bagikan audio tab.');}
+  catch(e){inform(e.message,true);}
+ });
+ $('#suno-capture-start')?.addEventListener('click',()=>{
+  if(captureState.stream){inform('Ada perekaman tab yang sedang berjalan. Selesaikan dulu.');return;}
+  // Call browser picker immediately from this click (required user gesture).
+  startTabCapture('suno');
+ });
+ $('#suno-capture-stop')?.addEventListener('click',()=>finishTabCapture());
+ $('#suno-import-audio')?.addEventListener('click',()=>$('#source-audio')?.click());
+ $('#source-audio')?.addEventListener('change',e=>{
+  const f=e.target.files?.[0];if(f&&$('#suno-panel')?.open)inform(f.name+' siap dianalisis. Klik Baca Not Piano di bawah.');
+ });
 }
 
 function initTranscription(){

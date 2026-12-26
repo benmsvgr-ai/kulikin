@@ -21,12 +21,12 @@
 <script defer src="concert-hall.js?v=2.5.7"></script>
 <script defer src="electric-piano.js?v=2.5.5"></script>
 <script defer src="kulikin-score-export.js?v=2.9.15"></script>
-<script defer src="app.js?v=2.9.17"></script>
+<script defer src="app.js?v=2.9.19"></script>
 <link rel="stylesheet" href="midi-live.css?v=2.8.2"/>
 <link rel="stylesheet" href="piano-game.css?v=2.9.17"/>
 <link rel="stylesheet" href="piano-academy.css?v=2.9.17"/>
 <script defer src="midi-live.js?v=2.9.13"></script>
-<script defer src="piano-game.js?v=2.9.17"></script>
+<script defer src="piano-game.js?v=2.9.19"></script>
 <script defer src="classical-full-scores.js?v=2.8.4"></script>
 <script defer src="classical-midi-library.js?v=2.9.2"></script>
 <script defer src="classical-midi-additions.js?v=2.9.9"></script>
@@ -54,8 +54,8 @@
 <script defer src="kulikin-piano-dock.js?v=2.9.12"></script>
 <link rel="stylesheet" href="kulikin-transkripsi-v2_9_14.css?v=2.9.14"/>
 <link rel="stylesheet" href="kulikin-transkripsi-v2_9_15.css?v=2.9.15"/>
-<link rel="stylesheet" href="kulikin-suno-v2_9_16.css?v=2.9.16"/>
-<link rel="stylesheet" href="kulikin-piano-fixes-v2_9_17.css?v=2.9.17"/>
+<link rel="stylesheet" href="kulikin-suno-transcribe-v2_9_18.css?v=2.9.18"/>
+<link rel="stylesheet" href="kulikin-piano-fixes-v2_9_17.css?v=2.9.19"/>
 </head>
 <body>
 <div aria-hidden="true" class="backdrop"><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="noise"></div></div>
@@ -73,7 +73,7 @@
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.9.17</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.9.19</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -200,20 +200,18 @@
 <div class="upload-area"><label class="upload-button" for="source-audio"><span class="upload-symbol">♫</span><strong>Pilih file audio / stem</strong><small>WAV, MP3, M4A · bisa stem instrumen terpisah</small></label><input accept="audio/*,.wav,.mp3,.m4a" hidden="" id="source-audio" type="file"/>
 <label class="upload-button" for="source-midi"><span class="upload-symbol">▦</span><strong>Impor MIDI</strong><small>Pilih jalur piano / synth / bass / gitar dari MIDI</small></label><input accept=".mid,.midi,audio/midi" hidden="" id="source-midi" type="file"/></div>
 <details class="source-optional kulikin-suno-panel" id="suno-panel">
- <summary><span class="suno-mark">♫</span> Suno Downloader <small>Audio publik / akun Suno</small></summary>
+ <summary><span class="suno-mark">♫</span> Transkripsi dari Suno <small>Tanpa unduh MP3</small></summary>
  <div class="suno-panel-body">
-  <p>Tempel link lagu Suno yang kamu miliki atau boleh diunduh. KULIKIN mencoba audio MP3 publik. Jika Suno membatasi akses, unduh dari akun Suno milikmu, lalu masukkan file ke KULIKIN.</p>
-  <label for="suno-song-url">Link lagu Suno</label>
-  <div class="suno-url-row"><input id="suno-song-url" type="url" inputmode="url" autocomplete="off" placeholder="https://suno.com/song/... atau https://suno.com/s/..." aria-describedby="suno-status"/><button id="suno-find" type="button" class="primary-btn">Cari lagu</button></div>
-  <section class="kulikin-suno-result" id="suno-result" hidden aria-label="Hasil lagu Suno">
-   <img id="suno-cover" alt="Sampul lagu Suno" loading="lazy" hidden/>
-   <div class="kulikin-suno-result-content"><strong id="suno-track-title">Lagu Suno</strong><span id="suno-track-artist"></span><audio id="suno-player" controls preload="none" hidden></audio>
-    <div class="suno-download-actions"><button id="suno-download-mp3" type="button" class="primary-btn">↓ Unduh MP3</button><button id="suno-download-wav" type="button" class="outline-btn small">↓ Unduh WAV</button><button id="suno-use-audio" type="button" class="outline-btn small">→ Pakai di Transkripsi</button></div>
-   </div>
-  </section>
-  <div class="suno-panel-actions"><button type="button" id="suno-open-original" class="outline-btn small">Lihat lagu di Suno</button><button type="button" id="suno-import-audio" class="outline-btn small">Impor MP3/WAV hasil unduhan</button></div>
-  <div id="suno-status" role="status" aria-live="polite" class="suno-status">Mesin Suno Windows harus aktif. MP3 langsung hanya tersedia jika Suno masih membuka file publik; jika dibatasi, gunakan tombol unduh resmi dari akunmu.</div>
-  <details class="suno-connect-settings"><summary>Pengaturan mesin pengunduh</summary><label for="suno-server-url">Alamat mesin</label><div class="suno-url-row"><input id="suno-server-url" type="url" placeholder="http://127.0.0.1:8768"/><button id="suno-save-server" type="button" class="outline-btn small">Simpan</button></div><small>Default: http://127.0.0.1:8768. Untuk akses dari perangkat lain diperlukan server HTTPS yang kamu pasang sendiri.</small></details>
+  <p>Dengarkan lagu Suno di tab lain, lalu izinkan KULIKIN merekam <strong>suara tab tersebut</strong> untuk membaca nada. Tidak memakai mesin downloader atau menyimpan MP3 ke folder unduhan.</p>
+  <label for="suno-song-url">Link lagu Suno (untuk membuka lagu)</label>
+  <div class="suno-url-row"><input id="suno-song-url" type="url" inputmode="url" autocomplete="off" placeholder="https://suno.com/song/... atau https://suno.com/s/..."><button id="suno-open-original" type="button" class="outline-btn small">1. Buka Suno</button></div>
+  <div class="suno-panel-actions suno-transcribe-buttons">
+   <button id="suno-capture-start" type="button" class="primary-btn">2. Rekam suara tab</button>
+   <button id="suno-capture-stop" type="button" class="outline-btn small" disabled>3. Selesai &amp; baca not</button>
+   <button id="suno-import-audio" type="button" class="outline-btn small">Pilih audio dari komputer</button>
+  </div>
+  <div id="suno-status" class="suno-status" role="status" aria-live="polite">Buka lagu Suno, kembali ke KULIKIN, tekan Rekam suara tab, lalu pilih tab Suno dan centang Bagikan audio tab. Putar lagunya di Suno; setelah cukup, klik Selesai &amp; baca not.</div>
+  <small class="suno-recording-note">Hanya suara tab yang kamu pilih yang ditangkap sementara di browser. Kalau Suno/Chrome melindungi audio sehingga rekaman kosong, gunakan file audio yang memang boleh kamu akses. Lagu lengkap dengan banyak instrumen lebih baik dipisahkan dulu agar not pianonya tidak bercampur.</small>
  </div>
 </details>
 <details class="source-optional"><summary>Ambil audio dari YouTube / Instagram (opsional)</summary><div class="source-optional-inside"><label for="source-link">TAUTAN YOUTUBE / INSTAGRAM</label><div class="link-input-row"><input autocomplete="off" id="source-link" placeholder="https://www.youtube.com/watch?v=..." type="url"/><button class="outline-btn" id="open-source" type="button">Buka</button></div>

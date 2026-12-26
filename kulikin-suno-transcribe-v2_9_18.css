@@ -1,0 +1,13 @@
+/* KULIKIN v2.9.18 — Suno tab-to-MIDI transcription (no downloader). */
+.kulikin-suno-panel{margin:10px 0;border:1px solid #30516b;border-radius:10px;background:linear-gradient(155deg,#13282e,#0e202d);color:#d9e9f2}
+.kulikin-suno-panel>summary{cursor:pointer;padding:13px 15px;font-weight:750;list-style-position:inside}
+.kulikin-suno-panel>summary small{font-size:11px;font-weight:500;color:#8db2c2;margin-left:12px}
+.kulikin-suno-panel .suno-panel-body{padding:4px 16px 16px;display:grid;gap:11px}
+.kulikin-suno-panel p,.kulikin-suno-panel small{margin:0;line-height:1.55;color:#aebdcb}
+.kulikin-suno-panel label{font-size:11px;font-weight:700;color:#c6d6e3}
+.kulikin-suno-panel .suno-url-row,.kulikin-suno-panel .suno-panel-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.kulikin-suno-panel .suno-url-row input{min-width:0;flex:1 1 300px;padding:10px 12px;border:1px solid #456271;border-radius:8px;background:#1b2b34;color:#f5fcff}
+.kulikin-suno-panel .suno-status{padding:10px 12px;border-radius:8px;background:#0d252b;border:1px solid #38616b;font-size:12px;line-height:1.5}
+.kulikin-suno-panel .suno-status[data-error="true"]{color:#ffd1c1;border-color:#8b4e42}
+.kulikin-suno-panel #suno-capture-stop:not(:disabled){border-color:#f2ac67;color:#ffe6ce}
+.kulikin-suno-panel .suno-recording-note{font-size:11px}

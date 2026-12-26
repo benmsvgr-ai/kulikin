@@ -192,3 +192,11 @@
 #piano-game-keys :is(.piano-game-white,.piano-game-black).game-correct[data-game-midi="106"],
 #piano-game-keys :is(.piano-game-white,.piano-game-black).game-correct[data-game-midi="107"],
 #piano-game-keys :is(.piano-game-white,.piano-game-black).game-correct[data-game-midi="108"]{background:linear-gradient(180deg,#ff9c4f,#ffd4a0)!important;box-shadow:0 0 16px #ffd4a0!important}
+
+/* v2.9.18: orange on RIGHT hand keys in Piano Roll; previous dock was turquoise. */
+#page-transcribe .fall-keys .fall-white-key.is-active.hand-right,
+#page-transcribe .fall-keys .fall-black-key.is-active.hand-right{background:linear-gradient(180deg,#fff0d5,#ffa456)!important;box-shadow:inset 0 -8px 18px #ee8d4299,0 0 15px #ffa462b3!important}
+
+/* v2.9.18: show physically-held USB MIDI notes for the entire key press. */
+#page-transcribe #piano-game-keys .piano-game-white.game-midi-held,
+#page-transcribe #piano-game-keys .piano-game-black.game-midi-held{background:var(--game-held-color,#ffb66f)!important;box-shadow:inset 0 -10px 20px #fff7e144,0 0 19px var(--game-held-color,#ffb66f)!important;filter:brightness(1.07)}
