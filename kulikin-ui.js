@@ -51,6 +51,18 @@
    if(rollHeading)rollHeading.textContent='Piano Roll';
    const actions=$('#roll-live-actions');if(!actions)return;
    for(const id of ['roll-stop','roll-play']){const btn=$('#'+id);if(btn)actions.insertBefore(btn,actions.firstElementChild);}
+   // Guard against mode switching/fullscreen returning the Play control into a hidden toolbar.
+   const ensurePlay=()=>{
+     if(document.body.classList.contains('roll-fullscreen')&&!$('.roll-panel')?.classList.contains('piano-game-active')){
+       const quick=$('#roll-fullscreen-quick-actions');const play=$('#roll-play');if(quick&&play&&play.parentElement!==quick)quick.prepend(play);
+     }else if(!document.body.classList.contains('roll-fullscreen')){
+       const play=$('#roll-play'),stop=$('#roll-stop');if(play&&play.parentElement!==actions)actions.prepend(play);
+       if(stop&&stop.parentElement!==actions)actions.insertBefore(stop,$('#roll-toggle-fullscreen'));
+     }
+     const play=$('#roll-play');if(play){if(!play.textContent.trim())play.textContent='▶ Putar';play.setAttribute('aria-label','Putar atau jeda Piano Roll');}
+   };
+   ensurePlay();
+   const rollPanel=$('.roll-panel');if(rollPanel){const observer=new MutationObserver(()=>requestAnimationFrame(ensurePlay));observer.observe(rollPanel,{attributes:true,attributeFilter:['class']});}
    // The original play/stop handlers remain attached because the same DOM nodes are moved.
    const quick=document.createElement('div');quick.id='roll-fullscreen-quick-actions';
    $('.roll-panel .fall-controls')?.append(quick);

@@ -14,27 +14,27 @@
 <meta property="og:description" content="Piano, partitur, chord, dan transkripsi musik."/>
 <meta property="og:image" content="https://benmsvgr-ai.github.io/kulikin/assets/kulikin-share.jpg?v=172"/>
 <meta name="twitter:card" content="summary_large_image"/>
-<link href="styles.css?v=2.6.2" rel="stylesheet"/>
+<link href="styles.css?v=2.9.17" rel="stylesheet"/>
 <script defer="" src="audio-bank.js?v=7.0.0"></script>
 <script defer="" src="roll-clarity.js?v=15.0.0"></script>
 <script defer src="concert-piano.js?v=2.5.7"></script>
 <script defer src="concert-hall.js?v=2.5.7"></script>
 <script defer src="electric-piano.js?v=2.5.5"></script>
 <script defer src="kulikin-score-export.js?v=2.9.15"></script>
-<script defer src="app.js?v=2.9.16"></script>
+<script defer src="app.js?v=2.9.17"></script>
 <link rel="stylesheet" href="midi-live.css?v=2.8.2"/>
-<link rel="stylesheet" href="piano-game.css?v=2.9.8"/>
-<link rel="stylesheet" href="piano-academy.css?v=2.9.9"/>
+<link rel="stylesheet" href="piano-game.css?v=2.9.17"/>
+<link rel="stylesheet" href="piano-academy.css?v=2.9.17"/>
 <script defer src="midi-live.js?v=2.9.13"></script>
-<script defer src="piano-game.js?v=2.9.12"></script>
+<script defer src="piano-game.js?v=2.9.17"></script>
 <script defer src="classical-full-scores.js?v=2.8.4"></script>
 <script defer src="classical-midi-library.js?v=2.9.2"></script>
 <script defer src="classical-midi-additions.js?v=2.9.9"></script>
 <script defer src="piano-academy.js?v=2.9.9"></script>
-<link href="kulikin-theme.css?v=2.5.4" rel="stylesheet"/>
+<link href="kulikin-theme.css?v=2.9.17" rel="stylesheet"/>
 <link href="piano-studio-refresh.css?v=2.9.9" rel="stylesheet"/>
 <link href="harmony-wheel.css?v=23.0" rel="stylesheet"/>
-<script defer="" src="kulikin-ui.js?v=2.9.14"></script>
+<script defer="" src="kulikin-ui.js?v=2.9.17"></script>
 <link href="score-book.css?v=2.5.0" rel="stylesheet"/>
 <script defer src="score-book.js?v=2.5.0"></script>
 <link rel="stylesheet" href="score-omr.css?v=2.4.0"/>
@@ -48,13 +48,14 @@
 <script defer src="bank-lick.js?v=2.5.0"></script>
 <link rel="stylesheet" href="kulikin-piano-stage.css?v=2.9.10"/>
 <script defer src="kulikin-piano-stage.js?v=2.9.10"></script>
-<link rel="stylesheet" href="kulikin-piano-effects.css?v=2.9.13"/>
-<script defer src="kulikin-piano-effects.js?v=2.9.13"></script>
+<link rel="stylesheet" href="kulikin-piano-effects.css?v=2.9.17"/>
+<script defer src="kulikin-piano-effects.js?v=2.9.17"></script>
 <link rel="stylesheet" href="kulikin-piano-dock.css?v=2.9.12"/>
 <script defer src="kulikin-piano-dock.js?v=2.9.12"></script>
 <link rel="stylesheet" href="kulikin-transkripsi-v2_9_14.css?v=2.9.14"/>
 <link rel="stylesheet" href="kulikin-transkripsi-v2_9_15.css?v=2.9.15"/>
 <link rel="stylesheet" href="kulikin-suno-v2_9_16.css?v=2.9.16"/>
+<link rel="stylesheet" href="kulikin-piano-fixes-v2_9_17.css?v=2.9.17"/>
 </head>
 <body>
 <div aria-hidden="true" class="backdrop"><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="noise"></div></div>
@@ -72,7 +73,7 @@
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.9.16</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.9.17</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -199,9 +200,9 @@
 <div class="upload-area"><label class="upload-button" for="source-audio"><span class="upload-symbol">♫</span><strong>Pilih file audio / stem</strong><small>WAV, MP3, M4A · bisa stem instrumen terpisah</small></label><input accept="audio/*,.wav,.mp3,.m4a" hidden="" id="source-audio" type="file"/>
 <label class="upload-button" for="source-midi"><span class="upload-symbol">▦</span><strong>Impor MIDI</strong><small>Pilih jalur piano / synth / bass / gitar dari MIDI</small></label><input accept=".mid,.midi,audio/midi" hidden="" id="source-midi" type="file"/></div>
 <details class="source-optional kulikin-suno-panel" id="suno-panel">
- <summary><span class="suno-mark">♫</span> Suno Downloader <small>Langsung dari KULIKIN</small></summary>
+ <summary><span class="suno-mark">♫</span> Suno Downloader <small>Audio publik / akun Suno</small></summary>
  <div class="suno-panel-body">
-  <p>Tempel link lagu Suno yang kamu miliki atau boleh diunduh. KULIKIN mencari audio yang tersedia secara publik, tanpa membuka situs pengunduh lain.</p>
+  <p>Tempel link lagu Suno yang kamu miliki atau boleh diunduh. KULIKIN mencoba audio MP3 publik. Jika Suno membatasi akses, unduh dari akun Suno milikmu, lalu masukkan file ke KULIKIN.</p>
   <label for="suno-song-url">Link lagu Suno</label>
   <div class="suno-url-row"><input id="suno-song-url" type="url" inputmode="url" autocomplete="off" placeholder="https://suno.com/song/... atau https://suno.com/s/..." aria-describedby="suno-status"/><button id="suno-find" type="button" class="primary-btn">Cari lagu</button></div>
   <section class="kulikin-suno-result" id="suno-result" hidden aria-label="Hasil lagu Suno">
@@ -210,8 +211,8 @@
     <div class="suno-download-actions"><button id="suno-download-mp3" type="button" class="primary-btn">↓ Unduh MP3</button><button id="suno-download-wav" type="button" class="outline-btn small">↓ Unduh WAV</button><button id="suno-use-audio" type="button" class="outline-btn small">→ Pakai di Transkripsi</button></div>
    </div>
   </section>
-  <div class="suno-panel-actions"><button type="button" id="suno-open-original" class="outline-btn small">Lihat lagu di Suno</button><button type="button" id="suno-import-audio" class="outline-btn small">Pilih audio dari komputer</button></div>
-  <div id="suno-status" role="status" aria-live="polite" class="suno-status">Mesin KULIKIN perlu dinyalakan di Windows agar bisa mencari dan mengunduh file. Kalau Suno membatasi file, unduh resmi melalui akun Suno.</div>
+  <div class="suno-panel-actions"><button type="button" id="suno-open-original" class="outline-btn small">Lihat lagu di Suno</button><button type="button" id="suno-import-audio" class="outline-btn small">Impor MP3/WAV hasil unduhan</button></div>
+  <div id="suno-status" role="status" aria-live="polite" class="suno-status">Mesin Suno Windows harus aktif. MP3 langsung hanya tersedia jika Suno masih membuka file publik; jika dibatasi, gunakan tombol unduh resmi dari akunmu.</div>
   <details class="suno-connect-settings"><summary>Pengaturan mesin pengunduh</summary><label for="suno-server-url">Alamat mesin</label><div class="suno-url-row"><input id="suno-server-url" type="url" placeholder="http://127.0.0.1:8768"/><button id="suno-save-server" type="button" class="outline-btn small">Simpan</button></div><small>Default: http://127.0.0.1:8768. Untuk akses dari perangkat lain diperlukan server HTTPS yang kamu pasang sendiri.</small></details>
  </div>
 </details>
@@ -357,12 +358,6 @@
       <div class="academy-catalog-head"><span>Pilih lagu untuk latihan</span><label class="academy-search-label" for="academy-search">Cari lagu <input type="search" id="academy-search" placeholder="Judul atau komponis" autocomplete="off"/></label>
       <label for="academy-filter">Tingkat <select id="academy-filter"><option value="all">Semua</option><option value="BASIC">Basic</option><option value="EASY">Easy</option><option value="INTERMEDIATE">Intermediate</option><option value="ADVANCED">Advanced</option><option value="EXPERT">Expert</option><option value="PEMANASAN">Pemanasan</option></select></label></div>
       <div class="academy-stages" id="academy-stages" role="group" aria-label="Pilih tahap belajar piano"></div>
-      <div class="academy-hand-controls" id="academy-hand-controls" role="group" aria-label="Pilih tangan yang dimainkan">
-        <span>Latih tangan</span><button type="button" data-academy-hand="both" class="is-selected" aria-pressed="true">Dua Tangan</button>
-        <button type="button" data-academy-hand="L" aria-pressed="false">Kiri</button>
-        <button type="button" data-academy-hand="R" aria-pressed="false">Kanan</button>
-        <small>Tangan lain dimainkan otomatis sebagai pengiring.</small>
-      </div>
       <div class="academy-piece-facts" id="academy-piece-facts">Pilih lagu untuk melihat jumlah not, tempo dan cara memainkannya.</div>
       <div class="academy-lesson"><div id="academy-guide" class="academy-guide">Pilih Basic untuk mulai pemanasan 5 jari.</div>
       <label class="academy-string"><input type="checkbox" id="academy-string-on" checked/> 🎻 Iringan MP3 (kalau tersedia)</label>
@@ -390,6 +385,12 @@
     <label for="piano-game-wait-correct" class="piano-game-wait-toggle" title="Jika salah tuts atau terlewat, lagu berhenti sampai nada yang benar ditekan"><input id="piano-game-wait-correct" type="checkbox" checked/> Tunggu not benar</label><label for="piano-game-metronome" class="piano-game-metronome"><input id="piano-game-metronome" type="checkbox" checked/> Ketukan</label>
     <label class="piano-game-metro-control" for="piano-game-metro-volume">Volume ketukan <input id="piano-game-metro-volume" type="range" min="20" max="300" step="10" value="230"/><output id="piano-game-metro-label">230%</output></label><button id="piano-game-metro-test" class="outline-btn small" type="button">♫ Tes ketukan</button>
     <label for="piano-game-area">Bagian <select id="piano-game-area"><option value="all">Seluruh lagu</option><option value="10">10 detik</option></select></label>
+      <div class="academy-hand-controls" id="academy-hand-controls" role="group" aria-label="Pilih tangan yang dimainkan">
+        <span>Latih tangan</span><button type="button" data-academy-hand="both" class="is-selected" aria-pressed="true">Dua Tangan</button>
+        <button type="button" data-academy-hand="L" aria-pressed="false">Kiri</button>
+        <button type="button" data-academy-hand="R" aria-pressed="false">Kanan</button>
+        <small>Tangan lain dimainkan otomatis sebagai pengiring.</small>
+      </div>
   </div>
   <div class="piano-game-range" id="piano-game-range" hidden><label for="piano-game-from">Mulai dari <strong id="piano-game-from-label">00:00</strong></label><input id="piano-game-from" type="range" value="0" min="0" max="0" step="1"/></div>
   <div class="piano-game-track-heading"><span id="piano-game-position">00:00 / 00:00</span><span id="piano-game-next">Not berikutnya: —</span></div>

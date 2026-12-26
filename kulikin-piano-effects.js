@@ -14,7 +14,7 @@
   const c=canvas.getContext('2d',{alpha:true,desynchronized:true});
   if(!c)return;
   const active=new Map(),released=[],particles=[],ripples=[],incoming=[];
-  const colorFor=m=>m<60?228:166;
+  const colorFor=m=>m<60?228:28;
   const prefersReduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches||false;
   let raf=0,w=0,h=0,dpr=1,enabled=true,keyCache=new Map(),lastPaint=0;
   const saveKey='kulikin-stage-fx-v2911';
