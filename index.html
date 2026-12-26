@@ -15,13 +15,15 @@
 <meta property="og:image" content="https://benmsvgr-ai.github.io/kulikin/assets/kulikin-share.jpg?v=172"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <link href="styles.css?v=2.9.17" rel="stylesheet"/>
+<link rel="stylesheet" href="piano-animation.css?v=2.9.23"/>
 <script defer="" src="audio-bank.js?v=7.0.0"></script>
 <script defer="" src="roll-clarity.js?v=15.0.0"></script>
 <script defer src="concert-piano.js?v=2.5.7"></script>
 <script defer src="concert-hall.js?v=2.5.7"></script>
 <script defer src="electric-piano.js?v=2.5.5"></script>
 <script defer src="kulikin-score-export.js?v=2.9.15"></script>
-<script defer src="app.js?v=2.9.19"></script>
+<script defer src="app.js?v=2.9.23"></script>
+<script defer src="piano-animation.js?v=2.9.23"></script>
 <link rel="stylesheet" href="midi-live.css?v=2.8.2"/>
 <link rel="stylesheet" href="piano-game.css?v=2.9.17"/>
 <link rel="stylesheet" href="piano-academy.css?v=2.9.17"/>
@@ -66,6 +68,7 @@
 <nav aria-label="Menu utama" class="nav">
 <button class="nav-link active" data-page="studio"><span class="nav-ico">▥</span><span>Piano Studio</span><span class="nav-arrow">↗</span></button>
 <button class="nav-link" data-page="cheats"><span class="nav-ico">♮</span><span>Panduan Musik</span><span class="nav-arrow">↗</span></button><button class="nav-link" data-page="transcribe"><span class="nav-ico">▦</span><span>Transkripsi Lagu</span><span class="nav-arrow">↗</span></button><button class="nav-link" data-page="circle"><span class="nav-ico">◎</span><span>Circle of Fifths</span><span class="nav-arrow">↗</span></button>
+<button class="nav-link" data-page="animasi"><span class="nav-ico">♬</span><span>Animasi Piano</span><span class="nav-arrow">↗</span></button>
 <button class="nav-link" data-page="paths"><span class="nav-ico">⌁</span><span>Jalur Chord</span><span class="nav-arrow">↗</span></button>
 <button class="nav-link" data-page="bukumanggung"><span class="nav-ico">▤</span><span>Buku Manggung</span><span class="nav-arrow">↗</span></button>
 <button class="nav-link" data-page="lick"><span class="nav-ico">♫</span><span>Bank Lick</span><span class="nav-arrow">↗</span></button>
@@ -73,7 +76,7 @@
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.9.19</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.9.23</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -166,7 +169,34 @@
 <article class="panel cheat-chords"><div class="section-heading"><h2>Chord dalam nada dasar</h2><span class="mini muted">TRIAD + SEVENTH</span></div><div class="cheat-chord-list" id="cheat-diatonic"></div></article>
 <article class="panel cheat-modes"><div class="section-heading"><h2>7 modes dan warna scale</h2></div><div class="mode-grid" id="cheat-modes"></div></article>
 </div>
-</section><section aria-label="Transkripsi Lagu dan Piano Roll" class="page" id="page-transcribe">
+</section>
+<section class="page" id="page-animasi" aria-label="Animasi Piano KULIKIN">
+  <div class="pa-heading"><div><span class="pa-eyebrow">KULIKIN / MAIN & DENGARKAN</span><h2>Animasi Piano</h2><p>Lihat not jatuh dan gerakan tangan sambil mendengar musik. Pilih MIDI atau gunakan lagu di Piano Roll.</p></div><button type="button" id="pa-fullscreen" class="pa-button pa-quiet">⛶ Layar penuh</button></div>
+  <div class="pa-player" id="pa-player">
+   <div class="pa-top">
+    <div class="pa-song"><div class="pa-song-mark">♫</div><div><strong id="pa-title">Ode to Joy · Contoh Animasi</strong><span id="pa-subtitle">Siap dimainkan · not asli tidak diubah</span></div></div>
+    <div class="pa-sources"><button type="button" id="pa-from-roll" class="pa-button">↙ Dari Piano Roll</button><label class="pa-button pa-upload" for="pa-file">↑ Buka MIDI<input type="file" id="pa-file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden/></label></div>
+   </div>
+   <div class="pa-scene" id="pa-scene">
+    <canvas id="pa-canvas" aria-label="Animasi not piano jatuh pada 88 tuts"></canvas>
+    <div class="pa-scene-title" id="pa-watermark">KULIKIN</div>
+    <div class="pa-scene-badge"><span class="pa-dot"></span><span id="pa-scene-status">SIAP DIMAINKAN</span></div>
+    <div class="pa-hand pa-hand-left" id="pa-hand-left" aria-hidden="true"><svg viewBox="0 0 160 125" width="160" height="125"><path d="M45 118C27 108 21 89 18 75L6 54Q2 45 10 41Q18 38 24 48L38 69L34 28Q32 14 40 12Q49 11 51 25L56 58L61 15Q62 3 71 3Q81 3 80 19L79 56L89 17Q92 6 101 9Q110 12 107 25L100 64L119 39Q126 30 135 35Q142 40 136 49L115 81Q105 102 100 118Z"/><path d="M44 72Q76 62 113 76" class="pa-hand-line"/><g class="pa-finger-tags"><text x="14" y="48">5</text><text x="44" y="20">4</text><text x="73" y="13">3</text><text x="102" y="20">2</text><text x="129" y="43">1</text></g></svg></div>
+    <div class="pa-hand pa-hand-right" id="pa-hand-right" aria-hidden="true"><svg viewBox="0 0 160 125" width="160" height="125"><path d="M45 118C27 108 21 89 18 75L6 54Q2 45 10 41Q18 38 24 48L38 69L34 28Q32 14 40 12Q49 11 51 25L56 58L61 15Q62 3 71 3Q81 3 80 19L79 56L89 17Q92 6 101 9Q110 12 107 25L100 64L119 39Q126 30 135 35Q142 40 136 49L115 81Q105 102 100 118Z"/><path d="M44 72Q76 62 113 76" class="pa-hand-line"/><g class="pa-finger-tags"><text x="14" y="48">1</text><text x="44" y="20">2</text><text x="73" y="13">3</text><text x="102" y="20">4</text><text x="129" y="43">5</text></g></svg></div>
+    <div class="pa-key-bed" id="pa-keys" aria-label="Keyboard 88 tuts animasi piano"></div>
+   </div>
+   <div class="pa-bottom">
+    <div class="pa-seek-row"><span id="pa-now">00:00</span><input id="pa-seek" type="range" min="0" max="1000" value="0" aria-label="Geser waktu lagu"/><span id="pa-total">00:00</span></div>
+    <div class="pa-control-row">
+     <div class="pa-control-group"><button id="pa-play" class="pa-button pa-primary" type="button">▶ Putar</button><button id="pa-reset" class="pa-button" type="button">↺ Ulang</button><label class="pa-compact">Kecepatan <select id="pa-speed"><option value=".5">50%</option><option value=".75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option></select></label></div>
+     <div class="pa-control-group"><span class="pa-side-label">Tangan</span><button id="pa-both" class="pa-button pa-choice is-on" type="button">Dua tangan</button><button id="pa-left" class="pa-button pa-choice" type="button">Kiri</button><button id="pa-right" class="pa-button pa-choice" type="button">Kanan</button></div>
+     <div class="pa-control-group"><label class="pa-check"><input id="pa-hands" type="checkbox" checked/> Panduan jari</label><label class="pa-check"><input id="pa-mark" type="checkbox"/> Tandai not rapat</label><label class="pa-check"><input id="pa-sound" type="checkbox" checked/> Suara piano</label></div>
+    </div>
+    <p class="pa-foot" id="pa-detail">Panduan jari merupakan ilustrasi perkiraan. Hasil deteksi audio masih dapat mengandung not palsu; tanda not rapat tidak menghapus not.</p>
+   </div>
+  </div>
+</section>
+<section aria-label="Transkripsi Lagu dan Piano Roll" class="page" id="page-transcribe">
 <div class="page-caption"><div><div class="eyebrow tiny">DENGAR · PISAH · LATIH</div><h2>Transkripsi Lagu</h2><p>Unggah audio piano atau keyboard yang sudah dipisah. Baca notnya dan mainkan di Piano Roll.</p></div><div class="transcribe-header-buttons"><button type="button" class="outline-btn small" id="guide-help-open">? Cara pakai</button><button type="button" class="outline-btn small" id="jump-ai-studio">Stem</button></div></div>
 <nav class="transcribe-workflow" aria-label="Tahapan transkripsi" id="transcribe-workflow">
  <button class="workflow-tab active" data-workflow="source" aria-selected="true" type="button"><span>01</span> Audio</button>
@@ -324,7 +354,7 @@
  </div>
  <p class="ai-studio-truth"><b>Batasan:</b> Demucs dapat meninggalkan suara instrumen lain di stem piano, terutama lagu band fusion. Basic Pitch memberi not perkiraan. Ollama membuat ide permainan baru, bukan menyalin piano asli secara pasti. Model diunduh saat pertama dipakai dan pemrosesan dikerjakan di komputer lu, bukan di GitHub Pages.</p>
 </article>
-<article class="panel roll-panel" data-workflow-pane="roll"><div class="section-heading"><div><div class="eyebrow tiny">03 / PIANO ROLL BERJALAN</div><h2>Piano Roll Jatuh</h2></div><div class="roll-toolbar"><button class="outline-btn small" id="roll-play">▶ Putar</button><button class="outline-btn small" id="roll-stop">■ Stop</button><button class="outline-btn small" id="roll-demo">Contoh</button><button class="outline-btn small" id="roll-export">↓ MIDI</button><button class="outline-btn small" id="roll-score-preview" type="button">♫ Partitur</button><button class="outline-btn small" id="roll-video-export" type="button">↓ Video MP4</button><button class="outline-btn small" id="roll-clear">Hapus</button></div></div>
+<article class="panel roll-panel" data-workflow-pane="roll"><div class="section-heading"><div><div class="eyebrow tiny">03 / PIANO ROLL BERJALAN</div><h2>Piano Roll Jatuh</h2></div><div class="roll-toolbar"><button class="outline-btn small" id="roll-play">▶ Putar</button><button class="outline-btn small" id="roll-stop">■ Stop</button><button class="outline-btn small" id="roll-demo">Contoh</button><button class="outline-btn small" id="roll-export">↓ MIDI</button><button class="outline-btn small" id="roll-to-animation" type="button">♬ Animasi Piano</button><button class="outline-btn small" id="roll-score-preview" type="button">♫ Partitur</button><button class="outline-btn small" id="roll-video-export" type="button">↓ Video MP4</button><button class="outline-btn small" id="roll-clear">Hapus</button></div></div>
 <div class="piano-game-mode-tabs" role="group" aria-label="Mode Piano Roll">
   <button class="piano-game-tab is-current" id="piano-game-tab-roll" type="button" aria-pressed="true">♫ Piano Roll</button>
   <button class="piano-game-tab" id="piano-game-tab-game" type="button" aria-pressed="false">🎮 Mode Game</button>
