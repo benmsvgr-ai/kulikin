@@ -20,7 +20,7 @@
 <script defer src="concert-piano.js?v=2.5.7"></script>
 <script defer src="concert-hall.js?v=2.5.7"></script>
 <script defer src="electric-piano.js?v=2.5.5"></script>
-<script defer src="app.js?v=2.9.13"></script>
+<script defer src="app.js?v=2.9.14"></script>
 <link rel="stylesheet" href="midi-live.css?v=2.8.2"/>
 <link rel="stylesheet" href="piano-game.css?v=2.9.8"/>
 <link rel="stylesheet" href="piano-academy.css?v=2.9.9"/>
@@ -33,7 +33,7 @@
 <link href="kulikin-theme.css?v=2.5.4" rel="stylesheet"/>
 <link href="piano-studio-refresh.css?v=2.9.9" rel="stylesheet"/>
 <link href="harmony-wheel.css?v=23.0" rel="stylesheet"/>
-<script defer="" src="kulikin-ui.js?v=2.9.8"></script>
+<script defer="" src="kulikin-ui.js?v=2.9.14"></script>
 <link href="score-book.css?v=2.5.0" rel="stylesheet"/>
 <script defer src="score-book.js?v=2.5.0"></script>
 <link rel="stylesheet" href="score-omr.css?v=2.4.0"/>
@@ -51,6 +51,7 @@
 <script defer src="kulikin-piano-effects.js?v=2.9.13"></script>
 <link rel="stylesheet" href="kulikin-piano-dock.css?v=2.9.12"/>
 <script defer src="kulikin-piano-dock.js?v=2.9.12"></script>
+<link rel="stylesheet" href="kulikin-transkripsi-v2_9_14.css?v=2.9.14"/>
 </head>
 <body>
 <div aria-hidden="true" class="backdrop"><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="noise"></div></div>
@@ -68,7 +69,7 @@
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.9.13</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.9.14</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -194,6 +195,16 @@
 <div class="active-source-banner" id="active-source-banner" role="status" aria-live="polite"><span class="source-state-led"></span><span class="source-state-kicker">SUMBER AKTIF</span><strong id="active-source-name">Belum ada audio atau MIDI</strong><span id="active-source-kind">Pilih file untuk mulai</span></div>
 <div class="upload-area"><label class="upload-button" for="source-audio"><span class="upload-symbol">♫</span><strong>Pilih file audio / stem</strong><small>WAV, MP3, M4A · bisa stem instrumen terpisah</small></label><input accept="audio/*,.wav,.mp3,.m4a" hidden="" id="source-audio" type="file"/>
 <label class="upload-button" for="source-midi"><span class="upload-symbol">▦</span><strong>Impor MIDI</strong><small>Pilih jalur piano / synth / bass / gitar dari MIDI</small></label><input accept=".mid,.midi,audio/midi" hidden="" id="source-midi" type="file"/></div>
+<details class="source-optional kulikin-suno-panel" id="suno-panel">
+ <summary><span class="suno-mark">♫</span> Unduh lagu dari Suno <small>MP3 / WAV untuk transkripsi</small></summary>
+ <div class="suno-panel-body">
+  <p>Tempel link lagu Suno milikmu, unduh lewat Suno atau Vocuno, lalu masukkan file-nya ke KULIKIN.</p>
+  <label for="suno-song-url">Link lagu Suno</label>
+  <div class="suno-url-row"><input id="suno-song-url" type="url" inputmode="url" autocomplete="off" placeholder="https://suno.com/song/... atau suno.com/s/..." aria-describedby="suno-status"/><button id="suno-open-vocuno" type="button" class="primary-btn">Buka pengunduh</button></div>
+  <div class="suno-panel-actions"><button type="button" id="suno-open-original" class="outline-btn small">Buka di Suno</button><button type="button" id="suno-copy-url" class="outline-btn small">Salin link</button><button type="button" id="suno-import-audio" class="outline-btn small">Pilih MP3 / WAV hasil unduhan</button></div>
+  <div id="suno-status" role="status" aria-live="polite" class="suno-status">Hanya lagu milikmu atau yang boleh kamu gunakan. Pengunduhan berlangsung di situs pilihanmu, bukan langsung di KULIKIN.</div>
+ </div>
+</details>
 <details class="source-optional"><summary>Ambil audio dari YouTube / Instagram (opsional)</summary><div class="source-optional-inside"><label for="source-link">TAUTAN YOUTUBE / INSTAGRAM</label><div class="link-input-row"><input autocomplete="off" id="source-link" placeholder="https://www.youtube.com/watch?v=..." type="url"/><button class="outline-btn" id="open-source" type="button">Buka</button></div>
 <div class="video-container" hidden="" id="video-container"></div><p class="micro-note" id="source-feedback">Untuk YouTube: tempel tautan, klik Buka, lalu putar video di panel ini. Rekam dengan izin Chrome lewat tombol di bawah.</p>
 <div class="tab-capture" id="tab-capture-panel">

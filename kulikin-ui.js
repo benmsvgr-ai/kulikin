@@ -25,9 +25,14 @@
    if(next===active)return;
    if(next){
      oldScrollY=window.scrollY;document.body.classList.add('roll-fullscreen');
+     const controls=$('.fall-controls'),quick=$('#roll-fullscreen-quick-actions');
+     if(controls&&quick&&!panel.classList.contains('piano-game-active')){
+       for(const id of ['roll-play','roll-stop','roll-toggle-fullscreen']){const el=$('#'+id);if(el)quick.append(el);}
+     }
      panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
      if(!document.fullscreenElement && panel.requestFullscreen)panel.requestFullscreen().catch(()=>{});
    }else{
+     const actions=$('#roll-live-actions');if(actions){for(const id of ['roll-play','roll-stop','roll-toggle-fullscreen']){const el=$('#'+id);if(el)actions.append(el);}}
      document.body.classList.remove('roll-fullscreen');panel.removeAttribute('role');panel.removeAttribute('aria-modal');
      if(document.fullscreenElement===panel&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
      requestAnimationFrame(()=>window.scrollTo({top:oldScrollY,behavior:'instant'}));
@@ -47,6 +52,8 @@
    const actions=$('#roll-live-actions');if(!actions)return;
    for(const id of ['roll-stop','roll-play']){const btn=$('#'+id);if(btn)actions.insertBefore(btn,actions.firstElementChild);}
    // The original play/stop handlers remain attached because the same DOM nodes are moved.
+   const quick=document.createElement('div');quick.id='roll-fullscreen-quick-actions';
+   $('.roll-panel .fall-controls')?.append(quick);
    // Back to source: openTranscribeTab lives inside app.js's closure, not on window.
    // Use the existing workflow button instead so the original app handles state.
    const back=$('#roll-back-source');

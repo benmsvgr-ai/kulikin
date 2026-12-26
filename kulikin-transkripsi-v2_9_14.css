@@ -1,0 +1,36 @@
+/* KULIKIN 2.9.14 — Suno source + focused Piano Roll fullscreen. */
+#suno-panel{border:1px solid #324851;border-radius:10px;background:#152126;margin-top:9px}
+#suno-panel>summary{display:flex;align-items:center;gap:9px;min-height:43px;padding:10px 14px;cursor:pointer;color:#daeee9;font-weight:720}
+#suno-panel>summary::marker{color:#73cbb9}
+#suno-panel>summary small{margin-left:auto;color:#8caeaa;font-size:11px;font-weight:500}
+#suno-panel .suno-mark{color:#74e1c8;font-size:17px}
+.suno-panel-body{padding:8px 14px 15px;display:grid;gap:10px;color:#b7d1ce}
+.suno-panel-body p{margin:0;color:#b6ceca;font-size:13px}
+.suno-panel-body>label{color:#d2e8e4;font-size:12px;font-weight:700}
+.suno-url-row{display:flex;gap:9px;align-items:stretch}
+.suno-url-row input{flex:1;min-width:0;border-radius:7px;border:1px solid #466264;background:#0e191e;color:#f2fffb;padding:10px 13px;outline-offset:2px}
+.suno-url-row .primary-btn{white-space:nowrap;padding:10px 14px;border-radius:7px}
+.suno-panel-actions{display:flex;gap:9px;flex-wrap:wrap}
+.suno-panel-actions button{font-size:12px}
+.suno-status{font-size:12px;line-height:1.55;color:#a9c4c1}
+@media(max-width:690px){.suno-url-row{flex-wrap:wrap}.suno-url-row .primary-btn{flex:1 1 auto}#suno-panel>summary small{display:none}}
+/* In full screen the ordinary roll begins at Sound and leaves the rest of the screen to falling notes. */
+body.roll-fullscreen .roll-panel:not(.piano-game-active)>.section-heading,
+body.roll-fullscreen .roll-panel:not(.piano-game-active)>.piano-game-mode-tabs,
+body.roll-fullscreen .roll-panel:not(.piano-game-active)>.roll-live-bar,
+body.roll-fullscreen .roll-panel:not(.piano-game-active)>.piano-range-row{display:none!important}
+body.roll-fullscreen .roll-panel:not(.piano-game-active){padding:7px 10px!important;gap:3px!important}
+body.roll-fullscreen .roll-panel:not(.piano-game-active)>.fall-controls{display:flex!important;min-height:35px!important;padding:2px 4px!important;margin:0!important;gap:8px!important;flex:0 0 auto}
+body.roll-fullscreen .roll-panel:not(.piano-game-active)>.fall-progress-row{padding:0 4px 3px!important;flex:0 0 auto}
+/* Move existing Play/Stop/fullscreen buttons into the top control row (same DOM handlers). */
+body.roll-fullscreen .roll-panel:not(.piano-game-active) #roll-fullscreen-quick-actions{display:flex!important;align-items:center;gap:6px;margin-left:auto;flex:0 0 auto}
+#roll-fullscreen-quick-actions{display:none}
+body.roll-fullscreen .roll-panel:not(.piano-game-active) #roll-fullscreen-quick-actions button{padding:5px 9px!important;min-height:30px!important;font-size:11px!important}
+body.roll-fullscreen .roll-panel:not(.piano-game-active) .fall-scroller{flex:1 1 0!important;min-height:0!important}
+/* Game: the score first, timeline second, canvas large; no obsolete source panel. */
+body.roll-fullscreen .roll-panel.piano-game-active>.section-heading,
+body.roll-fullscreen .roll-panel.piano-game-active>.piano-game-mode-tabs,
+body.roll-fullscreen .roll-panel.piano-game-active>.fall-controls,
+body.roll-fullscreen .roll-panel.piano-game-active>.fall-progress-row{display:none!important}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-panel{min-height:0!important}
+body.roll-fullscreen .roll-panel.piano-game-active .piano-game-track-heading{padding-top:0!important}

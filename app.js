@@ -1449,7 +1449,52 @@ async function exportRollVideo(){
  finally{videoExportInProgress=false;button.disabled=false;}
 }
 
+
+// v2.9.14 — Suno source workflow: use official/third-party user-controlled downloads.
+// GitHub Pages cannot silently read Suno session cookies or circumvent Suno's download restrictions.
+function initSunoSource(){
+ const input=document.querySelector('#suno-song-url'),status=document.querySelector('#suno-status');
+ if(!input||!status)return;
+ const validUrl=()=>{
+  const raw=input.value.trim();
+  let u;try{u=new URL(raw)}catch(_){status.textContent='Tempel link Suno yang lengkap, diawali https://';return null}
+  if(u.protocol!=='https:'||!['suno.com','www.suno.com'].includes(u.hostname)||!/^\/(song|s)\/[^/\s]+/.test(u.pathname)){
+   status.textContent='Gunakan link lagu suno.com/song/... atau suno.com/s/...';return null;
+  }
+  return u.href;
+ };
+ const copyLink=async(url)=>{
+  try{if(!navigator.clipboard?.writeText)throw Error('clipboard');await navigator.clipboard.writeText(url);return true;}
+  catch(_){input.focus();input.select();return false;}
+ };
+ document.querySelector('#suno-open-vocuno')?.addEventListener('click',()=>{
+  const url=validUrl();if(!url)return;
+  // Open on the actual click, so browser popup blocking does not interfere.
+  window.open('https://vocuno.com/use-case/suno-downloader','_blank','noopener,noreferrer');
+  void copyLink(url).then(ok=>{status.textContent=ok?'Link Suno tersalin. Tempel di Vocuno, unduh file, lalu klik Pilih MP3/WAV di sini.':'Halaman Vocuno dibuka. Salin link dari kolom ini, tempel di Vocuno, lalu pilih MP3/WAV hasilnya.';});
+ });
+ document.querySelector('#suno-open-original')?.addEventListener('click',()=>{
+  const url=validUrl();if(!url)return;
+  window.open(url,'_blank','noopener,noreferrer');
+  status.textContent='Di Suno buka menu lagu → Download (sesuai paket akun), lalu pilih file hasilnya di KULIKIN.';
+ });
+ document.querySelector('#suno-copy-url')?.addEventListener('click',()=>{
+  const url=validUrl();if(!url)return;
+  void copyLink(url).then(ok=>{status.textContent=ok?'Link Suno berhasil disalin.':'Link sudah dipilih; tekan Ctrl+C untuk menyalin.';});
+ });
+ document.querySelector('#suno-import-audio')?.addEventListener('click',()=>{
+  const fileInput=document.querySelector('#source-audio');
+  document.querySelector('[data-workflow="source"]')?.click();
+  fileInput?.click();
+ });
+ document.querySelector('#source-audio')?.addEventListener('change',event=>{
+  const file=event.target.files?.[0];if(file&&document.querySelector('#suno-panel')?.open)
+   status.textContent=file.name+' dipilih. Sekarang klik Baca Not Piano → Piano Roll, atau buka Pisahkan Instrumen.';
+ });
+}
+
 function initTranscription(){
+ initSunoSource();
  loadRollTranspose();
  try{const saved=localStorage.getItem('kulikin-roll-sound');if(['grand','grand_hall','electric'].includes(saved))rollInstrument=saved;}catch(_){}
  updateRollInstrumentUI();
@@ -1808,7 +1853,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 const stemView={job:null,busy:false,polling:false};
 const STEM_ICONS={vocals:'♫',drums:'◉',bass:'♩',guitar:'♬',piano:'♮',other:'◈',synth:'⌁',strings:'≋'};
 const STEM_DESCRIPTIONS={vocals:'Vokal',drums:'Drum / perkusi',bass:'Bass',guitar:'Gitar',piano:'Piano',other:'Instrumen lain · campuran',synth:'Synth / Keyboard',strings:'Strings / gesek'};
-function stemMsg(message,error=false){$('#split-message').textContent=message;if(error)toast(message.slice(0,130))}
+function stemFriendlyError(error){
+ const raw=String(error?.message||error||'');
+ if(/No module named [\"']?pkg_resources|ModuleNotFoundError:.*pkg_resources/i.test(raw))
+  return 'Mesin MIDI Windows belum lengkap (pkg_resources). Jalankan PERBAIKI_MIDI_WINDOWS.bat di folder engine, lalu restart START_WINDOWS.bat dan ulangi Jadi MIDI.';
+ if(/resampy.*(?:importerror|modulenotfounderror)|from pkg_resources import/i.test(raw))
+  return 'Paket pembaca audio Windows belum cocok. Jalankan PERBAIKI_MIDI_WINDOWS.bat di folder engine lalu restart mesin.';
+ // Do not display multi-page Python tracebacks, paths, or full internal environment in UI.
+ const first=raw.split(/Traceback \(most recent call last\):|\n|\r/).map(s=>s.trim()).filter(Boolean);
+ const specific=first.filter(s=>!s.startsWith('File ')&&!s.startsWith('^')&&!s.startsWith('at ')).pop()||'Proses gagal.';
+ return specific.slice(0,220);
+}
+function stemMsg(message,error=false){const display=error?stemFriendlyError(message):String(message);$('#split-message').textContent=display;if(error)toast(display.slice(0,145));}
 async function stemJSON(path,options={}){
  const res=await fetch(AI_LOCAL_URL+path,{cache:'no-store',...options});
  let payload;try{payload=await res.json()}catch(_){throw Error('Mesin lokal tidak mengirim jawaban JSON ('+res.status+').')}
@@ -1924,9 +1980,13 @@ async function stemToMidi(name,button){
   const data=await stemPoll(accept.job_id,job=>stemMsg((job.stage||'Membaca nada')+' · '+name));
   const notes=(data.notes||[]).filter(n=>Number.isFinite(n.midi)&&Number.isFinite(n.start)&&Number.isFinite(n.duration));
   if(notes.length){
-   stopRoll();rollState.notes=notes.map(n=>({...n,source:'analyzed'}));rollState.midiAll=null;
-   rollState.seconds=Math.max(16,Number(data.audio_duration)||0,notes.reduce((m,n)=>Math.max(m,n.start+n.duration),0)+2);rollState.playhead=-2.8;renderRoll();
-   stemMsg(notes.length+' nada perkiraan dari stem '+name+' sudah masuk Piano Roll. Periksa nadanya dulu.');
+   stopRoll();rollState.notes=notes.map(n=>({...n,source:'analyzed'}));rollState.midiAll=null;rollState.midiTempoMap=null;
+   rollState.filename='Stem '+name+' · hasil audio';
+   rollState.seconds=Math.max(16,Number(data.audio_duration)||0,notes.reduce((m,n)=>Math.max(m,n.start+n.duration),0)+2);
+   rollState.playhead=-2.8;
+   window.KulikinUI?.source(rollState.filename,'MIDI HASIL ANALISIS');
+   renderRoll();openTranscribeTab('roll',true);
+   stemMsg(notes.length+' not dari stem '+name+' masuk Piano Roll. Cek nadanya, lalu tekan Putar.');
   }else stemMsg('MIDI dibuat, tapi tidak ada not yang terbaca. Coba stem lain.');
   await stemRefresh();
  }catch(e){stemMsg('MIDI gagal: '+e.message,true)}finally{button.disabled=false}
