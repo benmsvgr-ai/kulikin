@@ -965,6 +965,15 @@ function demoRoll(){
  openTranscribeTab('roll',true);
  toast('Contoh lagu dua tangan siap. Klik Putar untuk melihat nada turun.');
 }
+let midiSelectedName='KULIKIN_Piano_Roll';
+function safeExportTitle(text){return String(text||'').replace(/[<>:"/\\|?*\x00-\x1F]/g,'').replace(/\.(mid|midi|musicxml|xml)$/i,'').replace(/[. ]+$/g,'').trim().slice(0,90)||'KULIKIN_Piano_Roll';}
+function askMidiFilename(){
+ if(!rollState.notes.length){toast('Belum ada nada untuk diunduh.');return;}
+ const dialog=$('#midi-name-dialog'),input=$('#midi-filename');
+ input.value=safeExportTitle(rollState.filename?.replace(/\.[^.]+$/,'')||midiSelectedName);
+ if(typeof dialog.showModal==='function'){dialog.showModal();input.focus();input.select()}
+ else{const value=prompt('Judul file MIDI',input.value);if(value===null)return;midiSelectedName=safeExportTitle(value);exportRollMidi();}
+}
 function exportRollMidi(){
  if(!rollState.notes.length){toast('Belum ada nada untuk diekspor.');return}
  const ppq=480;
@@ -979,6 +988,8 @@ function exportRollMidi(){
   return Math.max(0,Math.round(chosen.tick+(t-chosen.sec)*1000000/Math.max(1,chosen.us)*ppq));
  };
  const events=[];
+ const trackTitleBytes=Array.from(new TextEncoder().encode(midiSelectedName)).slice(0,110);
+ events.push({t:0,priority:-1,bytes:[0xFF,0x03,...midiVar(trackTitleBytes.length),...trackTitleBytes]});
  for(const e of tempoTicks){let us=e.us|0;events.push({t:e.tick,priority:0,bytes:[0xFF,0x51,3,(us>>16)&255,(us>>8)&255,us&255]});}
  events.push({t:0,priority:0,bytes:[0xC0,0]});
  for(const n of rollState.notes){const on=toTick(n.start),off=Math.max(on+1,toTick(n.start+n.duration));
@@ -987,7 +998,7 @@ function exportRollMidi(){
  events.sort((a,b)=>a.t-b.t||a.priority-b.priority);let tr=[],t=0;
  for(const e of events){tr.push(...midiVar(Math.max(0,e.t-t)),...e.bytes);t=e.t;}tr.push(0,0xff,0x2f,0);
  const d=x=>[(x>>>24)&255,(x>>>16)&255,(x>>>8)&255,x&255];
- const filename='KULIKIN_Piano_Roll'+(rollTranspose?('_Transpose_'+(rollTranspose>0?'+':'')+rollTranspose):'')+'.mid';
+ const filename=safeExportTitle(midiSelectedName)+(rollTranspose?('_Transpose_'+(rollTranspose>0?'+':'')+rollTranspose):'')+'.mid';
  downloadFile(filename,new Uint8Array([...Array.from('MThd').map(c=>c.charCodeAt(0)),...d(6),0,0,0,1,(ppq>>8)&255,ppq&255,...Array.from('MTrk').map(c=>c.charCodeAt(0)),...d(tr.length),...tr]),'audio/midi');
  toast(original?'MIDI diekspor dengan tempo aslinya, termasuk perubahan BPM.':'MIDI diekspor sesuai timing not pada piano roll.');
 }
@@ -1166,13 +1177,15 @@ function refineAudioNotes(raw,duration,{strict=false}={}){
   .filter(n=>Number.isInteger(n.midi)&&n.midi>=ROLL_LOW&&n.midi<=ROLL_HIGH&&Number.isFinite(n.start)&&Number.isFinite(n.duration)&&n.start>=0&&n.start<duration&&n.duration>0)
   .sort((a,b)=>a.start-b.start||a.midi-b.midi);
  if(!strict)return {notes:notes.slice(0,30000),dropped:0,combined:0};
+ const profile=$('#audio-note-filter')?.value||'clean';
  const cleaned=[],lastByPitch=new Map();let dropped=0,combined=0;
  for(const n of notes){
   n.duration=Math.min(n.duration,duration-n.start);
   // Tiny fragment <70ms is usually a spectral/model artifact, but allow the raw mode to retain it.
-  if(strict&&n.duration<.07){dropped++;continue;}
+  if(n.duration<(profile==='detail'?.022:.052)&&Number(n.velocity||85)<(profile==='detail'?65:105)){dropped++;continue;}
   const prior=lastByPitch.get(n.midi);
-  if(prior && Math.abs(prior.start-n.start)<.075){
+  // Model can echo the same onset; deliberate repeated attacks must survive.
+  if(prior && Math.abs(prior.start-n.start)<(profile==='detail'?.014:.027)){
    prior.duration=Math.max(prior.duration,n.start+n.duration-prior.start);combined++;continue;
   }
   // A re-struck note of the same pitch should never be visually tied to the old attack.
@@ -1252,7 +1265,7 @@ async function readPianoFromWindows(msg,prog){
   if(result.status!=='done')continue;
   const duration=Number(result.duration)||0;
   if(!duration)throw new Error('Mesin tidak mengembalikan durasi audio.');
-  const notes=refineAudioNotes(result.notes||[],duration,{strict:false}).notes;
+  const notes=refineAudioNotes(result.notes||[],duration,{strict:audioFilterEnabled()}).notes;
   stopRoll();rollState.notes=notes;rollState.midiAll=null;rollState.midiTempoMap=null;
   rollState.seconds=Math.max(16,duration);rollState.playhead=-2.8;
   const hint=Number(result.tempo_hint);
@@ -1405,6 +1418,45 @@ async function analyzeUploadedAudio(){
  }catch(err){if(rollState.worker){rollState.worker.terminate();rollState.worker=null;}msg.textContent='Analisis gagal: '+(err.message||err);toast('Deteksi audio gagal. Coba file WAV/MP3 atau pilih mode Melodi utama.');}
  finally{btn.disabled=false;btn.textContent='♫ Analisis Audio → MIDI';}
 }
+// Piano Roll -> editable MusicXML. The MIDI export above stays unquantized.
+let scoreViewerLoad=null,scoreRenderSerial=0;
+function scoreOptions(){return {
+ title:safeExportTitle($('#roll-score-title').value),bpm:Number($('#roll-score-bpm').value)||Number($('#roll-bpm').value)||100,
+ meter:$('#roll-score-meter').value,fifths:Number($('#roll-score-fifths').value)||0,grid:Number($('#roll-score-grid').value)||16,
+ length:fallDuration()
+};}
+function xmlForScore(preview=false){
+ const opts=scoreOptions();if(preview)opts.maxMeasures=8;
+ return window.KULIKIN_SCORE.createMusicXML(rollState.notes.map(n=>({...n,midi:rollPitch(n)})),opts);
+}
+async function previewRollScore(){
+ const target=$('#roll-score-render'),status=$('#roll-score-status'),serial=++scoreRenderSerial;
+ status.textContent='Menyiapkan not balok…';target.replaceChildren();
+ if(!scoreViewerLoad)scoreViewerLoad=loadScriptOnce('https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@3.0.0/build/opensheetmusicdisplay.min.js',()=>!!window.opensheetmusicdisplay?.OpenSheetMusicDisplay).catch(err=>{scoreViewerLoad=null;throw err});
+ try{
+  await scoreViewerLoad;if(serial!==scoreRenderSerial||!$('#roll-score-dialog').open)return;
+  const display=new window.opensheetmusicdisplay.OpenSheetMusicDisplay(target,{autoResize:false,drawTitle:true,backend:'svg',drawingParameters:'compacttight'});
+  await display.load(xmlForScore(true));if(serial!==scoreRenderSerial)return;
+  display.Zoom=.82;display.render();status.textContent='Pratinjau 8 birama pertama. Ini partitur perkiraan dari MIDI; koreksi ritme dan not jika perlu.';
+ }catch(err){if(serial!==scoreRenderSerial)return;
+  status.textContent='Pratinjau belum bisa ditampilkan ('+String(err.message||err).slice(0,110)+'). File MusicXML tetap bisa diunduh dan dibuka di MuseScore.';
+ }
+}
+function askRollScore(){
+ if(!rollState.notes.length){toast('Piano Roll masih kosong. Baca not audio atau impor MIDI dulu.');return;}
+ $('#roll-score-title').value=safeExportTitle(rollState.filename?.replace(/\.[^.]+$/,'')||midiSelectedName);
+ $('#roll-score-bpm').value=String(Math.max(25,Math.min(300,Number($('#roll-bpm').value)||100)));
+ const meter=rollState.midiMeter;if(meter){const v=String(meter.numerator)+'/'+String(meter.denominator);if([...$('#roll-score-meter').options].some(o=>o.value===v))$('#roll-score-meter').value=v;}
+ const dialog=$('#roll-score-dialog');if(!dialog.open)dialog.showModal();
+ previewRollScore();
+}
+function downloadRollScore(){
+ if(!rollState.notes.length)return toast('Belum ada not.');
+ const opts=scoreOptions();const name=safeExportTitle(opts.title);
+ const xml=xmlForScore();downloadFile(name+'.musicxml',new TextEncoder().encode(xml),'application/vnd.recordare.musicxml+xml');
+ toast('Partitur MusicXML diunduh. Buka di MuseScore untuk koreksi not dan birama.');
+}
+
 // Offline MP4 export in Windows engine; uses the piano roll's current notes and transpose.
 let videoExportInProgress=false;
 let videoSelectedName='KULIKIN_Piano_Roll';
@@ -1450,47 +1502,59 @@ async function exportRollVideo(){
 }
 
 
-// v2.9.14 — Suno source workflow: use official/third-party user-controlled downloads.
-// GitHub Pages cannot silently read Suno session cookies or circumvent Suno's download restrictions.
+// v2.9.16 — KULIKIN's own local Suno link-to-audio integration.
+// No Vocuno redirect, no credentials, no DRM/decryption or protected downloads.
 function initSunoSource(){
- const input=document.querySelector('#suno-song-url'),status=document.querySelector('#suno-status');
- if(!input||!status)return;
- const validUrl=()=>{
-  const raw=input.value.trim();
-  let u;try{u=new URL(raw)}catch(_){status.textContent='Tempel link Suno yang lengkap, diawali https://';return null}
-  if(u.protocol!=='https:'||!['suno.com','www.suno.com'].includes(u.hostname)||!/^\/(song|s)\/[^/\s]+/.test(u.pathname)){
-   status.textContent='Gunakan link lagu suno.com/song/... atau suno.com/s/...';return null;
-  }
+ const q=x=>document.querySelector(x);
+ const input=q('#suno-song-url'), status=q('#suno-status'), result=q('#suno-result');
+ if(!input||!status||!result)return;
+ const title=q('#suno-track-title'),artist=q('#suno-track-artist'),cover=q('#suno-cover'),player=q('#suno-player');
+ const mp3Btn=q('#suno-download-mp3'),wavBtn=q('#suno-download-wav'),useBtn=q('#suno-use-audio');
+ const serverField=q('#suno-server-url');
+ const defaultServer='http://127.0.0.1:8768';
+ const key='kulikin-suno-server';
+ const setting=()=>{let raw=serverField?.value.trim()||defaultServer;try{const u=new URL(raw);if(u.username||u.password||u.search||u.hash)throw Error();if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname)))throw Error();return u.origin;}catch(_){throw new Error('Alamat mesin harus HTTPS, atau http://127.0.0.1:8768 untuk Windows.');}};
+ try{serverField.value=localStorage.getItem(key)||defaultServer;}catch(_){serverField.value=defaultServer;}
+ let selected=null,cached=null,loading=false;
+ [mp3Btn,wavBtn,useBtn].forEach(b=>{if(b){b.dataset.unavailable='true';b.disabled=true;}});
+ const tell=(message,isError=false)=>{status.textContent=message;status.dataset.error=isError?'true':'false';};
+ const songUrl=()=>{let u;try{u=new URL(input.value.trim());}catch(_){throw new Error('Tempel link lagu Suno yang lengkap.');}
+  if(u.protocol!=='https:'||!['suno.com','www.suno.com'].includes(u.hostname)||!/^\/(?:song\/[a-f0-9-]{36}|s\/[A-Za-z0-9_-]{5,80})\/?$/i.test(u.pathname))throw new Error('Gunakan link lagu suno.com/song/... atau suno.com/s/...');
   return u.href;
  };
- const copyLink=async(url)=>{
-  try{if(!navigator.clipboard?.writeText)throw Error('clipboard');await navigator.clipboard.writeText(url);return true;}
-  catch(_){input.focus();input.select();return false;}
- };
- document.querySelector('#suno-open-vocuno')?.addEventListener('click',()=>{
-  const url=validUrl();if(!url)return;
-  // Open on the actual click, so browser popup blocking does not interfere.
-  window.open('https://vocuno.com/use-case/suno-downloader','_blank','noopener,noreferrer');
-  void copyLink(url).then(ok=>{status.textContent=ok?'Link Suno tersalin. Tempel di Vocuno, unduh file, lalu klik Pilih MP3/WAV di sini.':'Halaman Vocuno dibuka. Salin link dari kolom ini, tempel di Vocuno, lalu pilih MP3/WAV hasilnya.';});
- });
- document.querySelector('#suno-open-original')?.addEventListener('click',()=>{
-  const url=validUrl();if(!url)return;
-  window.open(url,'_blank','noopener,noreferrer');
-  status.textContent='Di Suno buka menu lagu → Download (sesuai paket akun), lalu pilih file hasilnya di KULIKIN.';
- });
- document.querySelector('#suno-copy-url')?.addEventListener('click',()=>{
-  const url=validUrl();if(!url)return;
-  void copyLink(url).then(ok=>{status.textContent=ok?'Link Suno berhasil disalin.':'Link sudah dipilih; tekan Ctrl+C untuk menyalin.';});
- });
- document.querySelector('#suno-import-audio')?.addEventListener('click',()=>{
-  const fileInput=document.querySelector('#source-audio');
-  document.querySelector('[data-workflow="source"]')?.click();
-  fileInput?.click();
- });
- document.querySelector('#source-audio')?.addEventListener('change',event=>{
-  const file=event.target.files?.[0];if(file&&document.querySelector('#suno-panel')?.open)
-   status.textContent=file.name+' dipilih. Sekarang klik Baca Not Piano → Piano Roll, atau buka Pisahkan Instrumen.';
- });
+ const fetchJson=async(path,options)=>{let r;try{r=await fetch(setting()+path,{...options,mode:'cors',signal:AbortSignal.timeout(20000)});}catch(_){throw new Error('Mesin pengunduh belum tersambung. Jalankan START_SUNO_WINDOWS.bat lalu coba lagi.');}
+  const data=await r.json().catch(()=>({error:'Mesin mengirim respons yang tidak valid.'}));if(!r.ok)throw new Error(data.error||'Gagal memeriksa audio Suno.');return data;};
+ const fileName=(name,ext)=>((name||'Lagu Suno').normalize('NFKC').replace(/[\\/:*?"<>|\x00-\x1f]/g,' ').replace(/\s+/g,' ').trim().slice(0,90)||'Lagu Suno')+'.'+ext;
+ const getFile=async(format)=>{if(!selected)throw new Error('Cari lagunya dulu.');const response=await fetch(setting()+'/api/download?id='+encodeURIComponent(selected.id)+'&format='+encodeURIComponent(format),{mode:'cors',signal:AbortSignal.timeout(180000)}).catch(()=>{throw new Error('Download gagal: koneksi ke mesin terputus.');});
+  if(!response.ok){const error=await response.json().catch(()=>({error:'Unduhan tidak tersedia.'}));throw new Error(error.error||'Unduhan tidak tersedia.');}
+  const blob=await response.blob();if(!blob.size||blob.size<100)throw new Error('File audio kosong.');return blob;};
+ const btnBusy=(busy)=>{loading=busy;[q('#suno-find'),mp3Btn,wavBtn,useBtn].forEach(b=>{if(b)b.disabled=busy||b.dataset.unavailable==='true';});};
+ const downloadBlob=(blob,format)=>{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fileName(selected?.title,format);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);};
+ const withBusy=async(cb)=>{if(loading)return;btnBusy(true);try{await cb();}catch(e){tell(e.message||'Terjadi kesalahan.',true);}finally{btnBusy(false);}};
+ q('#suno-save-server')?.addEventListener('click',()=>{try{const s=setting();localStorage.setItem(key,s);selected=null;cached=null;result.hidden=true;tell('Alamat mesin tersimpan. Cari lagu lagi untuk menyambungkan.');}catch(e){tell(e.message,true);}});
+ q('#suno-find')?.addEventListener('click',()=>withBusy(async()=>{
+  const url=songUrl();result.hidden=true;selected=null;cached=null;[mp3Btn,wavBtn,useBtn].forEach(b=>{if(b)b.dataset.unavailable='true';});tell('Mencari audio lagu…');const data=await fetchJson('/api/resolve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
+  selected=data;title.textContent=data.title||'Lagu Suno';artist.textContent=data.artist||'Suno';
+  if(data.cover&&/^https:\/\/(?:cdn\d?\.suno\.ai|suno\.com)\//i.test(data.cover)){cover.src=data.cover;cover.hidden=false;}else{cover.hidden=true;cover.removeAttribute('src');}
+  const usable=!!data.available;mp3Btn.dataset.unavailable=usable?'false':'true';useBtn.dataset.unavailable=usable?'false':'true';
+  wavBtn.dataset.unavailable=usable&&data.wav_supported?'false':'true';wavBtn.title=data.wav_supported?'':'WAV memerlukan FFmpeg di mesin Windows.';
+  player.hidden=!usable;player.removeAttribute('src');if(usable){player.src=setting()+'/api/download?id='+encodeURIComponent(data.id)+'&format=mp3&inline=1';player.load();}
+  result.hidden=false;
+  tell(usable?'Lagu ditemukan. MP3 siap diunduh atau dipakai untuk transkripsi.':(data.message||'Audio ini tidak bisa diunduh langsung. Gunakan opsi Download resmi di Suno.'),!usable);
+ }));
+ async function save(format,importAudio=false){await withBusy(async()=>{
+  tell(importAudio?'Mengambil file untuk transkripsi…':'Mengunduh '+format.toUpperCase()+'…');
+  let blob;if(format==='mp3'&&cached)blob=cached;else{blob=await getFile(format);if(format==='mp3')cached=blob;}
+  if(importAudio){const f=new File([blob],fileName(selected.title,'mp3'),{type:'audio/mpeg'});const uploader=q('#source-audio');if(!uploader)throw new Error('Kolom audio tidak ditemukan.');const dt=new DataTransfer();dt.items.add(f);uploader.files=dt.files;
+   q('[data-workflow="source"]')?.click();uploader.dispatchEvent(new Event('change',{bubbles:true}));tell(f.name+' sudah masuk. Pilih Baca Not Piano atau Pisahkan Instrumen.');
+  }else{downloadBlob(blob,format);tell('Unduhan '+format.toUpperCase()+' dimulai.');}
+ });}
+ mp3Btn?.addEventListener('click',()=>save('mp3'));
+ wavBtn?.addEventListener('click',()=>save('wav'));
+ useBtn?.addEventListener('click',()=>save('mp3',true));
+ q('#suno-open-original')?.addEventListener('click',()=>{try{const url=songUrl();window.open(url,'_blank','noopener,noreferrer');}catch(e){tell(e.message,true);}});
+ q('#suno-import-audio')?.addEventListener('click',()=>q('#source-audio')?.click());
+ q('#source-audio')?.addEventListener('change',event=>{const file=event.target.files?.[0];if(file&&q('#suno-panel')?.open)tell(file.name+' siap diproses di KULIKIN.');});
 }
 
 function initTranscription(){
@@ -1519,7 +1583,7 @@ function initTranscription(){
  // Pilihan instrumen dan metode analisis independen, tidak saling menimpa.
  $('#instrument-focus').value='piano';
  $('#analysis-mode').value='piano_ai';
- $('#transcription-precision').value='expressive';$('#audio-note-filter').value='raw';void updatePianoEngineLabel();
+ $('#transcription-precision').value='expressive';$('#audio-note-filter').value='clean';void updatePianoEngineLabel();
  renderRoll();updateInstrumentFocus({autoMode:false});$('#instrument-focus').addEventListener('change',()=>updateInstrumentFocus({autoMode:false}));$('#analysis-mode').addEventListener('change',updateAnalysisModeHelp);$('#open-source').addEventListener('click',openReference);$('#capture-start').addEventListener('click',startTabCapture);$('#capture-stop').addEventListener('click',finishTabCapture);
  $('#source-speed').addEventListener('change',e=>$('#audio-reference').playbackRate=Number(e.target.value));
  $('#audio-reference').addEventListener('loadedmetadata',()=>{const duration=$('#audio-reference').duration;const box=$('#source-duration');if(box)box.textContent=Number.isFinite(duration)?('Durasi sumber: '+fallTime(duration)+(duration>CAPTURE_LIMIT_SEC?' · melebihi batas 30 menit per proses':'')):'Durasi sumber tidak terbaca';});
@@ -1532,7 +1596,14 @@ function initTranscription(){
  $('#roll-shift-up').addEventListener('click',()=>changeRollTranspose(rollTranspose+1));
  $('#roll-shift-reset').addEventListener('click',()=>changeRollTranspose(0));
  $('#roll-play').addEventListener('click',playRoll);$('#roll-stop').addEventListener('click',()=>{stopRoll();rollState.playhead=-2.8;renderRoll()});
- $('#roll-demo').addEventListener('click',demoRoll);$('#roll-export').addEventListener('click',exportRollMidi);$('#roll-video-export').addEventListener('click',askVideoFilename);
+ $('#roll-demo').addEventListener('click',demoRoll);$('#roll-export').addEventListener('click',askMidiFilename);$('#roll-score-preview').addEventListener('click',askRollScore);$('#roll-video-export').addEventListener('click',askVideoFilename);
+ $('#midi-name-close').addEventListener('click',()=>$('#midi-name-dialog').close());
+ $('#midi-name-cancel').addEventListener('click',()=>$('#midi-name-dialog').close());
+ $('#midi-name-form').addEventListener('submit',e=>{e.preventDefault();midiSelectedName=safeExportTitle($('#midi-filename').value);$('#midi-name-dialog').close();exportRollMidi();});
+ $('#roll-score-close').addEventListener('click',()=>$('#roll-score-dialog').close());
+ $('#roll-score-refresh').addEventListener('click',previewRollScore);
+ $('#roll-score-download').addEventListener('click',downloadRollScore);
+ $('#roll-score-dialog').addEventListener('close',()=>{scoreRenderSerial++;});
  $('#video-name-close').addEventListener('click',()=>$('#video-name-dialog').close());
  $('#video-name-cancel').addEventListener('click',()=>$('#video-name-dialog').close());
  $('#video-name-form').addEventListener('submit',e=>{e.preventDefault();videoSelectedName=safeVideoFilename($('#video-filename').value);$('#video-name-dialog').close();exportRollVideo();});

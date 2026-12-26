@@ -1,0 +1,13 @@
+/* KULIKIN v2.9.15 — MusicXML viewer and title dialogs */
+.roll-score-dialog{width:min(1220px,96vw)!important;max-width:96vw!important;max-height:94dvh!important;overflow-y:auto!important;padding:17px!important;background:#151b23!important;color:#f1f5f7!important;border:1px solid #385665!important;border-radius:14px!important}
+.roll-score-dialog::backdrop,#midi-name-dialog::backdrop{background:rgba(0,0,0,.72)}
+.roll-score-dialog-head{display:flex;gap:12px;justify-content:space-between;align-items:start;border-bottom:1px solid #33404d;padding-bottom:12px}
+.roll-score-dialog-head h2{font-size:19px;margin:0 0 5px}.roll-score-dialog-head p{margin:0;font-size:12px;color:#c4d2de}
+.roll-score-settings{display:flex;flex-wrap:wrap;align-items:end;gap:11px;margin:14px 0}.roll-score-settings label{display:flex;flex:1 1 150px;min-width:120px;gap:5px;flex-direction:column;font-size:12px;font-weight:650;color:#d1e1ea}
+.roll-score-settings label:first-child{flex:2 1 260px}.roll-score-settings input,.roll-score-settings select{padding:9px 10px;border-radius:7px;border:1px solid #446374;background:#10212e;color:white;min-height:36px}
+.roll-score-status{font-size:12px;color:#c2e6e1;margin:8px 0}
+.roll-score-render{min-height:170px;max-height:55dvh;overflow:auto;background:#fff;color:#111;border-radius:8px;padding:12px;overscroll-behavior:contain}
+.roll-score-render:empty::after{content:'Memuat partitur…';display:block;color:#666;padding:32px;text-align:center}
+.roll-score-dialog-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:13px}.roll-score-dialog-foot span{font-size:11px;max-width:640px;color:#c6d3dc}
+.audio-note-cleanup{display:flex!important;align-items:center;gap:10px;flex-wrap:wrap}.audio-note-cleanup small{flex-basis:100%;color:#9ec1c0;font-size:12px}
+@media(max-width:650px){.roll-score-settings{display:grid;grid-template-columns:1fr 1fr}.roll-score-settings label:first-child{grid-column:span 2}}

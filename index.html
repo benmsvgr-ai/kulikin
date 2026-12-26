@@ -20,7 +20,8 @@
 <script defer src="concert-piano.js?v=2.5.7"></script>
 <script defer src="concert-hall.js?v=2.5.7"></script>
 <script defer src="electric-piano.js?v=2.5.5"></script>
-<script defer src="app.js?v=2.9.14"></script>
+<script defer src="kulikin-score-export.js?v=2.9.15"></script>
+<script defer src="app.js?v=2.9.16"></script>
 <link rel="stylesheet" href="midi-live.css?v=2.8.2"/>
 <link rel="stylesheet" href="piano-game.css?v=2.9.8"/>
 <link rel="stylesheet" href="piano-academy.css?v=2.9.9"/>
@@ -52,6 +53,8 @@
 <link rel="stylesheet" href="kulikin-piano-dock.css?v=2.9.12"/>
 <script defer src="kulikin-piano-dock.js?v=2.9.12"></script>
 <link rel="stylesheet" href="kulikin-transkripsi-v2_9_14.css?v=2.9.14"/>
+<link rel="stylesheet" href="kulikin-transkripsi-v2_9_15.css?v=2.9.15"/>
+<link rel="stylesheet" href="kulikin-suno-v2_9_16.css?v=2.9.16"/>
 </head>
 <body>
 <div aria-hidden="true" class="backdrop"><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="noise"></div></div>
@@ -69,7 +72,7 @@
 </nav>
 <div class="sidebar-label second">LATIHAN SINGKAT</div>
 <div class="quick-card"><div class="quick-eyebrow"><span class="pulse-dot"></span> LATIHAN HARI INI</div><div class="quick-title">Progresi I – IV – V</div><p>Mainkan tiga chord, dengar perbedaannya, lalu coba variasi lain.</p><button class="text-action" id="quick-start">Mulai latihan <span>↗</span></button></div>
-<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.9.14</span></div></div>
+<div class="sidebar-bottom"><div class="online-indicator"><span></span> Piano siap dimainkan</div><div class="version">KULIKIN <span>v2.9.16</span></div></div>
 </aside>
 <div class="main-wrap">
 <header class="topbar">
@@ -196,13 +199,20 @@
 <div class="upload-area"><label class="upload-button" for="source-audio"><span class="upload-symbol">♫</span><strong>Pilih file audio / stem</strong><small>WAV, MP3, M4A · bisa stem instrumen terpisah</small></label><input accept="audio/*,.wav,.mp3,.m4a" hidden="" id="source-audio" type="file"/>
 <label class="upload-button" for="source-midi"><span class="upload-symbol">▦</span><strong>Impor MIDI</strong><small>Pilih jalur piano / synth / bass / gitar dari MIDI</small></label><input accept=".mid,.midi,audio/midi" hidden="" id="source-midi" type="file"/></div>
 <details class="source-optional kulikin-suno-panel" id="suno-panel">
- <summary><span class="suno-mark">♫</span> Unduh lagu dari Suno <small>MP3 / WAV untuk transkripsi</small></summary>
+ <summary><span class="suno-mark">♫</span> Suno Downloader <small>Langsung dari KULIKIN</small></summary>
  <div class="suno-panel-body">
-  <p>Tempel link lagu Suno milikmu, unduh lewat Suno atau Vocuno, lalu masukkan file-nya ke KULIKIN.</p>
+  <p>Tempel link lagu Suno yang kamu miliki atau boleh diunduh. KULIKIN mencari audio yang tersedia secara publik, tanpa membuka situs pengunduh lain.</p>
   <label for="suno-song-url">Link lagu Suno</label>
-  <div class="suno-url-row"><input id="suno-song-url" type="url" inputmode="url" autocomplete="off" placeholder="https://suno.com/song/... atau suno.com/s/..." aria-describedby="suno-status"/><button id="suno-open-vocuno" type="button" class="primary-btn">Buka pengunduh</button></div>
-  <div class="suno-panel-actions"><button type="button" id="suno-open-original" class="outline-btn small">Buka di Suno</button><button type="button" id="suno-copy-url" class="outline-btn small">Salin link</button><button type="button" id="suno-import-audio" class="outline-btn small">Pilih MP3 / WAV hasil unduhan</button></div>
-  <div id="suno-status" role="status" aria-live="polite" class="suno-status">Hanya lagu milikmu atau yang boleh kamu gunakan. Pengunduhan berlangsung di situs pilihanmu, bukan langsung di KULIKIN.</div>
+  <div class="suno-url-row"><input id="suno-song-url" type="url" inputmode="url" autocomplete="off" placeholder="https://suno.com/song/... atau https://suno.com/s/..." aria-describedby="suno-status"/><button id="suno-find" type="button" class="primary-btn">Cari lagu</button></div>
+  <section class="kulikin-suno-result" id="suno-result" hidden aria-label="Hasil lagu Suno">
+   <img id="suno-cover" alt="Sampul lagu Suno" loading="lazy" hidden/>
+   <div class="kulikin-suno-result-content"><strong id="suno-track-title">Lagu Suno</strong><span id="suno-track-artist"></span><audio id="suno-player" controls preload="none" hidden></audio>
+    <div class="suno-download-actions"><button id="suno-download-mp3" type="button" class="primary-btn">↓ Unduh MP3</button><button id="suno-download-wav" type="button" class="outline-btn small">↓ Unduh WAV</button><button id="suno-use-audio" type="button" class="outline-btn small">→ Pakai di Transkripsi</button></div>
+   </div>
+  </section>
+  <div class="suno-panel-actions"><button type="button" id="suno-open-original" class="outline-btn small">Lihat lagu di Suno</button><button type="button" id="suno-import-audio" class="outline-btn small">Pilih audio dari komputer</button></div>
+  <div id="suno-status" role="status" aria-live="polite" class="suno-status">Mesin KULIKIN perlu dinyalakan di Windows agar bisa mencari dan mengunduh file. Kalau Suno membatasi file, unduh resmi melalui akun Suno.</div>
+  <details class="suno-connect-settings"><summary>Pengaturan mesin pengunduh</summary><label for="suno-server-url">Alamat mesin</label><div class="suno-url-row"><input id="suno-server-url" type="url" placeholder="http://127.0.0.1:8768"/><button id="suno-save-server" type="button" class="outline-btn small">Simpan</button></div><small>Default: http://127.0.0.1:8768. Untuk akses dari perangkat lain diperlukan server HTTPS yang kamu pasang sendiri.</small></details>
  </div>
 </details>
 <details class="source-optional"><summary>Ambil audio dari YouTube / Instagram (opsional)</summary><div class="source-optional-inside"><label for="source-link">TAUTAN YOUTUBE / INSTAGRAM</label><div class="link-input-row"><input autocomplete="off" id="source-link" placeholder="https://www.youtube.com/watch?v=..." type="url"/><button class="outline-btn" id="open-source" type="button">Buka</button></div>
@@ -248,7 +258,7 @@
 <option value="balanced">Seimbang · timing tetap asli</option>
 <option value="strict" selected>Ketat · kurangi nada palsu</option>
 </select><p class="mini muted">Mode Ketat berlaku untuk mesin lokal Basic Pitch, <b>bukan</b> AI Piano Solo Magenta di browser. Bisa membuang not pelan/pendek; pilih Seimbang atau Ekspresif jika ada not yang hilang. Timing asli tetap dipertahankan.</p></div>
-<div class="ai-range"><label for="ai-limit">PANJANG AUDIO YANG DIANALISIS</label><select id="ai-limit"><option value="0" selected>Seluruh audio (maksimal 30 menit)</option><option value="30">30 detik pertama (uji cepat)</option><option value="60">60 detik pertama</option><option value="600">10 menit pertama</option><option value="1200">20 menit pertama</option></select></div><div class="audio-note-cleanup" aria-hidden="true"><label for="audio-note-filter">Hasil deteksi</label><select id="audio-note-filter"><option value="clean">Bersih — gabungkan not ganda</option><option value="raw">Mentah — tanpa penyaringan</option></select><small>Waktu not tetap mengikuti audio; tidak diratakan ke BPM. Untuk lagu band, pisahkan stem piano dulu.</small></div><div class="piano-transcription-intro"><strong>Piano atau keyboard yang sudah dipisah</strong><span>Unggah rekamannya, lalu baca not. Posisi dan panjang not mengikuti audio asli.</span><small id="piano-engine-state">Memeriksa mesin piano Windows…</small></div><button class="primary-btn fill" disabled="" id="analyze-audio">▶ Baca Not Piano → Piano Roll</button><button class="outline-btn deep-transcribe-btn" type="button" id="analyze-deep">Analisis lewat mesin Windows · pisahkan piano dulu</button><p class="deep-transcribe-info">Lebih cocok untuk full band: Demucs memisahkan stem piano, lalu Basic Pitch membaca not. Untuk stem piano dari MVSep, pemisahan dilewati. Perlu mesin KULIKIN Windows aktif; hasilnya tetap perlu diperiksa.</p><div class="analysis-status"><progress id="analysis-progress" max="100" value="0"></progress><span id="analysis-message">Unggah audio atau rekam suara tab YouTube untuk mulai.</span></div>
+<div class="ai-range"><label for="ai-limit">PANJANG AUDIO YANG DIANALISIS</label><select id="ai-limit"><option value="0" selected>Seluruh audio (maksimal 30 menit)</option><option value="30">30 detik pertama (uji cepat)</option><option value="60">60 detik pertama</option><option value="600">10 menit pertama</option><option value="1200">20 menit pertama</option></select></div><div class="audio-note-cleanup"><label for="audio-note-filter">Hasil deteksi</label><select id="audio-note-filter"><option value="clean" selected>Bersih — buang fragmen palsu</option><option value="detail">Detail — jaga not cepat</option><option value="raw">Mentah — semua not model</option></select><small>Pilih Bersih untuk mengurangi not gaib. Mode Detail menjaga not sangat cepat. Hasil MIDI tetap mengikuti waktu rekaman; koreksi not bila perlu.</small></div><div class="piano-transcription-intro"><strong>Piano atau keyboard yang sudah dipisah</strong><span>Unggah rekamannya, lalu baca not. Posisi dan panjang not mengikuti audio asli.</span><small id="piano-engine-state">Memeriksa mesin piano Windows…</small></div><button class="primary-btn fill" disabled="" id="analyze-audio">▶ Baca Not Piano → Piano Roll</button><button class="outline-btn deep-transcribe-btn" type="button" id="analyze-deep">Analisis lewat mesin Windows · pisahkan piano dulu</button><p class="deep-transcribe-info">Lebih cocok untuk full band: Demucs memisahkan stem piano, lalu Basic Pitch membaca not. Untuk stem piano dari MVSep, pemisahan dilewati. Perlu mesin KULIKIN Windows aktif; hasilnya tetap perlu diperiksa.</p><div class="analysis-status"><progress id="analysis-progress" max="100" value="0"></progress><span id="analysis-message">Unggah audio atau rekam suara tab YouTube untuk mulai.</span></div>
 </article>
 <article class="panel transcribe-info"><div class="eyebrow tiny">02 / APA YANG BISA DIKULIK?</div><h2>Latihan pakai piano roll</h2><div class="transcribe-facts"><div><b>Deteksi nada</b><span>Pilih fokus instrumen. MIDI multi-track dapat disaring per instrumen; audio campuran tetap perkiraan.</span></div><div><b>Edit manual</b><span>Klik grid untuk tambah nada; klik balok nada untuk hapus</span></div><div><b>Putar &amp; ekspor</b><span>Preview bunyi piano, atur tempo dan unduh hasil sebagai MIDI</span></div></div><p class="truth-note">Pilihan instrumen dari audio campuran bukan isolasi suara. Mode AI Piano memuat model sekitar 30 MB saat pertama dipakai, memerlukan internet, dan dapat menggunakan memori serta waktu proses yang lebih besar. Gunakan rekaman piano yang jelas untuk hasil terbaik. Fitur Tangkap Audio Tab memerlukan izin Chrome. Memasukkan link saja belum otomatis menyalin suara video. Analisis lokal paling cocok untuk melodi atau piano yang jelas; lagu campuran belum otomatis menghasilkan semua chord secara akurat. Untuk hasil tepat, gunakan MIDI.</p></article>
 </div>
@@ -315,7 +325,7 @@
  </div>
  <p class="ai-studio-truth"><b>Batasan:</b> Demucs dapat meninggalkan suara instrumen lain di stem piano, terutama lagu band fusion. Basic Pitch memberi not perkiraan. Ollama membuat ide permainan baru, bukan menyalin piano asli secara pasti. Model diunduh saat pertama dipakai dan pemrosesan dikerjakan di komputer lu, bukan di GitHub Pages.</p>
 </article>
-<article class="panel roll-panel" data-workflow-pane="roll"><div class="section-heading"><div><div class="eyebrow tiny">03 / PIANO ROLL BERJALAN</div><h2>Piano Roll Jatuh</h2></div><div class="roll-toolbar"><button class="outline-btn small" id="roll-play">▶ Putar</button><button class="outline-btn small" id="roll-stop">■ Stop</button><button class="outline-btn small" id="roll-demo">Contoh</button><button class="outline-btn small" id="roll-export">↓ MIDI</button><button class="outline-btn small" id="roll-video-export" type="button">↓ Video MP4</button><button class="outline-btn small" id="roll-clear">Hapus</button></div></div>
+<article class="panel roll-panel" data-workflow-pane="roll"><div class="section-heading"><div><div class="eyebrow tiny">03 / PIANO ROLL BERJALAN</div><h2>Piano Roll Jatuh</h2></div><div class="roll-toolbar"><button class="outline-btn small" id="roll-play">▶ Putar</button><button class="outline-btn small" id="roll-stop">■ Stop</button><button class="outline-btn small" id="roll-demo">Contoh</button><button class="outline-btn small" id="roll-export">↓ MIDI</button><button class="outline-btn small" id="roll-score-preview" type="button">♫ Partitur</button><button class="outline-btn small" id="roll-video-export" type="button">↓ Video MP4</button><button class="outline-btn small" id="roll-clear">Hapus</button></div></div>
 <div class="piano-game-mode-tabs" role="group" aria-label="Mode Piano Roll">
   <button class="piano-game-tab is-current" id="piano-game-tab-roll" type="button" aria-pressed="true">♫ Piano Roll</button>
   <button class="piano-game-tab" id="piano-game-tab-game" type="button" aria-pressed="false">🎮 Mode Game</button>
@@ -568,6 +578,29 @@ Ending: ritardando di G7"></textarea></label>
    <p>Beri nama buku sebelum mulai menulis partitur.</p>
    <div class="dialog-actions"><button id="score-title-cancel" class="outline-btn" type="button">Batal</button><button class="primary-btn" type="submit">Buat buku</button></div>
  </form>
+</dialog>
+<dialog id="midi-name-dialog" class="kulikin-dialog" aria-labelledby="midi-name-heading">
+ <form method="dialog" id="midi-name-form">
+  <div class="dialog-top"><h2 id="midi-name-heading">Simpan MIDI</h2><button class="icon-btn" type="button" id="midi-name-close" aria-label="Tutup">✕</button></div>
+  <label for="midi-filename">Judul lagu / nama file</label>
+  <input type="text" id="midi-filename" maxlength="90" required autocomplete="off" placeholder="Contoh: Surface - Versi Piano"/>
+  <p class="mini muted">Judul juga disimpan di track MIDI. Nada dan tempo asli tetap.</p>
+  <div class="dialog-actions"><button type="button" class="outline-btn" id="midi-name-cancel">Batal</button><button type="submit" class="primary-btn">Unduh MIDI</button></div>
+ </form>
+</dialog>
+<dialog id="roll-score-dialog" class="kulikin-dialog roll-score-dialog" aria-labelledby="roll-score-heading">
+ <div class="roll-score-dialog-head"><div><h2 id="roll-score-heading">Partitur dari Piano Roll</h2><p>Hasil sementara. Periksa not, tempo, birama, dan pembagian tangan sebelum dipakai.</p></div><button type="button" class="icon-btn" id="roll-score-close" aria-label="Tutup">✕</button></div>
+ <div class="roll-score-settings">
+  <label>Judul<input id="roll-score-title" maxlength="90" type="text" value="Partitur KULIKIN"/></label>
+  <label>BPM partitur<input id="roll-score-bpm" type="number" min="25" max="300" value="100"/></label>
+  <label>Birama<select id="roll-score-meter"><option value="2/4">2/4</option><option value="3/4">3/4</option><option value="4/4" selected>4/4</option><option value="6/8">6/8</option></select></label>
+  <label>Tanda kunci<select id="roll-score-fifths"><option value="0">C mayor / A minor</option><option value="1">G mayor / E minor</option><option value="-1">F mayor / D minor</option><option value="2">D mayor / B minor</option><option value="-2">B♭ mayor / G minor</option><option value="3">A mayor / F♯ minor</option><option value="-3">E♭ mayor / C minor</option><option value="4">E mayor / C♯ minor</option><option value="-4">A♭ mayor / F minor</option><option value="5">B mayor / G♯ minor</option><option value="-5">D♭ mayor / B♭ minor</option><option value="6">F♯ mayor / D♯ minor</option><option value="-6">G♭ mayor / E♭ minor</option></select></label>
+  <label>Ritme<select id="roll-score-grid"><option value="16">1/16 (detail)</option><option value="8">1/8 (lebih sederhana)</option></select></label>
+  <button type="button" class="outline-btn small" id="roll-score-refresh">Perbarui</button>
+ </div>
+ <p class="roll-score-status" id="roll-score-status" role="status">Membuka partitur…</p>
+ <div id="roll-score-render" class="roll-score-render" aria-label="Pratinjau not balok"></div>
+ <div class="roll-score-dialog-foot"><span>Pratinjau 8 birama pertama. Berkas MusicXML berisi seluruh lagu dan bisa diedit di MuseScore.</span><button class="primary-btn" type="button" id="roll-score-download">↓ Unduh MusicXML</button></div>
 </dialog>
 <dialog id="video-name-dialog" class="kulikin-dialog" aria-labelledby="video-name-heading">
   <form method="dialog" id="video-name-form">

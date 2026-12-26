@@ -1,0 +1,17 @@
+/* KULIKIN v2.9.16 — Suno downloader, independent of external download websites */
+#suno-panel .suno-connect-settings{border:0;background:transparent;font-size:11px;color:#9aadaa;padding:4px 0}
+#suno-panel .suno-connect-settings summary{cursor:pointer;color:#b2cbc5;font-size:11px;list-style:revert}
+#suno-panel .suno-connect-settings label{display:block;margin:8px 0 4px}
+#suno-panel .suno-connect-settings small{display:block;margin-top:5px;line-height:1.5}
+.kulikin-suno-result{display:flex;gap:16px;align-items:flex-start;border:1px solid #385c61;background:linear-gradient(135deg,#172d33,#13212a);border-radius:10px;padding:13px}
+.kulikin-suno-result[hidden]{display:none!important}
+.kulikin-suno-result>img{width:92px;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#1a2a32;flex-shrink:0}
+.kulikin-suno-result-content{display:flex;flex:1;min-width:0;flex-direction:column;gap:7px}
+.kulikin-suno-result-content>strong{font-size:15px;color:#e4fffa;overflow-wrap:anywhere}
+.kulikin-suno-result-content>span{font-size:12px;color:#9ebcb9}
+.kulikin-suno-result audio{width:min(100%,460px);height:34px}
+.suno-download-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.suno-download-actions button{padding:8px 12px;border-radius:7px;font-size:12px}
+.suno-download-actions button:disabled{opacity:.4;cursor:not-allowed}
+#suno-panel .suno-status[data-error="true"]{color:#e8c7a4}
+@media(max-width:680px){.kulikin-suno-result{flex-wrap:wrap}.suno-download-actions button{flex:1 1 auto}}
